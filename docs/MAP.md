@@ -45,7 +45,7 @@ generalized Collatz maps are undecidable.
 | Barina | Every `n < 2^71` reaches 1 | J. Supercomputing 81 (2025) | `n < 2^22` | `2^71` is not realistic in the kernel |
 | Angeltveit | Faster verification algorithm (2^N to 2^(N+1) in under 2× the time) | arXiv:2602.10466 (2026) | No | algorithmic |
 | Lagarias, Bernstein | Map on `ℤ_2` is conjugate to the shift; explicit inverse | Monthly 92 (1985); Proc. AMS 121 (1994)† | Rational periodic points only (`universal_twoAdic_periodicPoint`) | weeks to months; needs Mathlib `ℤ_[2]` |
-| Monks | Collatz holds iff it holds on any arithmetic progression | Proc. AMS 134 (2006)† | No | weeks |
+| Monks | Collatz holds iff it holds on any arithmetic progression | Proc. AMS 134 (2006) 2861–2872† | For differences `2^e·3^f` (`collatzConjecture_iff_progression`); a prime factor `≥ 5` is open | days for the rest |
 | Conway, Kurtz–Simon | Generalized Collatz maps are undecidable; the "for all n" version is Π⁰₂-complete | 1972†; TAMC 2007† | No (the "conway" barrier theorems don't mention it) | months |
 | Yolcu–Aaronson–Heule | Collatz as termination of a string rewriting system; weakened variants proved by SAT | CADE-28 (2021)† | No | encoding weeks; certificates checkable |
 
@@ -75,7 +75,7 @@ formalizations, one of them audited. Every entry, with commit and status, is in
 | Eliahou length bounds | tangentstorm (17,087,915 given 2^40), visvirial (492,531) | |
 | m-cycles | hamsade (m ≤ 91), Norfleet (m ≤ 82, found the Hercher flaw), Marshall (≤ 111), Abd0r (≤ 122) | all assume Barina's range; unreviewed |
 | Verified range | largest kernel-checked about 7.3·10^9 (visvirial) | Barina's 2^71 has no certificate |
-| Statement | google-deepmind/formal-conjectures | |
+| Statement | google-deepmind/formal-conjectures | matched: `collatzConjecture_iff_formalConjectures` (on copies of Mathlib `Even`, `Nat.iterate`) |
 
 Lean before 4.32.2 has a kernel soundness bug (lean4#14576) that a fake disproof used, so anything
 pinned to an older toolchain is rebuilt before we trust it. Our job here is to vet, reconcile and
@@ -109,8 +109,9 @@ Also:
 - The 48 `barrier*` theorems combine cycles of other maps with numeric facts. They don't show any
   argument fails on a barrier, so they shouldn't count as results.
 - The "Chernoff tightness" theorem bounds this particular method, not the exceptional set.
-- `NontrivialCycleCert.returns` iterates one step at a time, too slowly for a real cycle (at least
-  19,700 steps).
+- `NontrivialCycleCert.returns` cannot be checked by evaluation for a real cycle (more than 40,328
+  steps): `decide` fails near 100 steps, `decide +kernel` near 10^4. `Collatz/Disprove/FastCert.lean`
+  (DISPROVE-004) replaces it for emitted certificates.
 
 ## 5. Directions
 
@@ -122,8 +123,9 @@ We built a kernel range checker and proved every `n < 2^28` drops (cycle length 
 That was the end of it: Barina has checked every `n < 2^71` off-kernel, and the kernel is about a
 million times slower, so no kernel run will come close. Theorems that need a range now take
 Barina's as a cited hypothesis (`frontier/PRIOR_WORK.toml`), and the effort moves to D2. The
-generic "range `B` gives cycle length `L(B)`" theorem (RANGE-003) stays open under D2, with `B` as
-a parameter.
+generic "range `B` gives cycle length `L(B)`" theorem (RANGE-003) is in
+`Collatz/Known/BarinaCycleBounds.lean`: with Barina's range as a hypothesis, every non-trivial cycle
+has length at least 186,265,759,595 (72,057,431,991 odd steps).
 
 ### D2. Prove the Diophantine bound (makes Steiner and Simons unconditional)
 
@@ -158,7 +160,8 @@ Terras and Korec are done.
 
 No counterexample is in reach: none below `2^71`, no m-cycle with `m ≤ 91`. Work here is about
 constraints any counterexample must satisfy, which feed D1 and D2.
-- D5.1 A fast `returns` checker in `Cert.lean`, by repeated squaring of the parity-vector affine map.
+- D5.1 Done: `Collatz/Disprove/FastCert.lean`, `K`-step table lookups via the Terras congruence law,
+  split into per-declaration segments for long cycles.
 - D5.2 Independent-checker CI job: lean4lean or nanoda over the Disprove tree.
 - D5.3 Rerun Hercher's computation with `2^71` to see whether `m ≤ 92+` follows. This is computation, not
   Lean, but possibly a small new result.

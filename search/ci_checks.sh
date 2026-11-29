@@ -53,3 +53,6 @@ python3 search/mcircuit_hunter/run_mcircuit_hunter.py --self-test --threads 4
 
 echo "=== Range certificate generator: profiler vs Python model of rangeWalk ==="
 python3 search/range_cert/gen_shells.py --self-test
+
+echo "=== Ratio chain for BarinaCycleBounds.lean: rounding, instances, file in sync ==="
+python3 search/range_cert/ratio_chain.py --self-test

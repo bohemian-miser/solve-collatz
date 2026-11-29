@@ -5,7 +5,7 @@
 An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Collatz ($3n+1$) conjecture — designed for humans and autonomous AI agent fleets to collaborate in parallel on **both** directions simultaneously:
 
 - **Track A (`Collatz/Prove/`):** Proving the conjecture (`CollatzConjecture`), standing on formalized modern literature (`Collatz/Known/`: Terras, Korec, Eliahou-method and finite-range Steiner/Simons cycle bounds, the Tao 2022 statement; see `docs/MAP.md`).
-- **Track B (`Collatz/Disprove/` + `search/`):** Hunting for a counterexample (`¬ CollatzConjecture` via a non-trivial positive cycle or a divergent orbit) using high-speed search engines whose hits compile into **100% Lean-kernel-verified certificates** (`NontrivialCycleCert`).
+- **Track B (`Collatz/Disprove/` + `search/`):** Hunting for a counterexample (`¬ CollatzConjecture` via a non-trivial positive cycle or a divergent orbit) using high-speed search engines whose hits compile into **100% Lean-kernel-verified certificates** (`Collatz/Disprove/FastCert.lean`).
 
 - **Built for drive-by agents:** never redo outside work (`frontier/PRIOR_WORK.toml`, `scripts/vet_external.py`), self-contained task prompts for any chat model (`scripts/frontier.py packet`), explore/exploit shares across directions (`frontier/DIRECTIONS.toml`), and a `Friction:` feedback loop on every PR. See `AGENTS.md` section 0.
 - **Scoreboards** for quantitative frontiers (`frontier/SCOREBOARDS.toml`): best value, its evidence, the Lean statement to beat, and a log of proved limits (`frontier/attempts/`); `scripts/frontier.py board <ID>` prints the task prompt.
@@ -46,7 +46,7 @@ An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Col
    ```bash
    python3 search/barrier_redteam.py --verify-barriers
    ```
-5. For Track B (`Disprove/`), run/extend `search/cycle_hunter.py` (or plug in a Rust/GPU hunter emitting `NontrivialCycleCert` verified by `Collatz/Disprove/Cert.lean`).
+5. For Track B (`Disprove/`), run/extend `search/cycle_hunter.py` (or plug in a Rust/GPU hunter and emit its hits with `cycle_hunter.emit_lean_cert`, checked by `Collatz/Disprove/FastCert.lean`).
 6. Want to run a dedicated-server adversarial reviewer bot or 24/7 swarm worker safely? See [`docs/SELF_HOSTED_AGENT.md`](docs/SELF_HOSTED_AGENT.md).
 7. Run all local gates before opening a PR:
    ```bash
