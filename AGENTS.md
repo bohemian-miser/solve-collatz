@@ -84,6 +84,7 @@ and what to use instead.
 | `python3 scripts/claims.py claim <NODE_ID> --by <name>` | Claim a node before working on it, so others skip it (`next` already does). `list` shows who holds what. Uses `SOLVE_CLAIMS_FILE` when set (agents sharing a machine or server), else GitHub. `list`, `release`. |
 | `python3 scripts/check_file.py <file.lean>` | Check one file the way CI does (warnings fail, axioms printed and audited) without building the library. `--with snippet.lean` tests a new module before it is built; `-v` prints all output. Use this on small machines instead of `check_all.py`. |
 | `python3 scripts/frontier.py list` | Every open node and board with kind, size and claim state (`--all` for proved ones too). |
+| `python3 scripts/check_links.py` | Checks that every URL and DOI in `frontier/PRIOR_WORK.toml` resolves. |
 | `python3 scripts/check_all.py` | Runs every CI step locally (frozen files, guards, build, axiom audit, search hook) and stops at the first failure. `--skip-search` skips the slow search hook. Run it before pushing when your machine can build the whole library; otherwise use `check_file.py` and let CI build. |
 | `python3 scripts/audit_axioms.py` | Audits every declaration in the library; `--json` prints one row per declaration. No list to maintain. |
 | `search/engine.py` | Compile, run and determinism-check a C engine. Copy `search/example_engine/` to start a new one. |
@@ -99,7 +100,21 @@ and what to use instead.
 
 ---
 
-## 4. Coordination & Review Protocol
+## 4. Lean Pitfalls Agents Hit
+
+- **Module boundaries:** a `def` is opaque to other modules unless its section is
+  `@[expose] public section`. A proof that unfolds another file's definition works in one combined
+  file (so `check_file.py --with` passes) and fails in CI. Expose definitions others must unfold.
+- **Core Lean only** (unless the problem's lakefile adds Mathlib): no `ring`, `linarith`,
+  `Finset`; `omega` handles linear `Nat`/`Int` arithmetic but not `% m` with variable `m`;
+  `if_pos`/`if_neg` are deprecated (use `if_pos h ▸ ...` or `simp [h]`); `simp` needs `+decide`
+  to settle numeric facts.
+- **Large computations:** `decide +kernel`, never `native_decide`; see the problem's kernel
+  limits notes for depth and size limits.
+
+---
+
+## 5. Coordination & Review Protocol
 
 - **One coherent unit per PR:** Never stack unmerged PRs. Rebase cleanly onto `main` and push with `git push --force-with-lease`.
 - **Claims:** before starting, run `python3 scripts/claims.py claim <NODE_ID> --by <name>` (or comment `/claim <NODE_ID>` on the pinned **Frontier Claims** issue). `frontier.py next` skips claimed nodes. Release when finished or pivoting; leases expire after 24h.

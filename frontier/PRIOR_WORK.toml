@@ -7,6 +7,7 @@
 # status, in order:
 #   UNCHECKED          found, not looked at
 #   SCANNED            `scripts/vet_external.py` scan: no sorry/axiom/native_decide in sources
+#   UPSTREAM_CI        its own CI builds it and audits axioms; we have not rebuilt it
 #   BUILDS_AUDITED     `vet_external.py --build` (vet-external workflow): builds, standard axioms
 #   STATEMENT_MATCHED  a reviewer checked the outside statement says what we need
 #   IMPORTED           a bridge theorem in our library uses it (`bridge` names it)
@@ -241,7 +242,7 @@ importable = "needs-mathlib"
 rev = "f4f7e3d"
 claims = "Steiner/Simons finite range, log2 3 irrationality measure, kernel range < 2^20*280; Apache-2.0"
 status = "SCANNED"
-checked = "2026-11-29: vet_external scan at f4f7e3d (Lean 4.34.0-rc2 + Mathlib); sorry only in CollatzProof/Statement.lean and christoffel-neighbourhood"
+checked = "2026-11-29: vet_external scan at f4f7e3d (Lean 4.34.0-rc2 + Mathlib); sorry only in CollatzProof/Statement.lean and christoffel-neighbourhood 2026-11-29: vet-external run 46236226859 built IrrationalityMeasureLog23 @f4f7e3d (Lean 4.34.0-rc2 + Mathlib) OK; the axiom audit step did not run (0 declarations, vet_external bug), so axioms are unchecked. Source sorries only in christoffel-neighbourhood and shared-lean/Statement."
 quote = "theorem gap_all59 {k L : ℕ} (hk : 0 < k) (h3 : 3^k < 2^L) : 2^L ≤ 2^172 * k^58 * (2^L - 3^k)"
 notes = "gap_all59 (papers-lean/irrationality-measure-log2-3/CycleLenPoly59.lean) combines irrMeasHyp_59 (PadeCheb.lean, |log 3/log 2 - p/q| >= q^-59 for q >= 2^167) with gapBelow_K1big (papers-lean/eliahou-1993/FareyBig.lean). Our PolyGapBound 172 58 is the same Nat statement; DIOPH-003 bridges it. Not built or axiom-audited by us."
 

@@ -186,6 +186,9 @@ def validate(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], lis
             errors.append(f"{nid}: unknown direction {n['direction']!r}")
         if "board" in n and n["board"] not in {b.get("id") for b in data["boards"]}:
             errors.append(f"{nid}: unknown board {n['board']!r}")
+        bd = next((b for b in data["boards"] if b["id"] == n.get("board")), None)
+        if bd and bd.get("status") == "closed" and n.get("status") == "OPEN_SUBGOAL":
+            warnings.append(f"{nid}: open node on closed board {bd['id']}")
         f = n.get("lean_file")
         if f and not (root / f).exists():
             warnings.append(f"{nid}: lean_file {f} does not exist")
@@ -219,6 +222,7 @@ def open_nodes(data: dict) -> list[dict]:
     """Ready open nodes, plus each active board as a node in its direction."""
     done = {n["id"] for n in data["nodes"] if n.get("status") == "PROVED"}
     ready = [n for n in data["nodes"] if n.get("status") in ("OPEN_SUBGOAL", "PARTIAL")
+             and not n.get("owner_only")
              and all(dep in done for dep in n.get("needs", []))]
     ready += [dict(b, board=b["id"]) for b in data["boards"]
               if b.get("status", "active") == "active"]
@@ -276,6 +280,9 @@ def prior_lines(data: dict, refs: list[str]) -> list[str]:
             continue
         imp = f", importable: {w['importable']}" if w.get("importable") else ""
         out.append(f"- {w['url']}: {w['claims']} (status: {w['status']}{imp})")
+        if w.get("notes"):
+            note = w["notes"].strip()
+            out.append(f"  Notes: {note[:600]}{'...' if len(note) > 600 else ''}")
         if w.get("quote"):
             out += ["", "  Exact statement:", "", "  ```", "  " + w["quote"].strip().replace(
                 "\n", "\n  "), "  ```"]
@@ -430,10 +437,32 @@ def attempt_lines(data: dict, bid: str) -> list[str]:
     return out
 
 
+def nogo_lines(root: pathlib.Path) -> list[str]:
+    """The no-go and ceiling shapes from frontier/BARRIERS.md, for board packets."""
+    p = root / "frontier" / "BARRIERS.md"
+    if not p.exists():
+        return []
+    text = p.read_text(encoding="utf-8")
+    i = text.find("## No-go")
+    if i < 0:
+        return []
+    j = text.find("\n## ", i + 3)
+    return [text[i:j if j > 0 else len(text)].strip(), ""]
+
+
 def best_lines(data: dict, board: dict) -> list[str]:
     unit = f" {board['unit']}" if board.get("unit") else ""
-    return [f"Current best: {board['best']}{unit} ({board['better']} is better), "
-            f"{evidence_text(data, board, 'best_evidence')}.", ""]
+    out = [f"Current best: {board['best']}{unit} ({board['better']} is better), "
+           f"{evidence_text(data, board, 'best_evidence')}."]
+    here = board.get("best_here")
+    if here and board.get("best_evidence") != "lean":
+        out.append(f"Best proved in this repository: {here.get('value')} "
+                   f"(`{here.get('lean_decl', '?')}`)." if isinstance(here, dict) else
+                   f"Best proved in this repository: {here}.")
+    elif not here and board.get("best_evidence") != "lean":
+        out.append("Nothing on this board is proved in this repository yet; a first Lean proof "
+                   "of any value is progress.")
+    return out + [""]
 
 
 def packet(data: dict, nid: str, root: pathlib.Path) -> str:
@@ -446,6 +475,11 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
     if node.get("statement"):
         out += ["## Lean statement to prove", "", "```lean", node["statement"].strip(), "```", ""]
     out += prior_lines(data, node.get("prior_work", []))
+    if node.get("prior_work_checked"):
+        out += [f"Prior-work search for this node: {node['prior_work_checked'].strip()}", ""]
+    if node.get("hint"):
+        out += ["## Hint (a suggestion, not checked; ignore it if it does not work)", "",
+                node["hint"].strip(), ""]
     board = next((b for b in data["boards"] if b["id"] == node.get("board")), None)
     if board:
         out += [f"## Scoreboard {board['id']}", ""] + best_lines(data, board)
@@ -464,6 +498,10 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
     out += doc_mentions(nid, root)
     if kind == "scout":
         out += prior_index_lines(data)
+        scouted = root / "frontier" / "SCOUTED.md"
+        if scouted.exists():
+            out += ["## Approaches already proposed (do not repeat; build on or refute them)", "",
+                    scouted.read_text(encoding="utf-8").strip(), ""]
     budget = CHAT_CHAR_LIMIT if node.get("size") == "chat" else CONTEXT_CHAR_LIMIT
     out += context_lines(data, node_files(data, node), root, budget)
     if kind not in ("scout", "review"):
@@ -517,6 +555,7 @@ def board_packet(data: dict, bid: str, root: pathlib.Path) -> str:
             "```lean", board["statement"].strip(), "```", ""]
     out += prior_lines(data, [board["prior_work"]] if board.get("prior_work") else [])
     out += attempt_lines(data, bid)
+    out += nogo_lines(root)
     out += context_lines(data, board.get("context", []), root)
     out += rules_lines(data)
     out += ["## What to send back", "",
@@ -673,6 +712,7 @@ def main() -> int:
     ls.add_argument("--all", action="store_true", help="include proved and blocked nodes")
     pk = sub.add_parser("packet")
     pk.add_argument("node")
+    pk.add_argument("--claim", metavar="NAME", help="claim the node for NAME before printing")
     bd = sub.add_parser("board")
     bd.add_argument("board")
     args = ap.parse_args()
@@ -691,6 +731,7 @@ def main() -> int:
                   f"{sum(map(len, data['attempts'].values()))} attempts.")
         return 1 if errors else 0
     if args.cmd == "list":
+        print("(claim before reading a packet: `next --claim NAME` or `packet ID --claim NAME`)")
         ready = {n["id"] for n in open_nodes(data)}
         for n in data["nodes"] + [dict(b, board=b["id"]) for b in data["boards"]]:
             st = n.get("status", "active")
@@ -729,6 +770,11 @@ def main() -> int:
                   " (or rerun with --claim <name>)")
         return 0
     if args.cmd == "packet":
+        if args.claim:
+            msg = claims_mod.claim(args.node, args.claim)
+            print(msg, file=sys.stderr)
+            if msg.startswith("ALREADY"):
+                return 1
         print(packet(data, args.node, REPO_ROOT))
         return 0
     if args.cmd == "board":

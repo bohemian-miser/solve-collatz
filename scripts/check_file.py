@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -166,8 +167,9 @@ def main() -> int:
         ap.error("FILE is required")
     os.environ["PATH"] = f"{pathlib.Path.home() / '.elan' / 'bin'}{os.pathsep}{os.environ['PATH']}"
     extra = pathlib.Path(args.extra).read_text(encoding="utf-8") if args.extra else ""
+    t0 = time.monotonic()
     ok, report = check(pathlib.Path(args.file).resolve(), extra, verbose=args.verbose)
-    print(("PASS: " if ok else "FAIL: ") + args.file)
+    print(("PASS: " if ok else "FAIL: ") + args.file + f" ({time.monotonic() - t0:.1f}s)")
     if not ok or report.strip():
         print(report)
     return 0 if ok else 1

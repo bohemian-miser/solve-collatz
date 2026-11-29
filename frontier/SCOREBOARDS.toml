@@ -11,6 +11,8 @@
 #   best_evidence          "lean"    proved here; `lean_decl` names the declaration
 #                          "cited"   published; `prior_work` is a PRIOR_WORK.toml id
 #                          "claimed" claimed, not checked; `prior_work` is a PRIOR_WORK.toml id
+#   best_here              when best is cited/claimed: the best value proved in this repository,
+#                          as { value = "..", lean_decl = ".." }
 #   status                 "active" (default) | "closed"
 #   size, priority, context  as for frontier nodes
 #   [[board.history]]      earlier values: value, date, by, evidence, lean_decl | prior_work
