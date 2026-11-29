@@ -51,7 +51,7 @@ generalized Collatz maps are undecidable.
 | Eliahou | With range `2^40`, cycle length ≥ 17,087,915 `T`-steps | Discrete Math. 118 (1993)† | Same method: kernel range `2^28` gives ≥ 40,328 Collatz steps (24,727 `T`-steps), no hypotheses; cited range `2^68` gives ≥ 186,265,759,595 Collatz steps (114,208,327,604 `T`-steps) | done |
 | Barina | Every `n < 2^71` reaches 1 | J. Supercomputing 81 (2025) | `n < 2^28` in the kernel; `2^71` as a named hypothesis | `2^71` is not realistic in the kernel |
 | Angeltveit | Faster verification algorithm (2^N to 2^(N+1) in under 2× the time) | arXiv:2602.10466 (2026) | No | algorithmic |
-| Lagarias, Bernstein | Map on `ℤ_2` is conjugate to the shift; explicit inverse | Monthly 92 (1985); Proc. AMS 121 (1994)† | Rational periodic points only (`universal_twoAdic_periodicPoint`) | weeks to months; needs Mathlib `ℤ_[2]` |
+| Lagarias, Bernstein | Map on `ℤ_2` is conjugate to the shift; explicit inverse | Monthly 92 (1985); Proc. AMS 121 (1994)† | Finite form at every level `2^k` (`BernsteinInverse.lean`); in `ℤ_2`, rational periodic points only (`universal_twoAdic_periodicPoint`) | weeks to months; needs Mathlib `ℤ_[2]` |
 | Monks | Collatz holds iff it holds on any arithmetic progression | Proc. AMS 134 (2006) 2861–2872† | For differences `2^e·3^f` (`collatzConjecture_iff_progression`); a prime factor `≥ 5` is open | days for the rest |
 | Conway, Kurtz–Simon | Generalized Collatz maps are undecidable; the "for all n" version is Π⁰₂-complete | 1972†; TAMC 2007† | No (the "conway" barrier theorems don't mention it) | months |
 | Yolcu–Aaronson–Heule | Collatz as termination of a string rewriting system; weakened variants proved by SAT | CADE-28 (2021)† | No | encoding weeks; certificates checkable |
@@ -109,7 +109,7 @@ Partial or conditional:
 
 | Node | Lean proves | Missing |
 |---|---|---|
-| KNOWN-002 | No 1-cycle with `k ≤ 10,781,273` odd steps | `hBaker` for larger `k` (DIOPH-001..003) |
+| KNOWN-002 | No 1-cycle with `k ≤ 10,781,273` odd steps | `SteinerGapBound 10781273` for larger `k`, weaker than `hBaker` (DIOPH-002, DIOPH-003) |
 | KNOWN-004 | Tao's statement from a hypothesis that restates it for Syracuse orbits | the import (IMPORT-001, IMPORT-004) |
 | PROVE-B1 | Lower bounds on the odd-step count of m-cycles | an upper bound from a Diophantine bound |
 | STRUCT-003 | Monks for differences `2^e·3^f` | differences with a prime factor `≥ 5` |
@@ -158,17 +158,19 @@ but standard analysis, and would need Mathlib.
 ### D3. Structure and reformulations (shared library, cheap to start)
 
 - D3.1 Done: `Challenge.lean` is equivalent to the formal-conjectures statement.
-- D3.2 Compare the besimelagh lemmas with ours and port what is missing.
+- D3.2 Done: the besimelagh lemmas are covered; exact step counts for `4m + 1` and `16m + 3` are in
+  `ExplicitDescent.lean`.
 - D3.3 Monks: the conjecture holds iff it holds on any fixed arithmetic progression. Done for
   differences `2^e·3^f`; a prime factor `≥ 5` is open.
-- D3.4 Lagarias conjugacy and Bernstein's inverse on Mathlib `ℤ_[2]`.
+- D3.4 Bernstein's inverse mod `2^k`: done (`BernsteinInverse.lean`). The `ℤ_[2]` form needs Mathlib.
 - D3.5 The Yolcu–Aaronson–Heule rewriting-system equivalence, then their SAT-found certificates for the
   weakened systems.
 
 ### D4. Density line
 
-Terras and Korec are done. The exceptional set for finite stopping time is `O(N^(19/20))`; the
-same proof gives exponents down to about 0.949985 (DENS-002), and any single-horizon count stops at
+Terras and Korec are done. The exceptional set for finite stopping time is `O(N^(3039/3199))`
+(about `N^0.9499844`, DENS-002), where the `s = 1/2` Pell weight stops, and any single-horizon
+count stops at
 `H_2(log_3 2) ≈ 0.94996` (PROVE-A1, board TERRAS-EXP).
 - D4.1 Krasikov–Lagarias `x^0.84`: an LP certificate, large but checkable; first a lower exponent such
   as Krasikov's `3/7`†.
@@ -183,10 +185,12 @@ constraints any counterexample must satisfy, which feed D2.
 - D5.2 Independent-checker CI job: lean4lean or nanoda over the Disprove tree.
 - D5.3 Rerun Hercher's computation with `2^71` to see whether `m ≤ 92+` follows. This is computation, not
   Lean, but possibly a small new result.
-- D5.4 Two more certificate checks for FastCert (DISPROVE-007): repeated blocks by repeated squaring,
-  and the divisibility `(2^S - 3^k) | parityOffset v` on the halving vector.
+- D5.4 Two more certificate checks (DISPROVE-007). Done: `Collatz/Disprove/RunCert.lean`, one kernel
+  round per run of odd or even steps, and `Collatz/Disprove/VecCert.lean`, the divisibility
+  `(2^S - 3^k) | parityOffset v` on the halving vector, with `HasNontrivialCycle` proved equivalent
+  to some vector passing. Open: a block repeated `r` times in `O(log r)` steps.
 
 ### Cleanup
 
-- Remove or relabel the `barrier*` theorems (CLEAN-001).
+- Done: the 48 `barrier*` theorems were removed (CLEAN-001); some docstrings still use "Barrier N Separation" wording.
 - Check the † figures (CLEAN-002).

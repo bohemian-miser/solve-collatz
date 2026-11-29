@@ -22,11 +22,6 @@ advancing Track A node `PROVE-B1` (Phase 2):
    (ruling out `minHalvings K + 1` whenever `64 * 3 ^ K ≤ 27 * 2 ^ (minHalvings K + 1)`).
 4. Kernel-verified bounded elimination (`decide`, zero `native_decide`) of ALL non-trivial
    positive 3-circuit cycles for `k₁ + k₂ + k₃ ≤ 12`.
-5. Explicit barrier separations: Barrier 1 (`3n - 1` at `5`, `17`), Barrier 2 (`5n + 1` at `13`,
-   where `5^3 < 2^7` holds yet `27 * 2^7 < 64 * 3^3` fails), Barrier 3 (`ℤ_{<0}` at `-5`, `-17`),
-   Barrier 4 (`ℤ₂` rational 3-circuit periodic point `143 / 47` for `threeCircuitVec 1 2 1 2 2 2`
-   satisfying both `3^4 < 2^7` and `27 * 2^7 < 64 * 3^4`), and Barrier 5 (fixed `m = 3` canonical
-   circuits on `3n + 1`).
 -/
 
 @[expose] public section
@@ -617,52 +612,5 @@ theorem no_nontrivial_threeCircuit_le_12 :
     ∀ n k₁ e₁ k₂ e₂ k₃ e₃ : Nat, k₁ + k₂ + k₃ ≤ 12 →
       ¬ IsThreeCircuitCycle n k₁ e₁ k₂ e₂ k₃ e₃ :=
   no_nontrivial_threeCircuit_of_allRuledOut 12 (by decide)
-
-/-! ### 6. Explicit Barrier Separations (`Barriers 1–5`) -/
-
-/-- **Barrier 1, 2, 3 & 5 Separation (`3n - 1`, `5n + 1`, `ℤ_{<0}`, and Conway undecidability):**
-1. Barrier 1 (`3n - 1` on `ℕ⁺`): `n = 5` and the 2-circuit `n = 17` satisfy the `3n - 1` cycle
-   equation yet violate `3^K < 2^S` (`2^3 < 3^2`, `2^11 < 3^7`).
-2. Barrier 2 (`5n + 1` on `ℕ⁺`): `n = 13` (`k = 3, S = 7`) satisfies `5^3 < 2^7` yet violates
-   `27 * 2^7 < 64 * 3^3` (`3456 < 1728` is false), showing `threeCircuit_simons_pow_bound` relies
-   on `3n + 1`'s negative average drift `log₂(3/4) < 0`.
-3. Barrier 3 (`3n + 1` on `ℤ_{<0}`): `-5` and `-17` violate positivity `3 ≤ n` and `3^K < 2^S`.
-4. Barrier 5 (Conway 1972): all theorems here fix `3n + 1` on canonical `m = 3` circuits. -/
-theorem barrier123_threeCircuit_separation :
-    (Barriers.genIter 3 (-1) 5 5 = 5 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 5 1 10 13 = 13 ∧ 5 ^ 3 < 2 ^ 7 ∧ ¬ (27 * 2 ^ 7 < 64 * 3 ^ 3)) ∧
-    (Barriers.genIter 3 1 5 (-5) = -5 ∧ ¬ (3 ^ 2 < 2 ^ 3)) := by
-  exact ⟨⟨Barriers.three_n_minus_one_cycle_5.1, by decide⟩,
-    ⟨Barriers.five_n_plus_one_cycle_13.1, by decide, by decide⟩,
-    ⟨Barriers.neg_int_cycle_neg5.1, by decide⟩⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational 3-circuit periodic points):**
-For `(k₁, e₁, k₂, e₂, k₃, e₃) = (1, 2, 1, 2, 2, 2)` (`K = 4, S = 7`, `v = [2, 2, 1, 2]`),
-`x = 143 / 47 ∈ ℤ_(2) ⊂ ℤ₂` satisfies BOTH `3^4 < 2^7` AND the Simons–de Weger 3-circuit band
-bound `27 * 2^7 < 64 * 3^4`, is strictly positive (`3 < 143/47`), has exact Syracuse period `4`
-with halving vector `v`, yet fails global integrality (`¬ ∃ m : Int, x.Equiv (ofInt m)`). -/
-theorem barrier4_twoAdic_threeCircuit_separation :
-    let v := threeCircuitVec 1 2 1 2 2 2
-    let x := periodicPoint v (by decide)
-    3 ^ 4 < 2 ^ 7 ∧
-    27 * 2 ^ 7 < 64 * 3 ^ 4 ∧
-    x = ⟨143, 47, by decide⟩ ∧
-    OddDenomRat.syracuseIter 4 x = x ∧
-    OddDenomRat.syracuseValVec 4 x = v ∧
-    (¬ ∃ m : Int, x.Equiv (OddDenomRat.ofInt m)) := by
-  have hv : IsValidParityVec (threeCircuitVec 1 2 1 2 2 2) :=
-    threeCircuitVec_valid (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  rcases universal_twoAdic_periodicPoint hv with ⟨_, _, hcyc, hvec, _, _⟩
-  have hx : periodicPoint (threeCircuitVec 1 2 1 2 2 2) (by decide) = ⟨143, 47, by decide⟩ := by
-    decide
-  have hnotInt :
-      ¬ ∃ m : Int, (periodicPoint (threeCircuitVec 1 2 1 2 2 2) (by decide)).Equiv
-        (OddDenomRat.ofInt m) := by
-    rintro ⟨m, hm⟩
-    rw [hx] at hm
-    unfold OddDenomRat.Equiv OddDenomRat.ofInt at hm
-    simp only at hm
-    omega
-  exact ⟨by decide, by decide, hx, hcyc, hvec, hnotInt⟩
 
 end SolveCollatz

@@ -15,7 +15,7 @@ Extends `Collatz.Prove.Automata.ModularDescent` in pure Lean 4 core (zero Mathli
 2. Kernel-verified `K = 10` (`960 / 1024`) and `K = 12` (`3870 / 4096`) sieves + small-`n` bridge.
 3. Universal incompleteness (`1 ≤ uncoveredCount K`) and exponential survival (`2^m ≤ u(3m+1)`).
 4. Projective `ℤ₂` non-dropping towers (`OddDenomRat`) from `-5` and `-19 / 11` (Barrier 4).
-5. Barrier 2 (`5n + 1`) contrast (`> 50%` failure at `2 * m`, and `758` vs `960` at `K = 10`).
+5. The `5n + 1` sieve (`> 50%` failure at `2 * m`, and `758` vs `960` at `K = 10`).
 -/
 
 @[expose] public section
@@ -799,7 +799,7 @@ theorem twoAdic_neg19_over_11_tower_uncovered (K : Nat) (hK : 1 ≤ K) :
     (fun j _ => periodic_terras_noncontracting (by decide) hcyc hfull hrem j) K hK
   exact ⟨ht.2.2.2, ht.2.2.1⟩
 
-/-! ### 5. Barrier 2 (`5n + 1`) Quantitative Contrast -/
+/-! ### 5. The `5n + 1` Sieve -/
 /-- Compressed `5n + 1` step: `n / 2` if even, `(5 * n + 1) / 2` if odd. -/
 def fiveStep (n : Nat) : Nat := if n % 2 = 0 then n / 2 else (5 * n + 1) / 2
 /-- Length-`k` `5n + 1` parity vector. -/
@@ -924,7 +924,7 @@ private theorem highOnes_le_fiveBadCount (m : Nat) :
   rw [List.length_map] at h1
   have h2 : fiveBadCount k = lBad.length := countLt_eq_filter_range (fiveBadResidue k) (2 ^ k)
   dsimp only [k] at h1 h2; omega
-/-- **Barrier 2 (`5n + 1`) Majority Failure Theorem:** for every `m ≥ 1`, strictly more than
+/-- **`5n + 1` majority failure:** for every `m ≥ 1`, strictly more than
 `50%` of residues mod `2 ^ (2 * m)` fail single-horizon `5n + 1` contraction. -/
 theorem fiveBadCount_even_gt_half {m : Nat} (_hm : 1 ≤ m) :
     2 ^ (2 * m) < 2 * fiveBadCount (2 * m) := by
@@ -972,13 +972,5 @@ theorem five_sieve_mod1024_covered :
       fiveCoveredCount 10 < coveredCount 10 := by
   have h5 : fiveCoveredCount 10 = 758 := by decide
   rw [h5, sieve_mod1024_covered]; decide
-/-- **Barrier 2 (`3n + 1` vs `5n + 1`) Formal Separation Theorem:** contrasts `3n + 1`
-vanishing bad density (`3 < 4`) against `5n + 1` majority failure (`5 > 4`) and mod-`1024`
-cumulative gap (`758` vs `960`). -/
-theorem barrier2_three_vs_five_contrast :
-    (∀ D : Nat, 0 < D → ∃ m : Nat, 0 < m ∧ badCount (5 * m) * D < 2 ^ (5 * m)) ∧
-    (∀ m : Nat, 1 ≤ m → 2 ^ (2 * m) < 2 * fiveBadCount (2 * m)) ∧
-    (fiveCoveredCount 10 = 758 ∧ coveredCount 10 = 960) :=
-  ⟨badCount_five_mul_lt_div, fun _ hm => fiveBadCount_even_gt_half hm,
-    five_sieve_mod1024_covered.1, sieve_mod1024_covered⟩
+
 end SolveCollatz

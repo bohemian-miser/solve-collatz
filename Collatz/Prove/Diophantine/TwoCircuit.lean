@@ -26,10 +26,6 @@ advancing Track A node `PROVE-B1`:
    2-circuit cycles for `k₁ + k₂ ≤ 29`, plus a non-vacuous conditional Simons-Baker reduction
    for `k > 29` (closing the gap cleanly: `16 * 3^(3*k) ≤ 4^k * (2^S - 3^k)^2` fails at
    `k ∈ {13, 15, 17, 22, 29}` and holds for all verified `k > 29`).
-5. Explicit separation from Barriers 1 (`3n - 1` at `5` and `17`), 2 (`5n + 1` on `ℕ⁺`, where
-   `n = 17` forms a 2-circuit and `9 * 2^S < 16 * 3^k` relies on `3n + 1`'s `log₂(3/4) < 0`),
-   3 (`ℤ_{<0}` at `-5` and `-17`), 4 (`ℤ₂` rational 2-circuit periodic point `23 / 5`), and
-   5 (Conway undecidability, bypassed by restricting to fixed `m = 2` circuits on `3n + 1`).
 -/
 
 @[expose] public section
@@ -684,58 +680,5 @@ theorem no_nontrivial_twoCircuit_of_diophantine_bound_gt_29
       16 * 3 ^ (3 * k) ≤ 4 ^ k * (2 ^ S - 3 ^ k) ^ 2) :
     ∀ n k₁ e₁ k₂ e₂ : Nat, ¬ IsTwoCircuitCycle n k₁ e₁ k₂ e₂ :=
   no_nontrivial_twoCircuit_of_diophantine_bound 29 hBaker no_nontrivial_twoCircuit_le_29
-
-/-! ### 6. Explicit Barrier Separation (`Barriers 1, 3, and 4`) -/
-
-/-- **Barrier 1 Separation (`3n - 1` on `ℕ⁺`):**
-Both `n = 5` (`5 → 7 → 5`, `k = 2, S = 3`) and the genuine 2-circuit `n = 17`
-(`twoCircuitVec 4 2 3 4 = [1, 1, 1, 2, 1, 1, 4]`, `k = 7, S = 11`) satisfy the `3n - 1`
-cycle equation yet violate `3^k < 2^S` (`2^3 = 8 < 9 = 3^2` and `2^11 = 2048 < 2187 = 3^7`). -/
-theorem barrier1_three_n_minus_one_separation :
-    (Barriers.genIter 3 (-1) 5 5 = 5 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 (-1) 18 17 = 17 ∧
-      (3 ^ 7 - 2 ^ 11) * 17 = twoCircuitOffset 4 2 3 4 ∧
-      ¬ (3 ^ 7 < 2 ^ 11)) := by
-  exact ⟨⟨Barriers.three_n_minus_one_cycle_5.1, by decide⟩,
-    ⟨by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 3 Separation (`3n + 1` on `ℤ_{<0}`):**
-Both `n = -5` (`k = 2, S = 3`) and the genuine negative 2-circuit `n = -17`
-(`twoCircuitVec 4 2 3 4`, `k = 7, S = 11`) satisfy the signed cycle equation
-`((2 : Int)^S - 3^k) * n = C` yet violate positivity (`0 < n`) and `3^k < 2^S`. -/
-theorem barrier3_neg_int_separation :
-    (Barriers.genIter 3 1 5 (-5) = -5 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 1 18 (-17) = -17 ∧
-      ((2 : Int) ^ 11 - (3 : Int) ^ 7) * (-17) = (twoCircuitOffset 4 2 3 4 : Int) ∧
-      ¬ (3 ^ 7 < 2 ^ 11)) := by
-  exact ⟨⟨Barriers.neg_int_cycle_neg5.1, by decide⟩,
-    ⟨by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational 2-circuit periodic points):**
-Every canonical 2-circuit parity vector admits a periodic point in `ℤ_(2) ⊂ ℤ₂`; for
-`(2, 2, 1, 2)` (`k = 3, S = 5`), `x = 23 / 5` satisfies BOTH `3^3 < 2^5` and `9 * 2^5 < 16 * 3^3`
-yet fails global integrality in `ℕ⁺` (`¬ ∃ m : Int, x.Equiv (OddDenomRat.ofInt m)`). -/
-theorem barrier4_twoAdic_twoCircuit_separation :
-    let v := twoCircuitVec 2 2 1 2
-    let x := periodicPoint v (by decide)
-    3 ^ 3 < 2 ^ 5 ∧
-    9 * 2 ^ 5 < 16 * 3 ^ 3 ∧
-    x = ⟨23, 5, by decide⟩ ∧
-    OddDenomRat.syracuseIter 3 x = x ∧
-    OddDenomRat.syracuseValVec 3 x = v ∧
-    (¬ ∃ m : Int, x.Equiv (OddDenomRat.ofInt m)) := by
-  have hv : IsValidParityVec (twoCircuitVec 2 2 1 2) :=
-    twoCircuitVec_valid (by decide) (by decide) (by decide) (by decide)
-  rcases universal_twoAdic_periodicPoint hv with ⟨_, _, hcyc, hvec, _, _⟩
-  have hx : periodicPoint (twoCircuitVec 2 2 1 2) (by decide) = ⟨23, 5, by decide⟩ := by decide
-  have hnotInt :
-      ¬ ∃ m : Int, (periodicPoint (twoCircuitVec 2 2 1 2) (by decide)).Equiv
-        (OddDenomRat.ofInt m) := by
-    rintro ⟨m, hm⟩
-    rw [hx] at hm
-    unfold OddDenomRat.Equiv OddDenomRat.ofInt at hm
-    simp only at hm
-    omega
-  exact ⟨by decide, by decide, hx, hcyc, hvec, hnotInt⟩
 
 end SolveCollatz

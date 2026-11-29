@@ -24,8 +24,6 @@ advancing Track A node `PROVE-B1` (Phase 3):
    (`243 * 2^S < 1024 * 3^K`), and the general window `minHalvings K ≤ S < minHalvings K + m`.
 4. Kernel-verified (`decide`, zero `native_decide`) elimination of ALL non-trivial positive
    4-circuit cycles for `k₁ + k₂ + k₃ + k₄ ≤ 12`.
-5. Explicit separations against Barriers 1–5 (`3n - 1`, `5n + 1`, `ℤ_{<0}`, `ℤ₂` rational
-   4-circuit `1927 / 295`, and Conway undecidability).
 -/
 
 @[expose] public section
@@ -903,92 +901,5 @@ theorem no_nontrivial_fourCircuit_tuple_le_12 :
   intro n k₁ e₁ k₂ e₂ k₃ e₃ k₄ e₄ hle
   exact no_nontrivial_fourCircuit_le_12 [(k₁, e₁), (k₂, e₂), (k₃, e₃), (k₄, e₄)] n rfl
     (by simpa [mCircuitK, Nat.add_assoc] using hle)
-
-/-! ### 6. Explicit Barrier Separations (`Barriers 1–5`) -/
-
-/-- **Barrier 1 Separation (`3n - 1` on `ℕ⁺`):**
-Both `n = 5` (`5 → 7 → 5`, `k = 2, S = 3`) and the 2-circuit `n = 17` with `cs = [(4, 2), (3, 4)]`
-(`K = 7, S = 11`) satisfy the `3n - 1` `m`-circuit equation `(3^K - 2^S) * n = mCircuitOffset cs`
-yet violate `3^K < 2^S`. -/
-theorem barrier1_mCircuit_three_n_minus_one :
-    (Barriers.genIter 3 (-1) 5 5 = 5 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 (-1) 18 17 = 17 ∧
-      (3 ^ mCircuitK [(4, 2), (3, 4)] - 2 ^ mCircuitS [(4, 2), (3, 4)]) * 17 =
-        mCircuitOffset [(4, 2), (3, 4)] ∧
-      ¬ (3 ^ mCircuitK [(4, 2), (3, 4)] < 2 ^ mCircuitS [(4, 2), (3, 4)])) := by
-  exact ⟨⟨Barriers.three_n_minus_one_cycle_5.1, by decide⟩,
-    ⟨by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 2 Separation (`5n + 1` on `ℕ⁺`):**
-`n = 13` (`K = 3, S = 7`) forms a positive `5n + 1` cycle satisfying `5^3 < 2^7` yet violating
-`3^m * 2^S < 4^m * 3^K` at `m = 1, 2, 3, 4`, showing `mCircuit_simons_de_weger_bound` depends
-on `3n + 1`'s negative drift `log₂(3/4) < 0` on every block. -/
-theorem barrier2_mCircuit_five_n_plus_one :
-    Barriers.genIter 5 1 10 13 = 13 ∧
-    5 ^ 3 < 2 ^ 7 ∧
-    ¬ (3 ^ 1 * 2 ^ 7 < 4 ^ 1 * 3 ^ 3) ∧
-    ¬ (3 ^ 2 * 2 ^ 7 < 4 ^ 2 * 3 ^ 3) ∧
-    ¬ (3 ^ 3 * 2 ^ 7 < 4 ^ 3 * 3 ^ 3) ∧
-    ¬ (3 ^ 4 * 2 ^ 7 < 4 ^ 4 * 3 ^ 3) := by
-  exact ⟨Barriers.five_n_plus_one_cycle_13.1, by decide, by decide, by decide, by decide, by decide⟩
-
-/-- **Barrier 3 Separation (`3n + 1` on `ℤ_{<0}`):**
-Both `n = -5` (`k = 2, S = 3`) and the negative 2-circuit `n = -17` (`cs = [(4, 2), (3, 4)]`,
-`K = 7, S = 11`) satisfy the signed `m`-circuit equation yet violate positivity (`3 ≤ n`) and
-`3^K < 2^S`. -/
-theorem barrier3_mCircuit_neg_int :
-    (Barriers.genIter 3 1 5 (-5) = -5 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 1 18 (-17) = -17 ∧
-      ((2 : Int) ^ mCircuitS [(4, 2), (3, 4)] - (3 : Int) ^ mCircuitK [(4, 2), (3, 4)]) * (-17) =
-        (mCircuitOffset [(4, 2), (3, 4)] : Int) ∧
-      ¬ (3 ^ mCircuitK [(4, 2), (3, 4)] < 2 ^ mCircuitS [(4, 2), (3, 4)])) := by
-  exact ⟨⟨Barriers.neg_int_cycle_neg5.1, by decide⟩,
-    ⟨by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational 4-circuit periodic points):**
-For `cs = [(1, 2), (1, 2), (2, 2), (2, 2)]` (`m = 4, K = 6, S = 10`, `v = [2, 2, 1, 2, 1, 2]`),
-`x = 1927 / 295 ∈ ℤ_(2) ⊂ ℤ₂` satisfies BOTH `3^6 < 2^10` AND the Simons–de Weger 4-circuit
-band bound `81 * 2^10 < 256 * 3^6` (as well as `3 * 295 ≤ 1927`), has exact Syracuse period `6`
-with halving vector `v`, yet fails global integrality (`¬ ∃ m : Int, x.Equiv (ofInt m)`). -/
-theorem barrier4_mCircuit_twoAdic :
-    let cs := [(1, 2), (1, 2), (2, 2), (2, 2)]
-    let v := mCircuitVec cs
-    let x := periodicPoint v (by decide)
-    3 ^ mCircuitK cs < 2 ^ mCircuitS cs ∧
-    81 * 2 ^ mCircuitS cs < 256 * 3 ^ mCircuitK cs ∧
-    x = ⟨1927, 295, by decide⟩ ∧
-    OddDenomRat.syracuseIter 6 x = x ∧
-    OddDenomRat.syracuseValVec 6 x = v ∧
-    (¬ ∃ m : Int, x.Equiv (OddDenomRat.ofInt m)) := by
-  have hv : IsValidParityVec (mCircuitVec [(1, 2), (1, 2), (2, 2), (2, 2)]) :=
-    mCircuitVec_valid (by simp) (fun p hp => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide)
-  rcases universal_twoAdic_periodicPoint hv with ⟨_, _, hcyc, hvec, _, _⟩
-  have hx :
-      periodicPoint (mCircuitVec [(1, 2), (1, 2), (2, 2), (2, 2)]) (by decide) =
-        ⟨1927, 295, by decide⟩ := by decide
-  have hnotInt :
-      ¬ ∃ m : Int,
-        (periodicPoint (mCircuitVec [(1, 2), (1, 2), (2, 2), (2, 2)]) (by decide)).Equiv
-          (OddDenomRat.ofInt m) := by
-    rintro ⟨m, hm⟩
-    rw [hx] at hm
-    unfold OddDenomRat.Equiv OddDenomRat.ofInt at hm
-    simp only at hm
-    omega
-  exact ⟨by decide, by decide, hx, hcyc, hvec, hnotInt⟩
-
-/-- **Barrier 5 Separation (Conway 1972 undecidability vs structured `3n + 1` `m`-circuits):**
-General periodic piecewise-affine maps can simulate arbitrary Minsky machines, whereas
-`mCircuit_simons_de_weger_bound` applies specifically to canonical `3n + 1` `m`-circuits where
-each block satisfies `3 * 2^(k + e - 1) * v_{j+1} < 4 * 3^k * v_j`, yielding `3^m * 2^S < 4^m * 3^K`
-(instantiated at `m = 4` by `81 * 2^S < 256 * 3^K` and `no_nontrivial_fourCircuit_le_12`). -/
-theorem barrier5_mCircuit_conway_separation :
-    (∀ cs : List (Nat × Nat), ∀ n : Nat,
-      IsMCircuitCycle cs n → 3 ^ cs.length * 2 ^ mCircuitS cs < 4 ^ cs.length * 3 ^ mCircuitK cs) ∧
-    (∀ cs : List (Nat × Nat), ∀ n : Nat,
-      cs.length = 4 → mCircuitK cs ≤ 12 → ¬ IsMCircuitCycle cs n) :=
-  ⟨fun _ _ h => mCircuit_simons_de_weger_bound h, no_nontrivial_fourCircuit_le_12⟩
 
 end SolveCollatz

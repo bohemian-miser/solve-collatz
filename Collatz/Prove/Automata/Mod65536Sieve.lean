@@ -13,7 +13,7 @@ Pure Lean 4 core formalization extending `SieveObstruction`: parameterized dyadi
 `genDyadicUncovered` + `dyadicStrongCheck` (`EliahouLifted` `< 2^20`), `by decide` covering at
 `mod 2^16` (`63,422 / 65,536`, `96.7743%`) & `mod 2^18` (`254,649 / 262,144`, `97.1409%`),
 supermultiplicative survivor bounds (`7495^m <= uncoveredCount (18*m)`), `-65/49` `Z_2` tower,
-and Barrier 1-5 separations (`3n-1`, `5n+1` mod-65536 collapse, `Z_<0`, `Z_2`, `REF-002`). -/
+and the `5n + 1` mod-65536 density collapse. -/
 
 @[expose] public section
 namespace SolveCollatz
@@ -734,7 +734,7 @@ theorem mod65536_and_mod262144_explicit_survivors : dropsWithin 16 65535 = false
     neg19_tower_mem 16 (by decide), neg19_tower_mem 18 (by decide),
     neg65_tower_mem 16 (by decide), neg65_tower_mem 18 (by decide)⟩
 
-/-! ### 4. Explicit Barrier Separations (`Barriers 1-5`) -/
+/-! ### 4. The `5n + 1` Sieve at Modulus `2^16` -/
 private theorem fiveCoveredCount_eq_dyadic (K : Nat) :
     fiveCoveredCount K = 2 ^ K - genDyadicUncovered 5 K 0 0 1 1 := by
   have h := genDyadicUncovered_eq_branch (mul := 5) (by decide) K 0 0 rfl
@@ -750,48 +750,5 @@ theorem five_sieve_mod65536_covered : fiveCoveredCount 16 = 50216 ∧
     fiveCoveredCount 16 * 1000 < 767 * 65536 ∧ fiveCoveredCount 16 < coveredCount 16 := by
   have h5 : genDyadicUncovered 5 16 0 0 1 1 = 15320 := by decide
   rw [fiveCoveredCount_eq_dyadic, h5, sieve_mod65536_covered]; decide
-/-- **Barrier 1 Separation (`3n - 1` on `N+`):** `n = 5` lies in a mod-`2^18` covered class for
-`3n + 1` (`dropsWithin 18 5 = true`, dropping under `3n + 1`), yet forms a non-trivial cycle
-`5 -> 14 -> 7 -> 20 -> 10 -> 5` under `3n - 1`. -/
-theorem barrier1_mod262144_three_n_minus_one : dropsWithin 18 (5 % 262144) = true ∧
-    HasFiniteStoppingTime 5 ∧ Barriers.genIter 3 (-1) 5 5 = 5 ∧
-    (∀ j : Nat, j < 5 → Barriers.genIter 3 (-1) j 5 ≠ 1) :=
-  ⟨by decide, mod262144_covered_finiteStoppingTime (by decide) (by decide),
-    Barriers.three_n_minus_one_cycle_5.1, Barriers.three_n_minus_one_cycle_5.2⟩
-/-- **Barrier 2 Separation (`5n + 1` on `N+`):** mod-`65,536` covering density collapses from
-`63,422` (`96.77%` for `3n + 1`) down to `50,216` (`76.62%` for `5n + 1`), while `> 50%` fail
-at every `2 * m` and `n = 13` cycles under `5n + 1`. -/
-theorem barrier2_mod65536_five_n_plus_one : fiveCoveredCount 16 = 50216 ∧
-    coveredCount 16 = 63422 ∧ (∀ m : Nat, 1 ≤ m → 2 ^ (2 * m) < 2 * fiveBadCount (2 * m)) ∧
-    Barriers.genIter 5 1 10 13 = 13 :=
-  ⟨five_sieve_mod65536_covered.1, sieve_mod65536_covered,
-    fun _ hm => fiveBadCount_even_gt_half hm, Barriers.five_n_plus_one_cycle_13.1⟩
-/-- **Barrier 3 Separation (`3n + 1` on `Z_<0`):** `-5` escapes `2 <= n` positivity and forms a
-5-step negative cycle while generating a mod-`2^18` uncovered projective `Z_2` tower. -/
-theorem barrier3_mod262144_neg_int : Barriers.genIter 3 1 5 (-5) = -5 ∧
-    (∀ j : Nat, j < 5 → Barriers.genIter 3 1 j (-5) ≠ 1) ∧
-    dropsWithin 18 ((OddDenomRat.ofInt (-5)).residueModTwoPow 18) = false :=
-  ⟨Barriers.neg_int_cycle_neg5.1, Barriers.neg_int_cycle_neg5.2,
-    mod65536_and_mod262144_explicit_survivors.2.2.2.1⟩
-/-- **Barrier 4 Separation (`Z_2` Non-Terminating Towers):** `-5`, `-19/11`, and `-65/49` remain
-uncovered at every finite depth `K >= 1` (including `mod 65,536` and `mod 262,144`), while
-`211/13` is a positive non-integral `2`-adic periodic orbit. -/
-theorem barrier4_mod262144_twoAdic_towers : (∀ K : Nat, 1 ≤ K →
-      dropsWithin K ((OddDenomRat.ofInt (-5)).residueModTwoPow K) = false ∧
-      dropsWithin K ((⟨-19, 11, by decide⟩ : OddDenomRat).residueModTwoPow K) = false ∧
-      dropsWithin K ((⟨-65, 49, by decide⟩ : OddDenomRat).residueModTwoPow K) = false) ∧
-    OddDenomRat.syracuseIter 5 ⟨211, 13, by decide⟩ = ⟨211, 13, by decide⟩ :=
-  ⟨fun K hK => ⟨neg5_tower_mem K hK, neg19_tower_mem K hK, neg65_tower_mem K hK⟩,
-    by have h := twoAdic_cycle_211_over_13; simpa [h.1] using h.2.2.1⟩
-/-- **Barrier 5 Separation (Conway `REF-002` Modular Covering Horizon):**
-no finite depth `K >= 1` achieves `100%` covering (`1 <= uncoveredCount K`), `mod 2^18` leaves
-`7,495` surviving classes, and survivors grow at least as `7495 ^ m <= uncoveredCount (18 * m)`. -/
-theorem barrier5_mod262144_conway_obstruction :
-    (∀ K : Nat, 1 ≤ K → 1 ≤ uncoveredCount K ∧ coveredCount K < 2 ^ K) ∧
-    (uncoveredCount 18 = 7495 ∧ coveredCount 18 = 254649) ∧
-    (∀ m : Nat, 7495 ^ m ≤ uncoveredCount (18 * m) ∧ 2 ^ (12 * m) ≤ uncoveredCount (18 * m)) :=
-  ⟨no_finite_modulus_complete_sieve, ⟨sieve_mod262144_uncovered, sieve_mod262144_covered⟩,
-    fun m => ⟨(uncoveredCount_sharpened_lower_bounds m).2.1,
-      (uncoveredCount_sharpened_lower_bounds m).2.2⟩⟩
 
 end SolveCollatz

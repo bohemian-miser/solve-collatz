@@ -22,7 +22,7 @@ Pure Lean 4 core formalization (zero Mathlib, zero `sorry`, zero `native_decide`
    - `m ≤ 19` (incl. `m ≤ 16`): `47468 ≤ K`, `75235 ≤ S`, `122703 ≤ K + S`
    - `m ≤ 11` (incl. `4, 5, 6`-circuits): `79335 ≤ K`, `125743 ≤ S`, `205078 ≤ K + S`
    - `3`-circuits: `190537 ≤ K`, `301994 ≤ S`, `492531 ≤ K + S` (`K ≤ 190536` eliminated!).
-3. Direct bridges to frozen `Challenge.HasNontrivialCycle` and Barrier 1–5 separations.
+3. Direct bridges to frozen `Challenge.HasNontrivialCycle`.
 -/
 
 @[expose] public section
@@ -470,78 +470,5 @@ theorem mCircuit_challenge_bounds_le_64 {cs : List (Nat × Nat)} {n : Nat}
     (∀ j : Nat, j < K + S → collatzIter j n ≠ 1) ∧
     1048576 ≤ n ∧ 15601 ≤ K ∧ 24727 ≤ S ∧ 40328 ≤ K + S :=
   mCircuit_challenge_bridge h (mCircuit_unconditional_bounds_le_64 hm h)
-
-/-! ### 5. Explicit Barrier 1–5 Separations -/
-
-/-- **Barrier 1 Separation (`3n - 1` on `ℕ⁺`):** `n = 5` (`K = 2`) and 2-circuit `n = 17` (`K = 7`)
-form positive periodic orbits below `1048576` and `79334` / `190536`, violating `3^K < 2^S`. -/
-theorem barrier1_mCircuit_lifted_three_n_minus_one :
-    (Barriers.genIter 3 (-1) 5 5 = 5 ∧ 5 < 1048576 ∧ 2 ≤ 190536 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 (-1) 18 17 = 17 ∧
-      (3 ^ mCircuitK [(4, 2), (3, 4)] - 2 ^ mCircuitS [(4, 2), (3, 4)]) * 17 =
-        mCircuitOffset [(4, 2), (3, 4)] ∧
-      17 < 1048576 ∧ 7 ≤ 79334 ∧ ¬ (3 ^ 7 < 2 ^ 11)) :=
-  ⟨⟨Barriers.three_n_minus_one_cycle_5.1, by decide, by decide, by decide⟩,
-    ⟨by decide, by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 2 Separation (`5n + 1` on `ℕ⁺`):** `n = 1` (`K = 2`) and `n = 13` (`K = 3, S = 7`)
-satisfy `5^K < 2^S` yet violate the `3n + 1` valley bound `1048576 ≤ n` and Simons bands. -/
-theorem barrier2_mCircuit_lifted_five_n_plus_one :
-    (Barriers.genIter 5 1 7 1 = 1 ∧ 1 < 1048576 ∧ 2 ≤ 190536 ∧
-      5 ^ 2 < 2 ^ 5 ∧ ¬ (9 * 2 ^ 5 < 16 * 3 ^ 2)) ∧
-    (Barriers.genIter 5 1 10 13 = 13 ∧ (∀ j : Nat, j < 10 → Barriers.genIter 5 1 j 13 ≠ 1) ∧
-      13 < 1048576 ∧ 3 ≤ 190536 ∧ 5 ^ 3 < 2 ^ 7 ∧ ¬ (27 * 2 ^ 7 < 64 * 3 ^ 3)) :=
-  ⟨⟨by decide, by decide, by decide, by decide, by decide⟩,
-    ⟨Barriers.five_n_plus_one_cycle_13.1, Barriers.five_n_plus_one_cycle_13.2,
-      by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 3 Separation (`3n + 1` on `ℤ_{<0}`):** `n = -5` (`K = 2`) and `-17` (`K = 7`)
-form negative `3n + 1` cycles escaping archimedean positivity `1048576 ≤ n` and `3^K < 2^S`. -/
-theorem barrier3_mCircuit_lifted_neg_int :
-    (Barriers.genIter 3 1 5 (-5) = -5 ∧ 2 ≤ 190536 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 1 18 (-17) = -17 ∧
-      ((2 : Int) ^ 11 - (3 : Int) ^ 7) * (-17) = (mCircuitOffset [(4, 2), (3, 4)] : Int) ∧
-      7 ≤ 79334 ∧ ¬ (3 ^ 7 < 2 ^ 11)) :=
-  ⟨⟨Barriers.neg_int_cycle_neg5.1, by decide, by decide⟩,
-    ⟨by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational `m`-circuits):** `143 / 47` (`m = 3, K = 4 < 190537`)
-and `1927 / 295` (`m = 4, K = 6 < 79335`) satisfy `3^K < 2^S` and the Simons-de Weger bands in
-`ℤ_(2) \ ℤ` yet escape global integrality in `ℕ⁺`. -/
-theorem barrier4_mCircuit_lifted_twoAdic :
-    let x3 := periodicPoint (threeCircuitVec 1 2 1 2 2 2) (by decide)
-    let x4 := periodicPoint (mCircuitVec [(1, 2), (1, 2), (2, 2), (2, 2)]) (by decide)
-    (x3 = ⟨143, 47, by decide⟩ ∧ 4 ≤ 190536 ∧ 3 ^ 4 < 2 ^ 7 ∧ 27 * 2 ^ 7 < 64 * 3 ^ 4 ∧
-      OddDenomRat.syracuseIter 4 x3 = x3 ∧ (¬ ∃ m : Int, x3.Equiv (OddDenomRat.ofInt m))) ∧
-    (x4 = ⟨1927, 295, by decide⟩ ∧ 6 ≤ 79334 ∧ 3 ^ 6 < 2 ^ 10 ∧ 81 * 2 ^ 10 < 256 * 3 ^ 6 ∧
-      OddDenomRat.syracuseIter 6 x4 = x4 ∧ (¬ ∃ m : Int, x4.Equiv (OddDenomRat.ofInt m))) :=
-  ⟨⟨barrier4_twoAdic_threeCircuit_separation.2.2.1, by decide, by decide, by decide,
-      barrier4_twoAdic_threeCircuit_separation.2.2.2.1,
-      barrier4_twoAdic_threeCircuit_separation.2.2.2.2.2⟩,
-    ⟨barrier4_mCircuit_twoAdic.2.2.1, by decide, by decide, by decide,
-      barrier4_mCircuit_twoAdic.2.2.2.1, barrier4_mCircuit_twoAdic.2.2.2.2.2⟩⟩
-
-/-- **Barrier 5 Separation (Conway 1972 / Finite Verification Horizon vs Global Baker):**
-`M = 2^20` unconditionally eliminates `3`-circuits (`K ≤ 190536`), `m ≤ 11`-circuits (`K ≤ 79334`),
-`m ≤ 19`-circuits (`K ≤ 47467`), `m ≤ 64`-circuits (`K ≤ 15600`), and `m ≤ 500`-circuits
-(`K ≤ 8950`), while further lifting to `K ≤ 64497106` or global `m ≤ 68` elimination requires
-deeper finite stopping-time verification (`2^40`, `2^68`) or global Baker bounds. -/
-theorem barrier5_mCircuit_lifted_conway_horizon :
-    (∀ n k₁ e₁ k₂ e₂ k₃ e₃ : Nat, k₁ + k₂ + k₃ ≤ 190536 →
-      ¬ IsThreeCircuitCycle n k₁ e₁ k₂ e₂ k₃ e₃) ∧
-    (∀ cs : List (Nat × Nat), ∀ n : Nat,
-      cs.length ≤ 11 → mCircuitK cs ≤ 79334 → ¬ IsMCircuitCycle cs n) ∧
-    (∀ cs : List (Nat × Nat), ∀ n : Nat,
-      cs.length ≤ 64 → mCircuitK cs ≤ 15600 → ¬ IsMCircuitCycle cs n) ∧
-    (∀ cs : List (Nat × Nat), ∀ n : Nat,
-      cs.length ≤ 500 → mCircuitK cs ≤ 8950 → ¬ IsMCircuitCycle cs n) ∧
-    ((∀ m : Nat, 2 ≤ m → m < 2 ^ 68 → HasFiniteStoppingTime m) →
-      ∀ cs : List (Nat × Nat), ∀ n : Nat, cs.length ≤ 1000000 → IsMCircuitCycle cs n →
-        64497107 ≤ mCircuitK cs) :=
-  ⟨no_nontrivial_threeCircuit_le_190536,
-    fun _ _ hm hle hcyc => by have hk := (mCircuit_unconditional_bounds_le_11 hm hcyc).1; omega,
-    fun _ _ hm hle hcyc => by have hk := (mCircuit_unconditional_bounds_le_64 hm hcyc).1; omega,
-    fun _ _ hm hle hcyc => by have hk := (mCircuit_unconditional_bounds_le_500 hm hcyc).1; omega,
-    fun hstop _ _ hm hcyc => (mCircuit_bounds_of_stopping_pow2_68 hstop hm hcyc).1⟩
 
 end SolveCollatz

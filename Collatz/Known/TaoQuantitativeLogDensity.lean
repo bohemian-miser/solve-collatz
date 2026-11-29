@@ -13,7 +13,7 @@ public import Collatz.Core.TwoAdic
 Pure Lean 4 core formalization (zero Mathlib, zero reals) bridging `PROVE-A1` (`SharperChernoff`)
 into `KNOWN-004` (`TaoBridge`): dyadic harmonic bounds, `O(1 / log N)` logarithmic density
 (`HasQuantitativeLogDensityOne ↔ HasConvergentReciprocalExceptions`), quantitative Abel transfer
-from `HasPowerSavingDensityOne`, multi-scale iterated descent, and explicit Barrier 1–5 separations.
+from `HasPowerSavingDensityOne`, multi-scale iterated descent, and sparse-exception examples.
 -/
 
 @[expose] public section
@@ -566,43 +566,7 @@ theorem tao_almost_bounded_implies_convergent_bad_orbits_check :
     have hc := convergentReciprocal_of_powerSaving hq hpq hpow
     exact ⟨hc, (quantitativeLogDensity_iff_convergentReciprocal P).mpr hc⟩
 
-/-! ### 4. Explicit Barrier 1–5 Separations -/
-
-private theorem genIter_mod_of_cycle {a b : Int} {n : Int} {k : Nat} (hk : 0 < k)
-    (hcyc : Barriers.genIter a b k n = n) :
-    ∀ t : Nat, Barriers.genIter a b t n = Barriers.genIter a b (t % k) n := by
-  intro t; induction t using Nat.strongRecOn with | ind t ih =>
-    by_cases ht : t < k
-    · rw [Nat.mod_eq_of_lt ht]
-    · have hge : k ≤ t := Nat.le_of_not_lt ht
-      have hadd : ∀ u v z, Barriers.genIter a b v (Barriers.genIter a b u z) =
-          Barriers.genIter a b (u + v) z := fun u v z => by
-        induction u generalizing z with | zero => simp [Barriers.genIter] | succ u ihu =>
-          simp only [Barriers.genIter, Nat.succ_add]; exact ihu _
-      have hstep : Barriers.genIter a b t n = Barriers.genIter a b (t - k) n := by
-        calc Barriers.genIter a b t n
-            = Barriers.genIter a b (k + (t - k)) n := by rw [Nat.add_sub_of_le hge]
-          _ = Barriers.genIter a b (t - k) (Barriers.genIter a b k n) := (hadd k (t - k) n).symm
-          _ = Barriers.genIter a b (t - k) n := by rw [hcyc]
-      rw [hstep, ih (t - k) (by omega), Nat.mod_eq_sub_mod hge]
-
-/-- **Barriers 1–3 Separation (`3n - 1`, `5n + 1`, `ℤ_{<0}`):** explicit non-trivial cycles
-staying strictly away from `1` and violating finite stopping time (`n_min ≤ genIter t n`). -/
-theorem barrier1_3_quantitative_cycles :
-    (∀ t : Nat, 5 ≤ Barriers.genIter 3 (-1) t 5 ∧ Barriers.genIter 3 (-1) t 5 ≠ 1) ∧
-    (∀ t : Nat, 13 ≤ Barriers.genIter 5 1 t 13 ∧ Barriers.genIter 5 1 t 13 ≠ 1) ∧
-    (∀ t : Nat, Barriers.genIter 3 1 t (-5) < 0 ∧ Barriers.genIter 3 1 t (-5) ≠ 1) := by
-  refine ⟨fun t => ?_, fun t => ?_, fun t => ?_⟩
-  · rw [genIter_mod_of_cycle (by decide : 0 < 5) Barriers.three_n_minus_one_cycle_5.1 t]
-    have hlt : t % 5 < 5 := Nat.mod_lt t (by decide)
-    match t % 5, hlt with | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ => decide
-  · rw [genIter_mod_of_cycle (by decide : 0 < 10) Barriers.five_n_plus_one_cycle_13.1 t]
-    have hlt : t % 10 < 10 := Nat.mod_lt t (by decide)
-    match t % 10, hlt with
-    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ | 8, _ | 9, _ => decide
-  · rw [genIter_mod_of_cycle (by decide : 0 < 5) Barriers.neg_int_cycle_neg5.1 t]
-    have hlt : t % 5 < 5 := Nat.mod_lt t (by decide)
-    match t % 5, hlt with | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ => decide
+/-! ### 4. Sparse Exceptional Sets -/
 
 private theorem mersenne_dyadic_unique {j x y : Nat} (hx1 : 1 ≤ x) (hx2 : x ≤ 2 ^ j)
     (hy1 : 1 ≤ y) (hy2 : y ≤ 2 ^ j)
@@ -700,27 +664,22 @@ theorem mersenne_reciprocal_sum_le_two (N : Nat) :
     at hbd
   exact Nat.le_of_mul_le_mul_left hbd (Nat.two_pow_pos (bitLen N))
 
-/-- **Barrier 4 Separation (`ℤ₂` & Sparse Convergent Counterexamples):**
-Mersenne numbers `{2^k - 1 | k ≥ 2}` have convergent reciprocal sum (`≤ 2`) and
-`HasQuantitativeLogDensityOne` yet infinitely many exceptions, while `ℤ_(2) ⊂ ℤ₂` admits positive
-(`211/13`) and negative non-integral (`-19/11`) periodic orbits avoiding `1`. -/
-theorem barrier4_mersenne_convergent_reciprocal :
-    (HasConvergentReciprocalExceptions (fun n => ¬ IsMersenneException n) ∧
+/-- **Mersenne exceptions:** the set of non-Mersenne numbers has convergent exceptional reciprocal
+sum (`≤ 2`) and `HasQuantitativeLogDensityOne`, yet its complement `{2^k - 1 | k ≥ 2}` is
+infinite. So these two hypotheses alone do not force finitely many exceptions. -/
+theorem mersenne_convergent_reciprocal_exceptions :
+    HasConvergentReciprocalExceptions (fun n => ¬ IsMersenneException n) ∧
       HasQuantitativeLogDensityOne (fun n => ¬ IsMersenneException n) ∧
-      ∀ M : Nat, ∃ n : Nat, M ≤ n ∧ IsMersenneException n) ∧
-    (OddDenomRat.syracuseIter 5 (⟨211, 13, by decide⟩ : OddDenomRat) = ⟨211, 13, by decide⟩ ∧
-      OddDenomRat.syracuseIter 3 (⟨-19, 11, by decide⟩ : OddDenomRat) = ⟨-19, 11, by decide⟩) := by
+      ∀ M : Nat, ∃ n : Nat, M ≤ n ∧ IsMersenneException n := by
   have hc : HasConvergentReciprocalExceptions (fun n => ¬ IsMersenneException n) :=
     ⟨2, mersenne_reciprocal_sum_le_two⟩
-  refine ⟨⟨hc, (quantitativeLogDensity_iff_convergentReciprocal _).mpr hc, fun M => ?_⟩, ?_⟩
-  · refine ⟨2 ^ (M + 2) - 1, ?_, ⟨M + 2, by omega, rfl⟩⟩
-    have hgt : M + 2 ≤ 2 ^ (M + 2) := by
-      induction M with | zero => decide | succ M ih => rw [Nat.pow_succ]; omega
-    omega
-  · exact ⟨by have h := twoAdic_cycle_211_over_13; rcases h with ⟨hx, _, hcyc, _⟩; rwa [hx] at hcyc,
-      by have h := twoAdic_cycle_neg19_over_11; rcases h with ⟨hx, hcyc, _⟩; rwa [hx] at hcyc⟩
+  refine ⟨hc, (quantitativeLogDensity_iff_convergentReciprocal _).mpr hc, fun M => ?_⟩
+  refine ⟨2 ^ (M + 2) - 1, ?_, ⟨M + 2, by omega, rfl⟩⟩
+  have hgt : M + 2 ≤ 2 ^ (M + 2) := by
+    induction M with | zero => decide | succ M ih => rw [Nat.pow_succ]; omega
+  omega
 
-/-- **Barrier 5 Separation (Conway / Ergodic-vs-Universal):** convergent exceptional reciprocal
+/-- **Convergent reciprocal sum does not exclude a cycle:** the exceptional reciprocal
 sum (`∑ 1/n < ∞`) and `O(1 / log N)` quantitative logarithmic density still permit excluding any
 putative cycle `cycleOrbitList n L`. -/
 theorem convergent_reciprocal_allows_cycle (n L : Nat) :
@@ -730,7 +689,8 @@ theorem convergent_reciprocal_allows_cycle (n L : Nat) :
     (sharper_powerSaving_allows_cycle n L)
   ⟨hc, (quantitativeLogDensity_iff_convergentReciprocal _).mpr hc⟩
 
-/-- **Barrier 5 Divergent-Orbit Separation:** excluding any exponentially divergent orbit
+/-- **Convergent reciprocal sum does not exclude a divergent orbit:** excluding any exponentially
+divergent orbit
 (`∀ t, 2 ^ (t / C) ≤ collatzIter t n`) still preserves `HasConvergentReciprocalExceptions` and
 `HasQuantitativeLogDensityOne`. -/
 theorem convergent_reciprocal_allows_expDivergent {n C : Nat} (hC : 1 ≤ C)

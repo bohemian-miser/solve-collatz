@@ -22,7 +22,6 @@ Formalization in pure Lean 4 core (zero Mathlib, zero `sorry`, zero `native_deci
    every non-trivial positive `SyracuseCycle` satisfies `1048576 ≤ C.n_min`, `2966 ≤ C.k`,
    `4701 ≤ C.totalVal`, and `7667 ≤ C.collatzLen` (`~9.7x` jump over `K ≥ 306`, `L ≥ 791`),
    bridged directly to frozen `Challenge.HasNontrivialCycle`.
-5. Explicit **Barrier 1–5 separations** (`3n - 1`, `5n + 1`, `ℤ_{<0}`, `ℤ₂`, Conway horizon).
 -/
 
 @[expose] public section
@@ -580,75 +579,5 @@ theorem unconditional_hasNontrivialCycle_lifted_bounds (h : HasNontrivialCycle) 
   refine ⟨n, C.k, C.totalVal, h1m, hbd.2.1, hbd.2.2.1, by omega, ?_, ?_⟩
   · simpa [hsum] using hcyc
   · intro j hj; exact hne j (by omega)
-
-/-! ### 5. Explicit Barrier Separations (`Barriers 1–5`) -/
-
-/-- **Barrier 1 Separation (`3n - 1` on `ℕ⁺`):** `n = 5` forms a non-trivial positive `3n - 1`
-cycle of odd length `2 < 2966`, halving count `3 < 4701`, and Collatz length `5 < 7667`, violating
-`3 ^ K < 2 ^ S` (`¬ (3 ^ 2 < 2 ^ 3)`). -/
-theorem barrier1_eliahou_lifted_three_n_minus_one :
-    Barriers.genIter 3 (-1) 5 5 = 5 ∧
-    (∀ j : Nat, j < 5 → Barriers.genIter 3 (-1) j 5 ≠ 1) ∧
-    2 < 2966 ∧ 3 < 4701 ∧ 5 < 7667 ∧ ¬ (3 ^ 2 < 2 ^ 3) :=
-  ⟨Barriers.three_n_minus_one_cycle_5.1, Barriers.three_n_minus_one_cycle_5.2,
-    by decide, by decide, by decide, by decide⟩
-
-/-- **Barrier 2 Separation (`5n + 1` on `ℕ⁺`):** `n = 13` forms a non-trivial positive `5n + 1`
-cycle of odd length `3 < 2966`, halving count `7 < 4701`, and Collatz length `10 < 7667`, even
-though `3 ^ 3 < 2 ^ 7` and `5 ^ 3 < 2 ^ 7` hold, because `5n + 1` violates `(3n + 1)` stopping
-time (`13 < 1048576`) and `(3 * M + 1) ^ K` drift. -/
-theorem barrier2_eliahou_lifted_five_n_plus_one :
-    Barriers.genIter 5 1 10 13 = 13 ∧
-    (∀ j : Nat, j < 10 → Barriers.genIter 5 1 j 13 ≠ 1) ∧
-    3 < 2966 ∧ 7 < 4701 ∧ 10 < 7667 ∧ 5 ^ 3 < 2 ^ 7 ∧ 3 ^ 3 < 2 ^ 7 :=
-  ⟨Barriers.five_n_plus_one_cycle_13.1, Barriers.five_n_plus_one_cycle_13.2,
-    by decide, by decide, by decide, by decide, by decide⟩
-
-/-- **Barrier 3 Separation (`3n + 1` on `ℤ_{<0}`):** `n = -5` forms a non-trivial negative cycle
-of odd length `2 < 2966`, halving count `3 < 4701`, and Collatz length `5 < 7667`, escaping
-archimedean positivity `1 < n_min` and `3 ^ 2 < 2 ^ 3`. -/
-theorem barrier3_eliahou_lifted_neg_int :
-    Barriers.genIter 3 1 5 (-5) = -5 ∧
-    (∀ j : Nat, j < 5 → Barriers.genIter 3 1 j (-5) ≠ 1) ∧
-    2 < 2966 ∧ 3 < 4701 ∧ 5 < 7667 ∧ ¬ (3 ^ 2 < 2 ^ 3) :=
-  ⟨Barriers.neg_int_cycle_neg5.1, Barriers.neg_int_cycle_neg5.2,
-    by decide, by decide, by decide, by decide⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational cycles):** `1927 / 295 ∈ ℤ_(2) \ ℤ` (`K = 6 < 2966`,
-`S = 10 < 4701`, `L = 16 < 7667`) and `211 / 13 ∈ ℤ_(2) \ ℤ` (`K = 5 < 2966`, `S = 8 < 4701`,
-`L = 13 < 7667`) are genuine positive `2`-adic periodic orbits satisfying `3 ^ K < 2 ^ S` yet
-violating global integrality in `ℕ⁺`. -/
-theorem barrier4_eliahou_lifted_twoAdic :
-    let v := [2, 2, 1, 2, 1, 2]
-    let x := periodicPoint v (by decide)
-    (x = ⟨1927, 295, by decide⟩ ∧ OddDenomRat.syracuseIter 6 x = x ∧
-      3 ^ 6 < 2 ^ 10 ∧ 6 < 2966 ∧ 10 < 4701 ∧ 16 < 7667 ∧
-      (¬ ∃ m : Int, x.Equiv (OddDenomRat.ofInt m))) ∧
-    (periodicPoint [1, 1, 1, 1, 4] (by decide) = ⟨211, 13, by decide⟩ ∧
-      OddDenomRat.syracuseIter 5 (periodicPoint [1, 1, 1, 1, 4] (by decide)) =
-        periodicPoint [1, 1, 1, 1, 4] (by decide) ∧
-      3 ^ 5 < 2 ^ 8 ∧ 5 < 2966 ∧ 8 < 4701 ∧ 13 < 7667) := by
-  have hx : periodicPoint [2, 2, 1, 2, 1, 2] (by decide) = ⟨1927, 295, by decide⟩ := by decide
-  have hb4 := barrier4_eliahou_twoAdic
-  refine ⟨⟨hx, hb4.1.2.1, hb4.1.2.2.1, by decide, by decide, by decide, hb4.1.2.2.2.2.2.2⟩,
-    ⟨hb4.2.1, hb4.2.2.1, hb4.2.2.2.1, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 5 Separation (Conway 1972 / Finite Verification Horizon):** unconditional kernel
-verification up to `2^20 = 1048576` lifts the unconditional cycle bound to `K ≥ 2966, L ≥ 7667`,
-while higher bounds (`10^7 → K ≥ 10946`, `3 * 10^8 → K ≥ 16266`) remain contingent on further
-finite stopping-time verification and global Diophantine / Baker bounds. -/
-theorem barrier5_eliahou_lifted_conway_horizon :
-    (∀ C : SyracuseCycle, 1048576 ≤ C.n_min ∧ 2966 ≤ C.k ∧ 7667 ≤ C.collatzLen) ∧
-    ((∀ n : Nat, 2 ≤ n → n < 10000000 → HasFiniteStoppingTime n) →
-      ∀ C : SyracuseCycle, 10946 ≤ C.k ∧ 28295 ≤ C.collatzLen) ∧
-    ((∀ n : Nat, 2 ≤ n → n < 300000000 → HasFiniteStoppingTime n) →
-      ∀ C : SyracuseCycle, 16266 ≤ C.k ∧ 42048 ≤ C.collatzLen) :=
-  ⟨fun C => ⟨(unconditional_syracuseCycle_lifted_bounds C).1,
-      (unconditional_syracuseCycle_lifted_bounds C).2.1,
-      (unconditional_syracuseCycle_lifted_bounds C).2.2.2⟩,
-    fun h C => ⟨(eliahou_cf_bounds_of_stopping_1e7 h C).1,
-      (eliahou_cf_bounds_of_stopping_1e7 h C).2.2⟩,
-    fun h C => ⟨(eliahou_cf_bounds_of_stopping_3e8 h C).1,
-      (eliahou_cf_bounds_of_stopping_3e8 h C).2.2⟩⟩
 
 end SolveCollatz
