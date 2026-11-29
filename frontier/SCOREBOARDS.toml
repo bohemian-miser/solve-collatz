@@ -188,7 +188,8 @@ theorem posdens_k : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
     (∀ n ∈ S, n < N ∧ ∃ t, collatzIter t n = 1) ∧ N / 2 ^ (2 ^ (2 ^ k)) ≤ S.length
 """
 best = "163"
-best_evidence = "claimed"
+best_evidence = "cited"
+best_here = { value = "163", lean_decl = "SolveCollatz.posdens_163" }  # from the cited AxiomPositiveDensity hypothesis
 prior_work = "POSDENS-AXIOM"
 size = "repo"
 priority = 1
