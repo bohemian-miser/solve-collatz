@@ -54,7 +54,7 @@ generalized Collatz maps are undecidable.
 | Lagarias, Bernstein | Map on `ℤ_2` is conjugate to the shift; explicit inverse | Monthly 92 (1985); Proc. AMS 121 (1994)† | Finite form at every level `2^k` (`BernsteinInverse.lean`); in `ℤ_2`, rational periodic points only (`universal_twoAdic_periodicPoint`) | weeks to months; needs Mathlib `ℤ_[2]` |
 | Monks | Collatz holds iff it holds on any arithmetic progression | Proc. AMS 134 (2006) 2861–2872† | For differences `2^e·3^f` (`collatzConjecture_iff_progression`); a prime factor `≥ 5` is open | days for the rest |
 | Conway, Kurtz–Simon | Generalized Collatz maps are undecidable; the "for all n" version is Π⁰₂-complete | 1972†; TAMC 2007† | No (the "conway" barrier theorems don't mention it) | months |
-| Yolcu–Aaronson–Heule | Collatz as termination of a string rewriting system; weakened variants proved by SAT | CADE-28 (2021)† | No | encoding weeks; certificates checkable |
+| Yolcu–Aaronson–Heule | Collatz as termination of a string rewriting system; weakened variants proved by SAT | CADE-28 (2021)† | Equivalence on marked words `▷w◁` (`collatzConjecture_iff_terminates`, `RewritingSystem.lean`); all-strings form and certificates open (STRUCT-005A) | days for Lemma 3.16; certificates checkable |
 
 Claimed proofs and disproofs since 2023, none valid:
 - The July 2026 Lean "disproof" (xrchz/CollatzLean) exploited a Lean kernel bug (#14576), fixed in
@@ -79,6 +79,7 @@ formalizations, one of them audited. Every entry, with commit and status, is in
 | Tao, natural density | ProofAtlas (Mazur) | not peer reviewed |
 | Terras/Everett, Korec, Monks, Bernstein–Lagarias | visvirial, marsgwar, lechmazur | |
 | Krasikov–Lagarias type bounds | msharpe248 claims x^0.8676 | old toolchain, unverified |
+| Positive lower density reaching 1 | AxiomMath/CollatzPositiveDensity: fraction 1/2^2^2^163 | builds, standard axioms, statement matched; comparator not rerun. Bridge: `reach_density_of_axiomPositiveDensity` (every `x^c`, `c < 1`) |
 | Eliahou length bounds | tangentstorm (17,087,915 `T`-steps given 2^40), visvirial (492,531; matches 190,537 odd steps + 301,994 halvings, so Collatz steps) | |
 | m-cycles | hamsade (m ≤ 91), Norfleet (m ≤ 82, found the Hercher flaw), Marshall (≤ 111), Abd0r (≤ 122) | all assume Barina's range; unreviewed |
 | Verified range | largest kernel-checked about 7.3·10^9 (visvirial) | Barina's 2^71 has no certificate |
@@ -109,7 +110,7 @@ Partial or conditional:
 
 | Node | Lean proves | Missing |
 |---|---|---|
-| KNOWN-002 | No 1-cycle with `k ≤ 10,781,273` odd steps | `SteinerGapBound 10781273` for larger `k`, weaker than `hBaker` (DIOPH-002, DIOPH-003) |
+| KNOWN-002 | No 1-cycle with `k ≤ 10,781,273` odd steps; none at all from `PolyGapBound 172 58` | importing that bound, proved as `gap_all59` in LIB-MMUSSON (DIOPH-003) |
 | KNOWN-004 | Tao's statement from a hypothesis that restates it for Syracuse orbits | the import (IMPORT-001, IMPORT-004) |
 | PROVE-B1 | Lower bounds on the odd-step count of m-cycles | an upper bound from a Diophantine bound |
 | STRUCT-003 | Monks for differences `2^e·3^f` | differences with a prime factor `≥ 5` |
@@ -163,15 +164,15 @@ but standard analysis, and would need Mathlib.
 - D3.3 Monks: the conjecture holds iff it holds on any fixed arithmetic progression. Done for
   differences `2^e·3^f`; a prime factor `≥ 5` is open.
 - D3.4 Bernstein's inverse mod `2^k`: done (`BernsteinInverse.lean`). The `ℤ_[2]` form needs Mathlib.
-- D3.5 The Yolcu–Aaronson–Heule rewriting-system equivalence, then their SAT-found certificates for the
-  weakened systems.
+- D3.5 The Yolcu–Aaronson–Heule rewriting-system equivalence: done on marked words
+  (`RewritingSystem.lean`). Their SAT-found certificates for the weakened systems need the
+  all-strings form first (STRUCT-005A).
 
 ### D4. Density line
 
-Terras and Korec are done. The exceptional set for finite stopping time is `O(N^(3039/3199))`
-(about `N^0.9499844`, DENS-002), where the `s = 1/2` Pell weight stops, and any single-horizon
-count stops at
-`H_2(log_3 2) ≈ 0.94996` (PROVE-A1, board TERRAS-EXP).
+Terras and Korec are done. The exceptional set for finite stopping time is `O(N^(1082/1139))`
+(about `N^0.9499561`, `RationalChernoff.lean`, weight at `s = 21/43`), within `6e-7` of
+`H_2(log_3 2) ≈ 0.9499555`, where any single-horizon count stops (PROVE-A1, board TERRAS-EXP).
 - D4.1 Krasikov–Lagarias `x^0.84`: an LP certificate, large but checkable; first a lower exponent such
   as Krasikov's `3/7`†.
 - D4.2 After importing Tao's proof: natural-density or explicit-rate strengthenings.
@@ -188,7 +189,9 @@ constraints any counterexample must satisfy, which feed D2.
 - D5.4 Two more certificate checks (DISPROVE-007). Done: `Collatz/Disprove/RunCert.lean`, one kernel
   round per run of odd or even steps, and `Collatz/Disprove/VecCert.lean`, the divisibility
   `(2^S - 3^k) | parityOffset v` on the halving vector, with `HasNontrivialCycle` proved equivalent
-  to some vector passing. Open: a block repeated `r` times in `O(log r)` steps.
+  to some vector passing. A block repeated `r` times cannot shorten a cycle certificate: if `r`
+  copies of `v` pass then `v` passes (`vecCycleCheck_of_repeatVec`, DISPROVE-008). Open only for
+  non-cycle orbit segments: a block repeated `r` times in `O(log r)` steps.
 
 ### Cleanup
 

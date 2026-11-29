@@ -83,7 +83,8 @@ run of halvings. Everything except the Diophantine input is in Lean:
 no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273 needs hBaker, the bound
 2^S <= 2^k * (2^S - 3^k) for k > 10781273 and 3^k < 2^S. Done is the statement below with no
 hypotheses, obtained from DIOPH-003 (or from the weaker hypothesis SteinerGapBound 10781273, DIOPH-001). The obstacle is
-the bound itself: it needs an effective irrationality measure of log2 3, which this repo does not have."""
+the bound itself: it needs an effective irrationality measure of log2 3. LIB-MMUSSON proves one
+(DIOPH-002); PolyGapBound.lean reduces this node to importing its gap_all59 (DIOPH-003)."""
 statement = """
 theorem no_nontrivial_oneCircuit (n m e : Nat) (hn : 1 < n) : ¬ IsOneCircuitCycle n m e
 """
@@ -138,13 +139,14 @@ lean_file = "Collatz/Prove/Ergodic/SharperChernoff.lean"
 target_file = "Collatz/Prove/Ergodic/"
 context = ["Collatz/Prove/Ergodic/ExceptionalDensity.lean", "Collatz/Prove/Ergodic/KorecDescent.lean"]
 needs = ["KNOWN-001"]
-barrier_notes = "Proved: fewer than N^(19/20) of n <= N lack finite stopping time, eventually (sharper_power_saving_density_19_20), and Korec's drop below n^c for every c > log_4 3 (korec_general_power_saving)."
+barrier_notes = "Proved: fewer than N^(1082/1139) (0.9499561) of n <= N lack finite stopping time, eventually (rat_power_saving_density_1082_1139, RationalChernoff.lean; within 6e-7 of the single-horizon ceiling), and Korec's drop below n^c for every c > log_4 3 (korec_general_power_saving)."
 goal = """Prove HasPowerSavingDensityOne HasFiniteStoppingTime a b with a/b below H_2(log_3 2) ~ 0.94996.
 Every argument that counts the parity vectors of one length k that fail to drop stops at that value:
 terras_chernoff_tightness (KorecDescent.lean) proves the bad count is at least about 2^(0.9496 k).
 So this needs a new idea, for example combining several horizons so that a residue that is bad at
 length k is allowed to drop later, or using how the surviving residues sit modulo 3^j. Exponents
-between 0.94996 and 0.95 are reachable with the existing method and are DENS-002, not this node."""
+between 0.9499555 and 0.95 are reachable with the existing method (DENS-002, RationalChernoff.lean,
+which reaches 1082/1139), not this node."""
 statement = """
 theorem terras_exp_below_single_horizon : HasPowerSavingDensityOne HasFiniteStoppingTime 9499 10000
 """
@@ -323,10 +325,30 @@ direction = "CYCLES"
 kind = "scout"
 size = "chat"
 track = "Prove"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D2.2 Pick the most formalizable effective irrationality measure of log 3 / log 2 and write its exact statement and proof outline"
+lean_file = "Collatz/Prove/Diophantine/PolyGapBound.lean"
 needs = []
 context = ["docs/MAP.md", "Collatz/Known/SteinerCircuit.lean"]
+barrier_notes = """Answered by prior work: LIB-MMUSSON has already formalized one, with every constant
+explicit. papers-lean/irrationality-measure-log2-3/PadeCheb.lean proves irrMeasHyp_59,
+|log 3 / log 2 - p/q| >= q^(-59) for q >= 2^167, from a Hata/Rhin-type Pade family
+(Pade*.lean, about 1,700 lines) and a Chebyshev bound lcm(1..N) <= 2^37 (7/2)^N (LcmCheb.lean).
+Rhin (1987) gives a much smaller exponent (7.616 for the linear form in 1, log 2, log 3, as
+quoted by later surveys; paper not seen) but without an explicit threshold, so it is not the one to formalize. Wu-Wang (2014) is about
+log 3, not log 3 / log 2. The threshold 2^167 is bridged by a certified continued-fraction gap,
+2^L <= 2^170 (2^L - 3^k) for k < 3.15 * 10^50 (papers-lean/eliahou-1993/FareyBig.lean, rational
+brackets, no power 3^q evaluated). Together: gap_all59 (CycleLenPoly59.lean), for every k > 0
+with 3^k < 2^L, 2^L <= 2^172 * k^58 * (2^L - 3^k). This is a pure Nat statement.
+PolyGapBound.lean states it as PolyGapBound 172 58 and proves in core Lean that it gives
+SteinerGapBound 10781273 (the bound gives it for every k >= 722, far below 10,781,274) and the 2-circuit bound
+above 64,497,106, so no_nontrivial_one_two_circuit_of_polyGapBound_172_58 closes Steiner and
+Simons once gap_all59 is checked. Size: the outside proof is about 3,700 lines of Mathlib in
+papers-lean/irrationality-measure-log2-3 plus the Farey chain (about 1,400 lines); porting it to
+core Lean would mean redoing real analysis (integrals, log bounds), so import, do not port.
+Not built here (Mathlib); vet_external scan at f4f7e3d: the only sorry are in
+CollatzProof/Statement.lean (the open conjecture) and christoffel-neighbourhood, neither in
+these folders."""
 goal = """Compare the published effective irrationality measures for log 3 / log 2 (Rhin 1987, Wu and
 Wang 2014, anything later) and pick the one easiest to formalize. For it, give the exact statement
 with constants, the paper and theorem number, and a proof outline naming the analytic tools it needs
@@ -334,27 +356,29 @@ with constants, the paper and theorem number, and a proof outline naming the ana
 bound, rewritten as a lower bound on 2^S - 3^k, implies the hypothesis DIOPH-001 asks for, and from
 which k. The useful output is an honest size estimate, not a proof."""
 prior_work = ["LIB-MMUSSON", "MCYCLES-MARSHALL"]
-prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
+prior_work_checked = "2026-11-29: LIB-MMUSSON read at f4f7e3d (IrrMeasure, PadeCheb, CycleLenPoly59, FareyBig headers); it has the measure. MCYCLES-MARSHALL not read."
 
 [[node]]
 id = "DIOPH-003"
 direction = "CYCLES"
-kind = "prove"
+kind = "import"
 size = "repo"
 track = "Prove"
 status = "OPEN_SUBGOAL"
-title = "D2.3 Formalize that irrationality measure (needs Mathlib); makes Steiner and Simons unconditional"
+title = "D2.3 Vet LIB-MMUSSON gap_all59 and bridge it as PolyGapBound 172 58; makes Steiner and Simons unconditional"
 needs = ["DIOPH-002"]
-context = ["Collatz/Known/SteinerCircuit.lean", "Collatz/Prove/Diophantine/TwoCircuit.lean"]
-goal = """Formalize the irrationality measure chosen in DIOPH-002 and derive from it the hypothesis
-DIOPH-001 needs, which closes Steiner (KNOWN-002) and, in its 2-circuit form
-(no_nontrivial_twoCircuit_of_diophantine_bound), Simons' 2-cycle theorem. The proof needs real
-analysis, so it is written in a Mathlib project; it enters this repo as a core-Lean statement of the
-2^S - 3^k bound plus a reference to the checked Mathlib proof (the pattern of StatementBridge.lean).
-Done: the bound proved with no hypotheses and the bridge statement. Expect months of work; check
-MCYCLES-MARSHALL first, which claims a Gelfond-type bound proved in Lean."""
-prior_work = ["MCYCLES-MARSHALL"]
-prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
+context = ["Collatz/Prove/Diophantine/PolyGapBound.lean", "Collatz/Core/StatementBridge.lean"]
+goal = """DIOPH-002 found the measure already formalized: gap_all59 in mmusson/collatz
+(papers-lean/irrationality-measure-log2-3/CycleLenPoly59.lean, Lean 4.34.0-rc2 + Mathlib) states
+2^L <= 2^172 * k^58 * (2^L - 3^k) for 0 < k, 3^k < 2^L. Run the vet-external workflow on it
+(build, then audit the axioms of gap_all59 itself, since the repo has a sorry in
+CollatzProof/Statement.lean that gap_all59 must not depend on). Then, in a Mathlib project
+depending on it, prove PolyGapBound 172 58 (copied word for word from PolyGapBound.lean; it is
+Nat-only, so the proof should be exact gap_all59 up to argument order). Done: the bridge built
+with axioms audited, LIB-MMUSSON at STATEMENT_MATCHED or IMPORTED, and KNOWN-002 closed through
+no_nontrivial_one_two_circuit_of_polyGapBound_172_58."""
+prior_work = ["LIB-MMUSSON"]
+prior_work_checked = "2026-11-29: LIB-MMUSSON scanned at f4f7e3d; not built"
 
 [[node]]
 id = "STRUCT-001"
@@ -449,9 +473,11 @@ direction = "STRUCT"
 kind = "import"
 size = "repo"
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D3.5 Yolcu-Aaronson-Heule string-rewriting equivalence and their certificates for weakened systems"
+lean_file = "Collatz/Known/RewritingSystem.lean"
 needs = ["CORE-001"]
+barrier_notes = "A reformulation, not progress: collatzConjecture_iff_terminates and collatzConjecture_iff_noInfiniteRewrite state Thm 3.17 on the words with one start and one end marker. Certificates need the all-strings form (Lemma 3.16), which is STRUCT-005A."
 context = ["Collatz/Core/Basic.lean"]
 goal = """Yolcu, Aaronson and Heule (CADE-28, 2021) encode the conjecture as termination of a string
 rewriting system on mixed binary and ternary digits, and prove weakened systems terminate with
@@ -462,6 +488,29 @@ CollatzConjecture, or check one published weakened-system certificate in the ker
 verdict in PRIOR_WORK.toml and one of those two Lean results."""
 prior_work = ["YAH-DAMBROSIO"]
 prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
+
+[[node]]
+id = "STRUCT-005A"
+direction = "STRUCT"
+kind = "prove"
+size = "repo"
+track = "Known"
+status = "OPEN_SUBGOAL"
+title = "YAH all-strings termination (Lemma 3.16) and one weakened-system certificate checked in the kernel"
+needs = ["STRUCT-005"]
+context = ["Collatz/Known/RewritingSystem.lean"]
+goal = """RewritingSystem.lean proves the Yolcu-Aaronson-Heule equivalence for words with one start
+marker on the left and one end marker on the right. Their termination certificates (matrix
+interpretations for the 11 systems with one rule removed, and the Farkas variant) are about all
+strings over the 7-letter alphabet, markers anywhere. First state the system on all strings and
+prove Lemma 3.16 (termination on all strings iff on the marked words); YAH-DAMBROSIO
+Collatz/Rewriting/AllWords.lean does this with Mathlib. Then check one published certificate in core
+Lean, for example a natural matrix interpretation for one system with a rule removed, by decide over
+the rule set and a lemma that a strictly decreasing interpretation gives Acc. Done: Lemma 3.16 and
+one certificate compiled. The certificates prove only weakened systems, so this is a check of
+published work, not progress on the conjecture."""
+prior_work = ["YAH-DAMBROSIO"]
+prior_work_checked = "2026-11-29 (r3a4): YAH-DAMBROSIO has both with Mathlib (AllWords.lean, Subsystems*.lean); the YAH certificates are in github.com/emreyolcu/rewriting-collatz, which has no license, so ask before copying them."
 
 [[node]]
 id = "DENS-001"
@@ -508,7 +557,8 @@ the TERRAS-EXP board updated. The powers have about 89,000 bits, so decide on ^ 
 exponentiation threshold: use fastPow with fastPow_eq as in cf_witness_two_pow_28.
 Proved with the closer Pell pair (10864, 18817), which allows p/q down to 0.94998431, at
 p/q = 3039/3199 (0.94998437), the smallest denominator in that window. Exponents between the s = 1/2
-limit 0.9499843 and H_2(log_3 2) ~ 0.94996 would need a weight at another s (untried)."""
+limit 0.9499843 and H_2(log_3 2) ~ 0.9499555 come from a weight at rational s = n/m:
+rat_power_saving_density_1082_1139 (RationalChernoff.lean, s = 21/43)."""
 statement = """
 theorem sharper_power_saving_density_3039_3199 :
     HasPowerSavingDensityOne HasFiniteStoppingTime 3039 3199
@@ -571,21 +621,22 @@ kind = "prove"
 size = "repo"
 track = "Disprove"
 status = "PARTIAL"
-title = "Run-length and halving-vector cycle certificates (both proved); repeated blocks in O(log r) open"
+title = "Run-length and halving-vector cycle certificates (both proved); repeated blocks proved useless for cycles"
 lean_file = "Collatz/Disprove/VecCert.lean"
 target_file = "Collatz/Disprove/RunCert.lean"
 context = ["Collatz/Disprove/RunCert.lean", "Collatz/Disprove/VecCert.lean", "Collatz/Disprove/FastCert.lean", "Collatz/Core/Syracuse.lean"]
 needs = ["DISPROVE-004"]
-barrier_notes = "Proved: (b) VecCert.lean, vecCycleCheck on a halving vector, sound (collatzDisproof_of_vecCycleCheck) and complete (hasNontrivialCycle_iff_exists_vecCycleCheck). (a) RunCert.lean, runsCheck with one kernel round per run of odd steps and run of even steps, sound (collatzDisproof_of_runsCycleCheck). cycle_hunter.py emits both (emit_lean_cert_vec, emit_lean_cert_runs)."
+barrier_notes = "Proved: (b) VecCert.lean, vecCycleCheck on a halving vector, sound (collatzDisproof_of_vecCycleCheck) and complete (hasNontrivialCycle_iff_exists_vecCycleCheck). (a) RunCert.lean, runsCheck with one kernel round per run of odd steps and run of even steps, sound (collatzDisproof_of_runsCycleCheck). cycle_hunter.py emits both (emit_lean_cert_vec, emit_lean_cert_runs). No-go for repeated blocks on cycles (DISPROVE-008): vecCycleCheck_of_repeatVec proves that if r >= 1 copies of v pass then v passes, with the same start (vecStart_repeatVec)."
 goal = """What remains of (a): a list of runs that is one block repeated r times, checked in O(log r)
 kernel steps by composing the block's affine map with itself. Two things to settle before
 writing it. First, the affine map alone does not show that the orbit follows the block each time;
 that needs the start modulo 2^(r * block length), so the check has to carry a congruence as well
 as the map. Second, it cannot help with a cycle: a cycle whose vector is v repeated r times is
 the cycle of v itself (the periodic point of a vector is unique, Collatz/Core/TwoAdic.lean), so
-its certificate is the one for v. This argument is not formalized; a Lean proof that
-vecCycleCheck of r copies of v implies vecCycleCheck v would close the node as a no-go. The
-squaring check is only of use for long non-cycle orbit segments. Measured (one core): one run of
+its certificate is the one for v. This is now proved in Lean (DISPROVE-008,
+vecCycleCheck_of_repeatVec in VecCert.lean, by an order argument rather than TwoAdic.lean), so the
+cycle half of this node is closed as a no-go. Still open, and the reason the status stays PARTIAL:
+the squaring check for long non-cycle orbit segments, which nobody has asked for. Measured (one core): one run of
 100,000 odd steps from 2^100000 - 1 takes under 0.1 s with runsCheck and 1.1 s with FastCert
 blocks of 8; the orbit of 2^2000 - 1 to 1 (17,574 Terras steps, 3,887 runs) takes 1.5 s with
 runsCheck and under 0.2 s with FastCert, so FastCert stays the format for orbits without long
@@ -688,17 +739,22 @@ kind = "import"
 size = "repo"
 priority = 3
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PARTIAL"
 title = "Vet AxiomMath/CollatzPositiveDensity: does a positive fraction of n provably reach 1?"
 board = "REACH-DENSITY"
 goal = """Read the vet-external run for POSDENS-AXIOM (build + axiom audit). Then check its human-written
 statement in Challenge/Basic.lean: is `collatz` the standard map, is ReachWithin what it says, and
 does the theorem in Solution match the challenge exactly (the repo uses a comparator for this; rerun
-it). Record the verdict in PRIOR_WORK.toml and on the REACH-DENSITY board."""
+it). Record the verdict in PRIOR_WORK.toml and on the REACH-DENSITY board.
+Done (r3a6, 2026-11-29): build and audit read (run 46227521431: OK, standard axioms only);
+statement matched by hand (verdict in PRIOR_WORK.toml); bridge in
+Collatz/Known/PositiveDensityBridge.lean takes the result as the named hypothesis
+AxiomPositiveDensity and proves the board statement for every p / q < 1. Remaining: rerun the
+comparator with nanoda on a machine that can build Mathlib; then the board can close."""
 needs = []
-context = ["Challenge.lean"]
+context = ["Challenge.lean", "Collatz/Known/PositiveDensityBridge.lean"]
 prior_work = ["POSDENS-AXIOM"]
-prior_work_checked = "2026-11-29: scanned"
+prior_work_checked = "2026-11-29: build audited, statement read and matched; comparator not rerun"
 
 [[node]]
 id = "STRUCT-003A"
@@ -706,7 +762,7 @@ direction = "STRUCT"
 kind = "prove"
 size = "repo"
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "Monks lemma 2: every residue class contains a number whose orbit follows a given parity block"
 goal = """For a parity block w of length L (a list of bits) and any residue r mod b with gcd(b, 6) = 1,
 show there is n with n % b = r whose first L Terras steps have parity vector w. Terras gives one
@@ -715,6 +771,7 @@ Done when the statement compiles in core Lean in a new file with check_file.py p
 adm_class proves a 3-adic version with Mathlib; use it as a guide only."""
 needs = []
 context = ["Collatz/Known/TerrasParity.lean", "Collatz/Known/MonksOrder.lean", "Collatz/Known/MonksProgression.lean"]
+lean_file = "Collatz/Known/MonksBlock.lean"
 prior_work = ["LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29: visvirial's version needs Mathlib; not importable"
 
@@ -728,10 +785,15 @@ status = "OPEN_SUBGOAL"
 title = "Monks assembly: Collatz holds iff it holds on any arithmetic progression (all differences)"
 goal = """Combine exists_two_three_pow_mod_eq_one (MonksOrder.lean), STRUCT-003A and the 2^e 3^f case
 (collatzConjecture_iff_progression in MonksProgression.lean) into the full statement for every
-positive difference d. Monks's block P0^f P1 P0^f P1^f P0^2 acts as x -> x + 1 mod b once 2^(f+1) and
-3^(f+1) are 1 mod b, so repeating it reaches every class. Done when the general theorem compiles."""
+positive difference d. Monks's block 0^f 1 0^f 1^f 0 0 (monksBlock in MonksBlockShift.lean) acts on the
+Terras map as x -> x + 12^(-1) mod b once 2^(f+1) and 3^(f+1) are 1 mod b (not x + 1: for b = 5, f = 3
+the offset is 2648 = 3 mod 5), so repeating it reaches every class. Proved in MonksBlockShift.lean:
+twelve_mul_terrasIter_monksBlock_pow (12 * T^((3f+3) j)(n) = 12 n + j mod b when the orbit follows j
+copies). Left: realise j copies inside a class (STRUCT-003A), cancel the 12, and assemble.
+Done when the general theorem compiles."""
 needs = ["STRUCT-003A"]
-context = ["Collatz/Known/MonksProgression.lean", "Collatz/Known/MonksOrder.lean"]
+context = ["Collatz/Known/MonksProgression.lean", "Collatz/Known/MonksOrder.lean",
+  "Collatz/Known/MonksBlockShift.lean"]
 prior_work = ["LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29: visvirial's version needs Mathlib; not importable"
 
@@ -741,12 +803,14 @@ direction = "TRUST"
 kind = "prove"
 size = "chat"
 track = "Disprove"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "No-go for block squaring on cycles: vecCycleCheck of r copies of v implies vecCycleCheck v"
 goal = """Prove that if the halving-exponent vector made of r >= 1 copies of v passes vecCycleCheck,
 then v passes it (the periodic point of a vector is unique, Collatz/Core/TwoAdic.lean). This shows
 repeated-block squaring cannot shorten a cycle certificate, and closes part (a) of DISPROVE-007 as a
 no-go. Done when the theorem compiles next to vecCycleCheck in Collatz/Disprove/VecCert.lean."""
+lean_file = "Collatz/Disprove/VecCert.lean"
+barrier_notes = "Proved (r3a1): vecCycleCheck_of_repeatVec, and vecCycleCheck_of_replicate_flatten for the List.replicate form; vecStart_repeatVec shows the start is the same. The proof does not use TwoAdic.lean: two starts that follow the same vector keep their order (syracuseIter_lt_of_followsVec), so if one pass through v moved the start up or down, r passes would too and the orbit could not return. The same order argument holds for every an+b map, so this is a fact about certificates and separates nothing."
 needs = []
 context = ["Collatz/Disprove/VecCert.lean", "Collatz/Core/TwoAdic.lean"]
 prior_work_checked = "2026-11-29 sweep: nothing found"

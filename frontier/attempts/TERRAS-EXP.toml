@@ -2,12 +2,13 @@
 
 [[attempt]]
 approach = "single-horizon Chernoff"
-value_reached = "19/20"
-stopped_at = """Counting the parity vectors of one length k that fail to drop gives at best H_2(log_3 2) ~ 0.94996:
+value_reached = "1082/1139"
+stopped_at = """Counting the parity vectors of one length k that fail to drop gives at best H_2(log_3 2) ~ 0.9499555:
 the bad count really is that large (terras_chernoff_tightness proves 113/119 = 0.94958 as a lower
-exponent). The s = 1/2 Pell weight stops at 0.9499843 for any pair (a, b) with 3a^2 <= b^2;
-3039/3199 (DENS-002) reaches it. Between 0.94996 and 0.9499843 would need another s (untried);
-below 0.94996 needs more than one horizon."""
+exponent). The s = 1/2 Pell weight stops at 0.9499843 (3039/3199, DENS-002). Weights at rational
+s = n/m (rat_powerSaving_general) reach the ceiling: s = 21/43 with (914, 1563) gives 1082/1139 =
+0.9499561. Getting closer only moves the seventh decimal; below 0.9499555 needs more than one
+horizon."""
 evidence = "ceiling"
 lean_decl = "SolveCollatz.terras_chernoff_tightness"
 date = "2026-11-29"

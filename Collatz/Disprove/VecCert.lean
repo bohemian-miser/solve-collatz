@@ -21,6 +21,11 @@ halving exponents: with `S = paritySum v`, its start is `n = parityOffset v / (2
 * Completeness: `vecCycleCheck_syracuseValVec` (the vector of any Syracuse cycle above `1`
   passes), and `hasNontrivialCycle_iff_exists_vecCycleCheck`: the frozen `HasNontrivialCycle`
   holds exactly when some vector passes.
+* No-go for repeated blocks (`DISPROVE-008`): `vecCycleCheck_of_repeatVec`. If `r ≥ 1` copies of
+  `v` pass, then `v` passes with the same start (`vecStart_repeatVec`), so a certificate never
+  needs a repeated vector. Two starts that follow the same vector keep their order
+  (`syracuseIter_lt_of_followsVec`), so a start that one pass through `v` moves up or down cannot
+  come back after `r` passes.
 
 Cost: the check does one division and one power of `2` per entry of `v`, about the cost of the
 forced single steps in `Collatz.Disprove.FastCert` and slower than its blocks, and `v` is a list
@@ -211,7 +216,152 @@ theorem hasNontrivialCycle_iff_exists_vecCycleCheck :
   · rintro ⟨v, hv⟩
     exact hasNontrivialCycle_of_vecCycleCheck hv
 
-/-! ### 5. Smoke tests -/
+/-! ### 5. Repeating a vector gains nothing (`DISPROVE-008`) -/
+
+/-- `repeatVec r v` is `v` written `r` times in a row. -/
+def repeatVec : Nat → List Nat → List Nat
+  | 0, _ => []
+  | r + 1, v => v ++ repeatVec r v
+
+/-- `repeatVec r v` is the flattening of `r` copies of `v`. -/
+theorem repeatVec_eq_flatten (r : Nat) (v : List Nat) :
+    repeatVec r v = (List.replicate r v).flatten := by
+  induction r with
+  | zero => rfl
+  | succ r ih => rw [List.replicate_succ, List.flatten_cons, ← ih]; rfl
+
+/-- `repeatVec r v` has `r` times the length of `v`. -/
+theorem repeatVec_length (r : Nat) (v : List Nat) : (repeatVec r v).length = r * v.length := by
+  induction r with
+  | zero => rw [Nat.zero_mul]; rfl
+  | succ r ih =>
+    show (v ++ repeatVec r v).length = (r + 1) * v.length
+    rw [List.length_append, ih, Nat.succ_mul, Nat.add_comm]
+
+/-- An orbit follows `u ++ w` exactly when it follows `u` and, after `u.length` Syracuse steps,
+follows `w`. -/
+theorem followsVec_append (u w : List Nat) (n : Nat) :
+    followsVec (u ++ w) n = true ↔
+      followsVec u n = true ∧ followsVec w (syracuseIter u.length n) = true := by
+  induction u generalizing n with
+  | nil => exact ⟨fun h => ⟨rfl, h⟩, fun h => h.2⟩
+  | cons e es ih =>
+    show (Nat.beq ((3 * n + 1) % 2 ^ (e + 1)) (2 ^ e) &&
+        followsVec (es ++ w) ((3 * n + 1) / 2 ^ e)) = true ↔
+      (Nat.beq ((3 * n + 1) % 2 ^ (e + 1)) (2 ^ e) &&
+        followsVec es ((3 * n + 1) / 2 ^ e)) = true ∧
+        followsVec w (syracuseIter es.length (syracuseStep n)) = true
+    simp only [Bool.and_eq_true, Nat.beq_eq]
+    constructor
+    · rintro ⟨h1, h2⟩
+      have hstep : syracuseStep n = (3 * n + 1) / 2 ^ e := (valuation2_oddPart_of_mod h1).2
+      rw [hstep]
+      exact ⟨⟨h1, ((ih _).mp h2).1⟩, ((ih _).mp h2).2⟩
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      have hstep : syracuseStep n = (3 * n + 1) / 2 ^ e := (valuation2_oddPart_of_mod h1).2
+      rw [hstep] at h3
+      exact ⟨h1, (ih _).mpr ⟨h2, h3⟩⟩
+
+/-- The affine formula along a followed vector: `2^S * T^k n = 3^k * n + parityOffset v`. -/
+theorem two_pow_mul_syracuseIter_of_followsVec {v : List Nat} {n : Nat}
+    (h : followsVec v n = true) :
+    2 ^ paritySum v * syracuseIter v.length n = 3 ^ v.length * n + parityOffset v := by
+  have haff := syracuse_affine_vec_eq v.length n
+  rwa [syracuseValVec_of_followsVec h] at haff
+
+/-- Two starts that follow the same vector keep their order: the vector acts on both by the same
+increasing affine map. -/
+theorem syracuseIter_lt_of_followsVec {v : List Nat} {n m : Nat} (hn : followsVec v n = true)
+    (hm : followsVec v m = true) (hlt : n < m) :
+    syracuseIter v.length n < syracuseIter v.length m := by
+  have h1 := two_pow_mul_syracuseIter_of_followsVec hn
+  have h2 := two_pow_mul_syracuseIter_of_followsVec hm
+  have h3 : 3 ^ v.length * n < 3 ^ v.length * m :=
+    Nat.mul_lt_mul_of_pos_left hlt (Nat.pow_pos (by decide))
+  refine Nat.lt_of_mul_lt_mul_left (a := 2 ^ paritySum v) ?_
+  omega
+
+/-- If an orbit follows `r + 1` copies of `v` and one pass through `v` raises its start, then
+all `r + 1` passes together raise it. -/
+theorem lt_syracuseIter_repeatVec {v : List Nat} (r : Nat) {n : Nat}
+    (hfol : followsVec (repeatVec (r + 1) v) n = true) (hlt : n < syracuseIter v.length n) :
+    n < syracuseIter ((r + 1) * v.length) n := by
+  induction r generalizing n with
+  | zero => rwa [Nat.zero_add, Nat.one_mul]
+  | succ r ih =>
+    rcases (followsVec_append v (repeatVec (r + 1) v) n).mp hfol with ⟨h1, h2⟩
+    have h3 := ((followsVec_append v (repeatVec r v) _).mp h2).1
+    have hrest := ih h2 (syracuseIter_lt_of_followsVec h1 h3 hlt)
+    rw [syracuseIter_add] at hrest
+    rw [Nat.succ_mul (r + 1), Nat.add_comm]
+    exact Nat.lt_trans hlt hrest
+
+/-- If an orbit follows `r + 1` copies of `v` and one pass through `v` lowers its start, then
+all `r + 1` passes together lower it. -/
+theorem syracuseIter_repeatVec_lt {v : List Nat} (r : Nat) {n : Nat}
+    (hfol : followsVec (repeatVec (r + 1) v) n = true) (hlt : syracuseIter v.length n < n) :
+    syracuseIter ((r + 1) * v.length) n < n := by
+  induction r generalizing n with
+  | zero => rwa [Nat.zero_add, Nat.one_mul]
+  | succ r ih =>
+    rcases (followsVec_append v (repeatVec (r + 1) v) n).mp hfol with ⟨h1, h2⟩
+    have h3 := ((followsVec_append v (repeatVec r v) _).mp h2).1
+    have hrest := ih h2 (syracuseIter_lt_of_followsVec h3 h1 hlt)
+    rw [syracuseIter_add] at hrest
+    rw [Nat.succ_mul (r + 1), Nat.add_comm]
+    exact Nat.lt_trans hrest hlt
+
+/-- An orbit that follows `r + 1` copies of `v` and is back at its start after all of them is
+already back after the first copy. -/
+theorem syracuseIter_eq_of_repeatVec {v : List Nat} (r : Nat) {n : Nat}
+    (hfol : followsVec (repeatVec (r + 1) v) n = true)
+    (hcyc : syracuseIter ((r + 1) * v.length) n = n) : syracuseIter v.length n = n := by
+  rcases Nat.lt_trichotomy n (syracuseIter v.length n) with hlt | heq | hgt
+  · exact absurd hcyc (Nat.ne_of_gt (lt_syracuseIter_repeatVec r hfol hlt))
+  · exact heq.symm
+  · exact absurd hcyc (Nat.ne_of_lt (syracuseIter_repeatVec_lt r hfol hgt))
+
+/-- The start and the verdict for one copy of `v`, given that `r + 1` copies pass. -/
+theorem vecCycleCheck_and_vecStart_of_repeatVec {v : List Nat} (r : Nat)
+    (h : vecCycleCheck (repeatVec (r + 1) v) = true) :
+    vecCycleCheck v = true ∧ vecStart v = vecStart (repeatVec (r + 1) v) := by
+  have hcyc := syracuseIter_vecStart h
+  have hfol := ((vecCycleCheck_iff _).mp h).2.2.2
+  have hone := ((vecCycleCheck_iff _).mp h).2.2.1
+  have hpos := length_pos_of_vecCycleCheck h
+  rw [repeatVec_length] at hcyc hpos
+  generalize vecStart (repeatVec (r + 1) v) = n at hcyc hfol hone
+  have hk : 0 < v.length := Nat.pos_of_mul_pos_left hpos
+  have hone_pass := syracuseIter_eq_of_repeatVec r hfol hcyc
+  have hvec := syracuseValVec_of_followsVec ((followsVec_append v (repeatVec r v) n).mp hfol).1
+  have hcheck := vecCycleCheck_syracuseValVec hk hone hone_pass
+  have hstart := vecStart_syracuseValVec hk hone_pass
+  rw [hvec] at hcheck hstart
+  exact ⟨hcheck, hstart⟩
+
+/-- **No-go for repeated blocks:** if `r ≥ 1` copies of `v` pass `vecCycleCheck`, then `v`
+passes it. A cycle certificate never needs a repeated vector, so checking a repeated block in
+`O(log r)` steps cannot shorten one. -/
+theorem vecCycleCheck_of_repeatVec {r : Nat} {v : List Nat} (hr : 0 < r)
+    (h : vecCycleCheck (repeatVec r v) = true) : vecCycleCheck v = true := by
+  cases r with
+  | zero => exact absurd hr (Nat.lt_irrefl 0)
+  | succ r => exact (vecCycleCheck_and_vecStart_of_repeatVec r h).1
+
+/-- The same no-go for the library form `(List.replicate r v).flatten` of a repeated vector. -/
+theorem vecCycleCheck_of_replicate_flatten {r : Nat} {v : List Nat} (hr : 0 < r)
+    (h : vecCycleCheck (List.replicate r v).flatten = true) : vecCycleCheck v = true := by
+  rw [← repeatVec_eq_flatten] at h
+  exact vecCycleCheck_of_repeatVec hr h
+
+/-- The repeated vector certifies the same cycle: its start is the start of `v`. -/
+theorem vecStart_repeatVec {r : Nat} {v : List Nat} (hr : 0 < r)
+    (h : vecCycleCheck (repeatVec r v) = true) : vecStart (repeatVec r v) = vecStart v := by
+  cases r with
+  | zero => exact absurd hr (Nat.lt_irrefl 0)
+  | succ r => exact (vecCycleCheck_and_vecStart_of_repeatVec r h).2.symm
+
+/-! ### 6. Smoke tests -/
 
 /-- The trivial cycle `1 → 1` has vector `[2]` and start `1`, so it is rejected. -/
 example : vecStart [2] = 1 ∧ vecCycleCheck [2] = false := by decide +kernel
@@ -224,6 +374,10 @@ example : vecCycleCheck [1, 1, 5] = false := by decide +kernel
 
 /-- The orbit `27 → 41 → 31 → 47 → 71 → 107 → 161 → 121` halves `1, 2, 1, 1, 1, 1, 2` times. -/
 example : followsVec [1, 2, 1, 1, 1, 1, 2] 27 = true := by decide +kernel
+
+/-- Repeating the vector of `1 → 1` three times gives `[2, 2, 2]`, also rejected. -/
+example : repeatVec 3 [2] = [2, 2, 2] ∧ vecCycleCheck (repeatVec 3 [2]) = false := by
+  decide +kernel
 
 /-- A wrong exponent is caught: `3 * 27 + 1 = 82` is not divisible by `4`. -/
 example : followsVec [2] 27 = false := by decide +kernel
