@@ -853,3 +853,21 @@ needs = []
 context = ["Collatz/Prove/Diophantine/PolyGapBound.lean"]
 prior_work = ["LIB-MMUSSON"]
 prior_work_checked = "2026-11-29: statement quoted in PRIOR_WORK; build running"
+
+[[node]]
+id = "SCOUT-002"
+direction = "SCOUT"
+kind = "scout"
+size = "chat"
+track = "Core"
+status = "OPEN_SUBGOAL"
+title = "Propose three new chat-sized tasks (each doable from one prompt) for the open directions"
+goal = """The frontier runs short of tasks a chat model can finish from one pasted prompt. Read
+docs/MAP.md section 5 and the open nodes below, and propose three new nodes, each with: an id, a
+title, a goal that says exactly what done looks like, the Lean statement when there is one, and why it
+fits in one conversation (small, self-contained, no outside sources needed). Prefer tasks whose result
+can be checked mechanically: a Lean lemma, a no-go against a barrier map, a counterexample to a
+plausible-looking claim."""
+needs = []
+context = ["docs/MAP.md"]
+prior_work_checked = "n/a: the task is to design tasks"
