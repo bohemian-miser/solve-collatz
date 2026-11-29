@@ -33,17 +33,18 @@ frozen_files = [
 file_header = """
 module
 
-public import Challenge
+public import Collatz.Core.Basic   -- import the existing modules you use, not the root `Collatz`
 
 /-! One-paragraph description of the file. -/
 
 public section
 
-namespace Problem
+namespace SolveCollatz
 
--- declarations, each with a /-- -/ docstring
+-- declarations, each with a /-- -/ docstring.
+-- Core Lean only (no Mathlib). `decide +kernel` for large finite checks; never `native_decide`.
 
-end Problem
+end SolveCollatz
 
 end
 """
