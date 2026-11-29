@@ -88,7 +88,7 @@ and what to use instead.
 | `search/engine.py` | Compile, run and determinism-check a C engine. Copy `search/example_engine/` to start a new one. |
 | `scripts/native_cache.py` | Content-hashed binary cache and strict JSON read/write. |
 | `python3 search/barrier_redteam.py --check-stopping-bound "<expr>"` | Tests a candidate bound or invariant against the `3n-1`, `5n+1` and negative-integer barrier maps before you try to prove it. |
-| `python3 search/cycle_hunter.py` | Exact 1/2/3-circuit cycle search and `log2(3)` convergents; emits a `Collatz/Disprove/FastCert.lean` certificate on a hit (`emit_lean_cert`). |
+| `python3 search/cycle_hunter.py` | Exact 1/2/3-circuit cycle search and `log2(3)` convergents; emits a `Collatz/Disprove/FastCert.lean` certificate on a hit (`emit_lean_cert`). `emit_lean_cert_runs` (run lengths, `RunCert.lean`) and `emit_lean_cert_vec` (halving vector only, `VecCert.lean`) are the other two certificate forms. |
 | `python3 search/glide_hunter/run_glide_hunter.py` | C engine for stopping-time, glide and record sweeps over ranges and Mersenne seeds. |
 | `python3 search/mcircuit_hunter/run_mcircuit_hunter.py` | C engine for exhaustive m-circuit sweeps (m = 2..7) and the convergent-window hunter. |
 | `python3 search/range_cert/gen_shells.py --to <b>` | Generates kernel range-check modules proving every `2 ≤ n < 2^b` has finite stopping time (one `decide +kernel` bucket per module, so Lake checks them in parallel). Cost is about 0.7 ms of kernel time per sieve survivor; `search/range_cert/shell_profile.c` counts survivors per shell. |

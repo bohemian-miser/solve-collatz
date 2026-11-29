@@ -82,7 +82,7 @@ goal = """Prove Steiner's theorem: no non-trivial cycle consists of one run of o
 run of halvings. Everything except the Diophantine input is in Lean:
 no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273 needs hBaker, the bound
 2^S <= 2^k * (2^S - 3^k) for k > 10781273 and 3^k < 2^S. Done is the statement below with no
-hypotheses, obtained from DIOPH-003 (or from the weaker hypothesis DIOPH-001 finds). The obstacle is
+hypotheses, obtained from DIOPH-003 (or from the weaker hypothesis SteinerGapBound 10781273, DIOPH-001). The obstacle is
 the bound itself: it needs an effective irrationality measure of log2 3, which this repo does not have."""
 statement = """
 theorem no_nontrivial_oneCircuit (n m e : Nat) (hn : 1 < n) : ¬ IsOneCircuitCycle n m e
@@ -216,7 +216,7 @@ direction = "TRUST"
 kind = "prove"
 size = "repo"
 track = "Core"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "Relabel or remove the 48 barrier* theorems (they combine other-map cycles with numeric facts and separate no argument)"
 needs = []
 context = ["frontier/BARRIERS.md", "Collatz/Core/GeneralMaps.lean"]
@@ -301,10 +301,12 @@ direction = "CYCLES"
 kind = "prove"
 size = "repo"
 track = "Prove"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D2.1 Weakest hBaker-shaped bound that closes Steiner 1-cycles given the current range; state as one named hypothesis"
+lean_file = "Collatz/Prove/Diophantine/SteinerGapBound.lean"
 needs = []
 context = ["Collatz/Known/SteinerCircuit.lean", "Collatz/Known/SteinerConvergents.lean", "Collatz/Known/RangeCycleBounds.lean"]
+barrier_notes = "SteinerGapBound K0 asks 2^S <= 3 * 2^k * (2^S - 3^k) only in the band 3^k < 2^S < 2 * 3^k; it follows from hBaker (steinerGapBound_of_hBaker) and closes all 1-circuits with the proved k <= 10781273 (no_nontrivial_oneCircuit_of_steinerGapBound_gt_10781273). Reason: n + 1 = 2^k * t with d * t = 2^(S-k) - 1 (IsOneCircuitCycle.quotient), hBaker says t < 1, and t is odd and not 1, so t >= 3. The 2^28 range adds nothing (n >= 2^k - 1 already). Factor 9 would need t = 3 excluded, which needs a lifting-the-exponent bound; any fixed factor is cosmetic. The file header shows that an irrationality measure |S - k log2 3| >= c k^(-mu) with 23.4 mu + log2(1/c) + 1 < 10781274 gives SteinerGapBound 10781273 with no further computation."
 goal = """State, as one named Prop, the weakest lower bound on 2^S - 3^k (for k > 10781273 and
 3^k < 2^S) that, with the proved cases, rules out every non-trivial 1-circuit, and prove that
 reduction. The current hypothesis hBaker, 2^S <= 2^k * (2^S - 3^k), is stronger than the proof of
@@ -372,8 +374,9 @@ direction = "IMPORT"
 kind = "import"
 size = "chat"
 track = "Core"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D3.2 Compare besimelagh/collatz-lean (MIT) with our residue-class lemmas; port what is missing"
+lean_file = "Collatz/Prove/Automata/ExplicitDescent.lean"
 needs = ["CORE-001"]
 context = ["Collatz/Prove/Automata/ModularDescent.lean", "Collatz/Known/TerrasParity.lean"]
 goal = """besimelagh/collatz-lean (MIT, core Lean 4.36, one file Collatz.lean) proves small facts:
@@ -382,8 +385,19 @@ steps. For each of its theorems, name the theorem in our library that covers it
 (ModularDescent.lean, TerrasParity.lean, SieveObstruction.lean) or say none does. Port only what is
 missing, stated with our definitions. Done: that table, plus a PR for anything missing; if everything
 is covered, the node closes as PROVED with the table in the PR."""
+barrier_notes = """Coverage of besimelagh/collatz-lean Collatz.lean (theirs -> ours):
+collatz, step_even, step_odd -> collatzStep (same definition); T, iterT -> terrasStep, terrasIter
+(same definitions); T_odd -> collatzIter_eq_terrasStep; descent_4m1 -> only the existence form
+dropsWithin_sound_mod4 (n >= 4), exact 3-step count missing, now
+collatzIter_three_four_mul_add_one(_lt); descent_16m3 -> dropsWithin_sound_mod16 (n >= 16) plus
+small_lt_4096_finiteStoppingTime for n = 3, exact 6-step count missing, now
+collatzIter_six_sixteen_mul_add_three(_lt); T_ones, iterT_ones -> terras_all_odd_rising stated
+by residue, now also by quotient b as terrasIter_two_pow_mul_sub_one; ones_grow, ones_never_drop
+-> terras_all_odd_rising (strict, 1 <= i), restated as lt_terrasIter_two_pow_mul_sub_one.
+Elementary facts used by neither track's open nodes; the 4m+1 count uses the multiplier 3 and
+fails for 5n+1 (4m+1 -> 20m+6 -> 10m+3)."""
 prior_work = ["LIB-BESIMELAGH"]
-prior_work_checked = "2026-11-29: repo found, file list read, not built"
+prior_work_checked = "2026-11-29: scanned with vet_external, built on our toolchain, every theorem mapped (barrier_notes)"
 
 [[node]]
 id = "STRUCT-003"
@@ -400,9 +414,10 @@ barrier_notes = "Proved for every difference 2^e * 3^f (collatzConjecture_iff_pr
 goal = """Extend collatzConjecture_iff_progression from differences 2^e * 3^f to every positive
 difference d; what remains are differences with a prime factor p >= 5. Monks handles them with the
 parity block P0^f P1 P0^f P1^f P0^2, which acts as x -> x + 1 mod b when 2^(f+1) and 3^(f+1) are both
-1 mod b. Two lemmas are missing: for b coprime to 6 some f has 2^(f+1) = 3^(f+1) = 1 mod b
-(pigeonhole, not in core Lean), and every class contains an integer realising the block (3-adic
-admissibility; visvirial's adm_class does this with Mathlib). Done: the statement below."""
+1 mod b. The first lemma is proved in core Lean: for b coprime to 6, f as large as wanted has
+2^(f+1) = 3^(f+1) = 1 mod b (exists_two_three_pow_mod_eq_one, Collatz/Known/MonksOrder.lean). Still
+missing: every class contains an integer realising the block (3-adic admissibility; visvirial's
+adm_class does this with Mathlib), and the assembly. Done: the statement below."""
 statement = """
 theorem collatzConjecture_iff_progression_of_pos (a d : Nat) (hd : 0 < d) :
     CollatzConjecture ↔ ∀ n, 0 < a + d * n → ∃ k, collatzIter k (a + d * n) = 1
@@ -416,9 +431,11 @@ direction = "STRUCT"
 kind = "prove"
 size = "repo"
 track = "Known"
-status = "OPEN_SUBGOAL"
-title = "D3.4 Lagarias conjugacy to the shift and Bernstein inverse on Z_2 (needs Mathlib)"
+status = "PROVED"
+title = "D3.4 Bernstein inverse of the Terras parity map at level k (the Z_2 form needs Mathlib)"
+lean_file = "Collatz/Known/BernsteinInverse.lean"
 needs = ["CORE-004"]
+barrier_notes = "Proved at every level k (terrasParityVec_bernsteinResidue, mod_two_pow_eq_bernsteinResidue). A bijection between residues and parity vectors, so it holds for every 3n+1-type map and separates nothing; it is a tool, not progress on the conjecture. The Z_2 statement still needs Mathlib."
 context = ["Collatz/Known/TerrasParity.lean", "Collatz/Core/TwoAdic.lean"]
 goal = """Lagarias (1985) showed that sending x in Z_2 to its parity sequence conjugates the 2-adic
 Terras map to the shift, and Bernstein (1994) gave the inverse explicitly. The Z_2 statement needs
@@ -481,9 +498,9 @@ kind = "prove"
 size = "repo"
 board = "TERRAS-EXP"
 track = "Prove"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "Re-run SharperChernoff with the tighter margin to get an exponent below 19/20"
-target_file = "Collatz/Prove/Ergodic/SharperChernoff.lean"
+lean_file = "Collatz/Prove/Ergodic/SharperChernoffPell.lean"
 context = ["Collatz/Prove/Ergodic/SharperChernoff.lean", "Collatz/Prove/Ergodic/ExceptionalDensity.lean", "Collatz/Known/RangeCycleBounds.lean"]
 needs = ["KNOWN-001"]
 goal = """sharper_power_saving_density_19_20 applies sharper_powerSaving_general with the Pell pair
@@ -492,10 +509,13 @@ down to about 0.949985 and 19/20 leaves part of that unused. The condition to pr
 4^(q-p) * 4541161^q < 4867200^q, which holds when 2(q - p) < 0.1000308 q, for example
 p/q = 3799/3999 (0.9499875) or 3096/3259 (0.9499847). Done: the statement below, or a lower p/q, and
 the TERRAS-EXP board updated. The powers have about 89,000 bits, so decide on ^ hits the
-exponentiation threshold: use fastPow with fastPow_eq as in cf_witness_two_pow_28."""
+exponentiation threshold: use fastPow with fastPow_eq as in cf_witness_two_pow_28.
+Proved with the closer Pell pair (10864, 18817), which allows p/q down to 0.94998431, at
+p/q = 3039/3199 (0.94998437), the smallest denominator in that window. Exponents between the s = 1/2
+limit 0.9499843 and H_2(log_3 2) ~ 0.94996 would need a weight at another s (untried)."""
 statement = """
-theorem sharper_power_saving_density_3799_3999 :
-    HasPowerSavingDensityOne HasFiniteStoppingTime 3799 3999
+theorem sharper_power_saving_density_3039_3199 :
+    HasPowerSavingDensityOne HasFiniteStoppingTime 3039 3199
 """
 prior_work_checked = "2026-11-29: refinement of our own proof; no outside work applies"
 
@@ -554,19 +574,26 @@ direction = "TRUST"
 kind = "prove"
 size = "repo"
 track = "Disprove"
-status = "OPEN_SUBGOAL"
-title = "Add run-length blocks and a halving-vector divisibility check to FastCert.lean"
-target_file = "Collatz/Disprove/FastCert.lean"
-context = ["Collatz/Disprove/FastCert.lean", "Collatz/Core/Syracuse.lean", "Collatz/Prove/Diophantine/MCircuit.lean"]
+status = "PARTIAL"
+title = "Run-length and halving-vector cycle certificates (both proved); repeated blocks in O(log r) open"
+lean_file = "Collatz/Disprove/VecCert.lean"
+target_file = "Collatz/Disprove/RunCert.lean"
+context = ["Collatz/Disprove/RunCert.lean", "Collatz/Disprove/VecCert.lean", "Collatz/Disprove/FastCert.lean", "Collatz/Core/Syracuse.lean"]
 needs = ["DISPROVE-004"]
-goal = """Two cycle-certificate ideas from contributors, to merge into FastCert.lean or a sibling file.
-(a) Parity vectors made of a repeated block (m-circuits): compose the block's affine map once and
-apply it r times by repeated squaring, so r repetitions cost O(log r) kernel steps instead of r.
-(b) For a halving-exponent vector v with k odd steps and S halvings, a cycle start must be
-n = parityOffset v / (2^S - 3^k) (Syracuse.lean): check that 2^S - 3^k divides parityOffset v and
-that n's orbit follows v. Prove soundness (ending in CollatzDisproof) for both, and completeness for
-(b): every real cycle's vector passes. Done: both checkers proved and search/cycle_hunter.py able to
-emit them."""
+barrier_notes = "Proved: (b) VecCert.lean, vecCycleCheck on a halving vector, sound (collatzDisproof_of_vecCycleCheck) and complete (hasNontrivialCycle_iff_exists_vecCycleCheck). (a) RunCert.lean, runsCheck with one kernel round per run of odd steps and run of even steps, sound (collatzDisproof_of_runsCycleCheck). cycle_hunter.py emits both (emit_lean_cert_vec, emit_lean_cert_runs)."
+goal = """What remains of (a): a list of runs that is one block repeated r times, checked in O(log r)
+kernel steps by composing the block's affine map with itself. Two things to settle before
+writing it. First, the affine map alone does not show that the orbit follows the block each time;
+that needs the start modulo 2^(r * block length), so the check has to carry a congruence as well
+as the map. Second, it cannot help with a cycle: a cycle whose vector is v repeated r times is
+the cycle of v itself (the periodic point of a vector is unique, Collatz/Core/TwoAdic.lean), so
+its certificate is the one for v. This argument is not formalized; a Lean proof that
+vecCycleCheck of r copies of v implies vecCycleCheck v would close the node as a no-go. The
+squaring check is only of use for long non-cycle orbit segments. Measured (one core): one run of
+100,000 odd steps from 2^100000 - 1 takes under 0.1 s with runsCheck and 1.1 s with FastCert
+blocks of 8; the orbit of 2^2000 - 1 to 1 (17,574 Terras steps, 3,887 runs) takes 1.5 s with
+runsCheck and under 0.2 s with FastCert, so FastCert stays the format for orbits without long
+runs."""
 prior_work_checked = "2026-11-29: ideas from blind-agent round 2; no outside implementation found"
 
 [[node]]

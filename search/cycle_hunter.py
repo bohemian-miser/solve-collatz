@@ -13,7 +13,8 @@ Capabilities:
   4. Rational / 2-adic near-cycle analyzer computing `x(v) = C(v) / (2^S - 3^k) in Z_(2)`
      and tracking closest fractional near-misses `||x(v)||`.
   5. End-to-end `--self-test` verifying generalized maps (`3n - 1` at 5, `5n + 1` at 13),
-     CF convergents, 2-adic barrier points, and certificates that use `Collatz/Disprove/FastCert.lean`.
+     CF convergents, 2-adic barrier points, and certificates that use `Collatz/Disprove/FastCert.lean`
+     (blocks of Terras steps), `RunCert.lean` (run lengths) or `VecCert.lean` (halving vector).
   6. Reproducible JSON sweep logging (`--log-json <path>`) with SHA-256 digests.
 """
 
@@ -227,9 +228,101 @@ def emit_lean_cert_terras(
     return "".join(out)
 
 
+def _wrap_items(items: list[str], indent: str = "    ", width: int = 100) -> str:
+    """Join `items` with commas into lines of at most `width` characters."""
+    lines, cur = [], indent
+    for i, item in enumerate(items):
+        piece = item + ("," if i + 1 < len(items) else "")
+        if len(cur) + len(piece) + 1 > width and cur.strip():
+            lines.append(cur.rstrip())
+            cur = indent
+        cur += piece + " "
+    lines.append(cur.rstrip())
+    return "\n".join(lines)
+
+
+def terras_runs(start: int, t: int) -> list[tuple[int, int]]:
+    """Run-length form of the first `t` Terras steps from `start`: pairs `(a, b)` meaning `a` odd
+    steps then `b` even steps, with `sum(a + b) == t`. This is the list `runsCheck` in
+    `Collatz/Disprove/RunCert.lean` walks."""
+    if start <= 0 or t < 0:
+        raise ValueError("start must be positive and t non-negative")
+    runs: list[tuple[int, int]] = []
+    n, left = start, t
+    while left > 0:
+        a = 0
+        while left > 0 and n % 2 == 1:
+            n, a, left = (3 * n + 1) // 2, a + 1, left - 1
+        b = 0
+        while left > 0 and n % 2 == 0:
+            n, b, left = n // 2, b + 1, left - 1
+        runs.append((a, b))
+    return runs
+
+
+def emit_lean_cert_runs(start: int, t: int) -> str:
+    """Lean file proving `CollatzDisproof` from a claimed cycle of `t` Terras steps through
+    `start`, in the run-length form of `Collatz/Disprove/RunCert.lean`: one kernel round per run
+    of odd steps and run of even steps. Use it when runs are long (m-circuits); for orbits with
+    typical parities `emit_lean_cert_terras` is faster."""
+    runs = terras_runs(start, t)
+    return (
+        f"-- Auto-generated Track B run-length certificate: {len(runs)} runs, {t} Terras steps\n"
+        "import Collatz.Disprove.RunCert\n\n"
+        "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=\n"
+        "  SolveCollatz.Disprove.collatzDisproof_of_runsCycleCheck\n"
+        "    (rs := [\n" + _wrap_items([f"({a}, {b})" for a, b in runs], "      ") + "])\n"
+        f"    (n := {start}) (by decide +kernel)\n"
+    )
+
+
+def halving_vector(start: int, k: int) -> list[int]:
+    """Halving exponents of the first `k` Syracuse steps from the odd number `start`
+    (`syracuseValVec k start` in Lean)."""
+    if start <= 0 or start % 2 == 0:
+        raise ValueError("start must be odd and positive")
+    out, n = [], start
+    for _ in range(k):
+        m = 3 * n + 1
+        e = (m & -m).bit_length() - 1
+        out.append(e)
+        n = m >> e
+    return out
+
+
+def vec_cycle_check(exps: list[int]) -> bool:
+    """Python model of `vecCycleCheck` in `Collatz/Disprove/VecCert.lean`: `exps` is the halving
+    vector of a Syracuse cycle through a start above 1."""
+    k, s = len(exps), sum(exps)
+    d = (1 << s) - 3**k
+    if d <= 0:
+        return False
+    c, pw = 0, 1
+    for e in reversed(exps):  # parityOffset (e :: es) = 3^len(es) + 2^e * parityOffset es
+        c, pw = pw + (c << e), pw * 3
+    if c % d != 0 or c // d <= 1 or (c // d) % 2 == 0:
+        return False
+    return halving_vector(c // d, k) == list(exps)
+
+
+def emit_lean_cert_vec(exps: list[int]) -> str:
+    """Lean file proving `CollatzDisproof` from the halving-exponent vector of a claimed cycle
+    (`Collatz/Disprove/VecCert.lean`). No start value is needed: the kernel recomputes it as
+    `parityOffset v / (2^S - 3^k)`. One list entry per odd step, so only for short vectors."""
+    return (
+        f"-- Auto-generated Track B vector certificate: {len(exps)} odd steps, {sum(exps)} halvings\n"
+        "import Collatz.Disprove.VecCert\n\n"
+        "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=\n"
+        "  SolveCollatz.Disprove.collatzDisproof_of_vecCycleCheck\n"
+        "    (v := [\n" + _wrap_items([str(e) for e in exps], "      ") + "])\n"
+        "    (by decide +kernel)\n"
+    )
+
+
 def validate_lean_cert_against_source(cert_text: str, cert_lean_path: pathlib.Path) -> list[str]:
-    """Check an emitted certificate against `Collatz/Disprove/FastCert.lean`: every
-    `SolveCollatz.Disprove.<name>` it uses is a theorem there, and it obeys the source rules.
+    """Check an emitted certificate against `Collatz/Disprove/FastCert.lean` and the
+    `Collatz.Disprove` module it imports: every `SolveCollatz.Disprove.<name>` it uses is a
+    theorem there, and it obeys the source rules.
     This is a text check; only Lean decides whether the certificate holds."""
     errors: list[str] = []
     if not cert_lean_path.exists():
@@ -237,8 +330,15 @@ def validate_lean_cert_against_source(cert_text: str, cert_lean_path: pathlib.Pa
     src = cert_lean_path.read_text(encoding="utf-8")
     if "namespace SolveCollatz.Disprove" not in src:
         errors.append(f"{cert_lean_path.name} missing `namespace SolveCollatz.Disprove`")
-    if "import Collatz.Disprove.FastCert" not in cert_text:
-        errors.append("Emitted cert missing `import Collatz.Disprove.FastCert`")
+    imported = re.findall(r"^import Collatz\.Disprove\.([A-Za-z0-9_]+)$", cert_text, flags=re.M)
+    if not imported:
+        errors.append("Emitted cert missing `import Collatz.Disprove.<module>`")
+    for mod in imported:  # theorems of the other certificate modules it imports count too
+        other = cert_lean_path.parent / f"{mod}.lean"
+        if not other.exists():
+            errors.append(f"Emitted cert imports missing module {other.name}")
+        elif other != cert_lean_path:
+            src += "\n" + other.read_text(encoding="utf-8")
     if "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=" not in cert_text:
         errors.append("Emitted cert missing `theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof`")
     used = set(re.findall(r"SolveCollatz\.Disprove\.([A-Za-z_][A-Za-z0-9_]*)", cert_text))
@@ -703,6 +803,22 @@ def run_self_test(repo_root: pathlib.Path) -> tuple[bool, dict[str, Any]]:
         schema_errs.append("segmented sample cert for 27 should have 3 segments ending at 1")
     if terras_steps_for_period(27, 111) != 70:
         schema_errs.append("terras_steps_for_period(27, 111) != 70")
+    # Run-length (RunCert.lean) and vector (VecCert.lean) certificates, and their Python models
+    runs27 = terras_runs(27, 70)
+    run_cert = emit_lean_cert_runs(start=27, t=70)
+    schema_errs += validate_lean_cert_against_source(run_cert, cert_path)
+    if len(runs27) != 17 or sum(a + b for a, b in runs27) != 70 or runs27[0] != (2, 1):
+        schema_errs.append("terras_runs(27, 70) should be 17 runs starting (2, 1)")
+    if terras_runs(2**200 - 1, 205) != [(200, 5)]:
+        schema_errs.append("terras_runs(2^200 - 1, 205) != [(200, 5)]")
+    vec_cert = emit_lean_cert_vec(halving_vector(27, 41))
+    schema_errs += validate_lean_cert_against_source(vec_cert, cert_path)
+    if halving_vector(27, 7) != [1, 2, 1, 1, 1, 1, 2]:
+        schema_errs.append("halving_vector(27, 7) wrong")
+    if vec_cycle_check([2]) or vec_cycle_check([1, 2]) or vec_cycle_check([1, 1, 5]):
+        schema_errs.append("vec_cycle_check accepted [2], [1, 2] or [1, 1, 5]")
+    if any(vec_cycle_check(halving_vector(n, k)) for n in range(3, 400, 2) for k in range(1, 12)):
+        schema_errs.append("vec_cycle_check accepted an orbit prefix that is not a cycle")
     schema_ok = len(schema_errs) == 0
     checks.append({"name": "lean_cert_verbatim_schema", "passed": schema_ok, "errors": schema_errs})
     all_ok = all_ok and schema_ok

@@ -12,7 +12,7 @@ Lean 4's kernel is the **judge**, not the search engine. This directory hosts fa
 
 2. **Structured Cycle & Invariant Hunting (`cycle_hunter.py`)**
    - Explores rational and integer cycle equations derived from parity vectors and continued-fraction / lattice approximations to $\log_2 3$, as well as testing certificate emitters against generalized maps (`3n - 1`, `5n + 1`) to verify the certificate pipeline end-to-end.
-   - If a true `3n + 1` nontrivial integer cycle is ever found, it emits a Lean 4 certificate for `Collatz/Disprove/FastCert.lean` (`emit_lean_cert`).
+   - If a true `3n + 1` nontrivial integer cycle is ever found, it emits a Lean 4 certificate for `Collatz/Disprove/FastCert.lean` (`emit_lean_cert`). `emit_lean_cert_runs` writes the same cycle in run-length form (`RunCert.lean`, for vectors with long runs) and `emit_lean_cert_vec` from the halving vector alone (`VecCert.lean`).
    - Usage:
      ```bash
      python3 search/cycle_hunter.py --max-k 400

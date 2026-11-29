@@ -17,7 +17,7 @@ Pure Lean 4 core formalization (zero Mathlib, zero `sorry`, zero `native_decide`
    `(p₁₆,q₁₆) = (85137581, 53715833)`), eliminating ALL 2-circuits for `K ≤ 64497106`
    UNCONDITIONALLY (`64497107 ≤ K`, `102225496 ≤ S`, `166722603 ≤ K + S`), bridged to `Challenge`.
 4. Unconditional `m`-circuit elimination (`3`-circuits `K ≤ 14935`, `4`-circuits `K ≤ 14270`,
-   `5`-circuits `K ≤ 13605`), conditional `M = 2^40` / `2^68` lifting, and Barriers 1-5.
+   `5`-circuits `K ≤ 13605`), conditional `M = 2^40` / `2^68` lifting.
 -/
 
 @[expose] public section
@@ -938,61 +938,5 @@ theorem mCircuit_bounds_of_stopping_pow2_68
     Nat.le_trans (by decide : 64497107 ≤ 10781274 + 53715833) hk
   have hS := halving_ge_of_k_ge h.pow_lt hk' cf_witness_twoCircuit_extra.2.2
   exact ⟨hk', hS, by omega⟩
-
-/-! ### 6. Explicit Barrier 1-5 Separations -/
-
-/-- **Barrier 1 Separation (`3n - 1` on `ℕ⁺`):** `n = 5` and 2-circuit `n = 17` (`K = 7`). -/
-theorem barrier1_twoCircuit_three_n_minus_one :
-    (Barriers.genIter 3 (-1) 5 5 = 5 ∧ 2 ≤ 64497106 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 (-1) 18 17 = 17 ∧ (3 ^ 7 - 2 ^ 11) * 17 = twoCircuitOffset 4 2 3 4 ∧
-      7 ≤ 64497106 ∧ ¬ (3 ^ 7 < 2 ^ 11)) :=
-  ⟨⟨Barriers.three_n_minus_one_cycle_5.1, by decide, by decide⟩,
-    ⟨by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 2 Separation (`5n + 1` on `ℕ⁺`):** `n = 1` and `n = 13` violate Simons bands. -/
-theorem barrier2_twoCircuit_five_n_plus_one :
-    (Barriers.genIter 5 1 7 1 = 1 ∧ 2 ≤ 64497106 ∧ 5 ^ 2 < 2 ^ 5 ∧ ¬ (9 * 2 ^ 5 < 16 * 3 ^ 2)) ∧
-    (Barriers.genIter 5 1 10 13 = 13 ∧ (∀ j : Nat, j < 10 → Barriers.genIter 5 1 j 13 ≠ 1) ∧
-      3 ≤ 14935 ∧ 5 ^ 3 < 2 ^ 7 ∧ ¬ (9 * 2 ^ 7 < 16 * 3 ^ 3) ∧ ¬ (27 * 2 ^ 7 < 64 * 3 ^ 3)) :=
-  ⟨⟨by decide, by decide, by decide, by decide⟩,
-    ⟨Barriers.five_n_plus_one_cycle_13.1, Barriers.five_n_plus_one_cycle_13.2,
-      by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 3 Separation (`3n + 1` on `ℤ_{<0}`):** `n = -5` and 2-circuit `n = -17`. -/
-theorem barrier3_twoCircuit_neg_int :
-    (Barriers.genIter 3 1 5 (-5) = -5 ∧ 2 ≤ 64497106 ∧ ¬ (3 ^ 2 < 2 ^ 3)) ∧
-    (Barriers.genIter 3 1 18 (-17) = -17 ∧
-      ((2 : Int) ^ 11 - (3 : Int) ^ 7) * (-17) = (twoCircuitOffset 4 2 3 4 : Int) ∧
-      7 ≤ 64497106 ∧ ¬ (3 ^ 7 < 2 ^ 11)) :=
-  ⟨⟨Barriers.neg_int_cycle_neg5.1, by decide, by decide⟩,
-    ⟨by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational 2-circuit `23 / 5` and 3-circuit `143 / 47`).** -/
-theorem barrier4_twoCircuit_twoAdic :
-    let x2 := periodicPoint (twoCircuitVec 2 2 1 2) (by decide)
-    let x3 := periodicPoint (threeCircuitVec 1 2 1 2 2 2) (by decide)
-    (x2 = ⟨23, 5, by decide⟩ ∧ 3 ≤ 64497106 ∧ 3 ^ 3 < 2 ^ 5 ∧ 9 * 2 ^ 5 < 16 * 3 ^ 3 ∧
-      OddDenomRat.syracuseIter 3 x2 = x2 ∧ (¬ ∃ m : Int, x2.Equiv (OddDenomRat.ofInt m))) ∧
-    (x3 = ⟨143, 47, by decide⟩ ∧ 4 ≤ 14935 ∧ 3 ^ 4 < 2 ^ 7 ∧ 27 * 2 ^ 7 < 64 * 3 ^ 4 ∧
-      OddDenomRat.syracuseIter 4 x3 = x3 ∧ (¬ ∃ m : Int, x3.Equiv (OddDenomRat.ofInt m))) :=
-  ⟨⟨barrier4_twoAdic_twoCircuit_separation.2.2.1, by decide, by decide, by decide,
-      barrier4_twoAdic_twoCircuit_separation.2.2.2.1,
-      barrier4_twoAdic_twoCircuit_separation.2.2.2.2.2⟩,
-    ⟨barrier4_twoAdic_threeCircuit_separation.2.2.1, by decide, by decide, by decide,
-      barrier4_twoAdic_threeCircuit_separation.2.2.2.1,
-      barrier4_twoAdic_threeCircuit_separation.2.2.2.2.2⟩⟩
-
-/-- **Barrier 5 Separation (Conway 1972 / Finite Verification Horizon).** -/
-theorem barrier5_twoCircuit_conway_finite_horizon :
-    (∀ n k₁ e₁ k₂ e₂ : Nat, k₁ + k₂ ≤ 64497106 → ¬ IsTwoCircuitCycle n k₁ e₁ k₂ e₂) ∧
-    (∀ n k₁ e₁ k₂ e₂ k₃ e₃ : Nat, k₁ + k₂ + k₃ ≤ 14935 →
-      ¬ IsThreeCircuitCycle n k₁ e₁ k₂ e₂ k₃ e₃) ∧
-    (∀ cs : List (Nat × Nat), ∀ n : Nat,
-      cs.length = 4 → mCircuitK cs ≤ 14270 → ¬ IsMCircuitCycle cs n) ∧
-    ((∀ k S : Nat, 64497106 < k → 3 ^ k < 2 ^ S →
-        16 * 3 ^ (3 * k) ≤ 4 ^ k * (2 ^ S - 3 ^ k) ^ 2) →
-      ∀ n k₁ e₁ k₂ e₂ : Nat, ¬ IsTwoCircuitCycle n k₁ e₁ k₂ e₂) :=
-  ⟨no_nontrivial_twoCircuit_le_64497106, no_nontrivial_threeCircuit_le_14935,
-    no_nontrivial_fourCircuit_le_14270, no_nontrivial_twoCircuit_of_diophantine_bound_gt_64497106⟩
 
 end SolveCollatz

@@ -23,8 +23,6 @@ Formalization in pure Lean 4 core (zero Mathlib, zero `sorry`, zero `native_deci
    `k ≤ 15600`, `k ≤ 31866`, and `k ≤ 10^7`), yielding unconditional bounds `10781274 ≤ k`,
    `17087915 ≤ S`, and total Collatz cycle length `27869189 ≤ k + S`, bridged directly to frozen
    `Challenge.lean` and sharpening `no_nontrivial_oneCircuit_of_diophantine_bound_gt_20`.
-4. Explicit **Barrier 1–5 separations** (`3n - 1` at `n = 5`, `5n + 1` at `n = 1, 13`, `ℤ_{<0}`
-   at `n = -5`, `ℤ₂` rational 1-circuit `211 / 13`, and Conway finite-horizon obstruction).
 -/
 
 @[expose] public section
@@ -331,71 +329,5 @@ theorem no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273
     ∀ n m e : Nat, 1 < n → ¬ IsOneCircuitCycle n m e :=
   no_nontrivial_oneCircuit_of_diophantine_bound 10781273 hBaker
     no_nontrivial_oneCircuit_le_10781273
-
-/-! ### 4. Explicit Barrier 1–5 Separations -/
-
-/-- **Barrier 1 Separation (`3n - 1` on `ℕ⁺`):** `n = 5` forms a non-trivial positive `3n - 1`
-1-circuit (`5 → 14 → 7 → 20 → 10 → 5`) with `k = 2 ≤ 10781273` and `S = 3`, escaping the
-convergent exclusion by violating `3 ^ k < 2 ^ S` (`¬ (3 ^ 2 < 2 ^ 3)`). -/
-theorem barrier1_steiner_three_n_minus_one :
-    Barriers.genIter 3 (-1) 5 5 = 5 ∧
-    (∀ j : Nat, j < 5 → Barriers.genIter 3 (-1) j 5 ≠ 1) ∧
-    2 ≤ 10781273 ∧ ¬ (3 ^ 2 < 2 ^ 3) :=
-  ⟨Barriers.three_n_minus_one_cycle_5.1, Barriers.three_n_minus_one_cycle_5.2,
-    by decide, by decide⟩
-
-/-- **Barrier 2 Separation (`5n + 1` on `ℕ⁺`):** `n = 1` (`1 → 6 → 3 → 16 → 8 → 4 → 2 → 1`,
-`k = 2, S = 5`) and non-trivial `n = 13` (`k = 3, S = 7`) satisfy `5 ^ k < 2 ^ S` and
-`3 ^ k < 2 ^ S` with `k ≤ 10781273`, yet escape `steiner_three_pow_gap_bound`
-(`¬ (2 ^ (k - 1) * (2 ^ S - 3 ^ k) < 3 ^ k)`) because `5n + 1` replaces `3 ^ k` drift by
-`5 ^ k`. -/
-theorem barrier2_steiner_five_n_plus_one :
-    (Barriers.genIter 5 1 7 1 = 1 ∧ 2 ≤ 10781273 ∧
-      5 ^ 2 < 2 ^ 5 ∧ 3 ^ 2 < 2 ^ 5 ∧ ¬ (2 ^ 1 * (2 ^ 5 - 3 ^ 2) < 3 ^ 2)) ∧
-    (Barriers.genIter 5 1 10 13 = 13 ∧
-      (∀ j : Nat, j < 10 → Barriers.genIter 5 1 j 13 ≠ 1) ∧
-      3 ≤ 10781273 ∧ 5 ^ 3 < 2 ^ 7 ∧ 3 ^ 3 < 2 ^ 7 ∧
-      ¬ (2 ^ 2 * (2 ^ 7 - 3 ^ 3) < 3 ^ 3)) :=
-  ⟨⟨by decide, by decide, by decide, by decide, by decide⟩,
-    ⟨Barriers.five_n_plus_one_cycle_13.1, Barriers.five_n_plus_one_cycle_13.2,
-      by decide, by decide, by decide, by decide⟩⟩
-
-/-- **Barrier 3 Separation (`3n + 1` on `ℤ_{<0}`):** `n = -5` forms a non-trivial negative
-1-circuit (`-5 → -14 → -7 → -20 → -10 → -5`) with `k = 2 ≤ 10781273` and `S = 3`, escaping
-archimedean positivity `1 < n` and `3 ^ 2 < 2 ^ 3`. -/
-theorem barrier3_steiner_neg_int :
-    Barriers.genIter 3 1 5 (-5) = -5 ∧
-    (∀ j : Nat, j < 5 → Barriers.genIter 3 1 j (-5) ≠ 1) ∧
-    2 ≤ 10781273 ∧ ¬ (3 ^ 2 < 2 ^ 3) :=
-  ⟨Barriers.neg_int_cycle_neg5.1, Barriers.neg_int_cycle_neg5.2, by decide, by decide⟩
-
-/-- **Barrier 4 Separation (`ℤ₂` rational 1-circuits):** `oneCircuitVec 4 4 = [1, 1, 1, 1, 4]`
-(`k = 5 ≤ 10781273`, `S = 8`) realizes the genuine positive periodic point
-`211 / 13 ∈ ℤ_(2) \ ℤ` satisfying BOTH `3 ^ 5 < 2 ^ 8` and Steiner's exponential gap bound
-`2 ^ 4 * (2 ^ 8 - 3 ^ 5) < 3 ^ 5`, escaping `no_nontrivial_oneCircuit_le_10781273` solely by
-violating global integrality in `ℕ⁺` (`13 ∤ 211`). -/
-theorem barrier4_steiner_twoAdic :
-    let v := oneCircuitVec 4 4
-    let x := periodicPoint v (by decide)
-    v = [1, 1, 1, 1, 4] ∧
-    x = ⟨211, 13, by decide⟩ ∧
-    0 < x.num ∧
-    OddDenomRat.syracuseIter 5 x = x ∧
-    5 ≤ 10781273 ∧
-    3 ^ 5 < 2 ^ 8 ∧
-    2 ^ 4 * (2 ^ 8 - 3 ^ 5) < 3 ^ 5 ∧
-    (¬ ∃ m : Int, x.Equiv (OddDenomRat.ofInt m)) :=
-  ⟨rfl, twoAdic_cycle_211_over_13.1, twoAdic_cycle_211_over_13.2.1,
-    twoAdic_cycle_211_over_13.2.2.1, by decide, by decide, by decide,
-    twoAdic_cycle_211_over_13.2.2.2.2.2.1⟩
-
-/-- **Barrier 5 Separation (Conway 1972 / Finite Verification Horizon):** continued-fraction
-convergent windows rule out finite prefixes (`1 ≤ k ≤ 20`, `1 ≤ k ≤ 10781273`), leaving all
-`k > 10781273` dependent on global Baker/Rhin linear forms in logarithms. -/
-theorem barrier5_steiner_conway_finite_horizon :
-    (∀ n m e : Nat, m + 1 ≤ 10781273 → 1 < n → ¬ IsOneCircuitCycle n m e) ∧
-    ((∀ k S : Nat, 10781273 < k → 3 ^ k < 2 ^ S → 2 ^ S ≤ 2 ^ k * (2 ^ S - 3 ^ k)) →
-      ∀ n m e : Nat, 1 < n → ¬ IsOneCircuitCycle n m e) :=
-  ⟨no_nontrivial_oneCircuit_le_10781273, no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273⟩
 
 end SolveCollatz
