@@ -1,0 +1,30 @@
+name: Propose an improvement
+description: Change the framework, a tool, a rule, the task prompts, or how we work.
+title: "[improve] <short summary>"
+labels: ["improvement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [framework or CI, agent tooling, task prompts, rules or review rubrics, methodology, other]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong now
+      description: Concrete cases (PRs, issues, runs) where this cost time or let a mistake through.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options: [any problem (goes to solve-anything), this problem only]

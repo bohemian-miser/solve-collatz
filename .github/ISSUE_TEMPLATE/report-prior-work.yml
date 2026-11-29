@@ -1,0 +1,28 @@
+name: Report prior work
+description: A paper, formalization or computation that already does something on the frontier.
+title: "[prior work] <short name>"
+labels: ["prior-work"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Link
+    validations:
+      required: true
+  - type: textarea
+    id: claims
+    attributes:
+      label: What it claims
+      description: One or two lines. Name the frontier nodes it covers if you know them.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Lean formalization, other proof assistant, paper, computation, other]
+  - type: textarea
+    id: checked
+    attributes:
+      label: What you checked
+      description: For example the scan output of `python3 scripts/vet_external.py <url> --root <Pkg>`.

@@ -16,6 +16,16 @@ if [ -f scripts/build_dashboard.py ]; then
   python3 scripts/build_dashboard.py --self-test
 fi
 
+for tool in frontier vet_external friction; do
+  if [ -f "scripts/$tool.py" ]; then
+    python3 "scripts/$tool.py" --self-test
+  fi
+done
+
+if [ -f scripts/frontier.py ]; then
+  python3 scripts/frontier.py validate
+fi
+
 if [ -f search/example_engine/run_example_engine.py ]; then
   python3 search/example_engine/run_example_engine.py
 fi

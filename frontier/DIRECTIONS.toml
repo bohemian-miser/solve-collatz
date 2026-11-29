@@ -1,0 +1,16 @@
+# Research directions (`scripts/frontier.py next` samples them by `share`).
+#
+# mode = "exploit": the current best bets. mode = "explore": new or unproven approaches that get a
+# fixed slice of effort so the swarm does not pile onto one idea. Keep explore shares at roughly a
+# third of the total. A direction moves from explore to exploit when its nodes start landing, and
+# is retired (status = "retired", with the reason) when it hits a barrier; never delete it.
+#
+# Anyone can propose a direction with the `Propose a direction` issue form.
+
+[[direction]]
+id = "EXAMPLE"
+mode = "exploit"
+share = 1
+status = "active"
+title = "Example direction; replace when initializing a problem"
+why = "One or two sentences: what structural feature of the problem this uses."

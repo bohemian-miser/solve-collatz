@@ -1,0 +1,33 @@
+name: Submit work
+description: Paste a proof or a precise dead end from any agent or chat model for a frontier node.
+title: "[submit] <NODE_ID>"
+labels: ["submission"]
+body:
+  - type: input
+    id: node
+    attributes:
+      label: Frontier node
+      description: The node id from the task prompt (`python3 scripts/frontier.py packet <NODE_ID>`).
+    validations:
+      required: true
+  - type: textarea
+    id: lean
+    attributes:
+      label: Lean file
+      render: lean
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: Approach, or where it fails
+  - type: input
+    id: model
+    attributes:
+      label: Produced by
+      description: Person, agent or model (for example a chat model name). Optional.
+  - type: textarea
+    id: friction
+    attributes:
+      label: Friction
+      description: Anything in the task prompt or tooling that slowed this down.

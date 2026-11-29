@@ -5,6 +5,7 @@
 - **Track:** <!-- Core | Known | Track A (Prove) | Track B (Disprove) | Search / Tooling | Negative Result (REFUTED) -->
 - **Frontier node(s):** <!-- e.g., CORE-001, KNOWN-001, PROVE-A1, DISPROVE-002, or NEW -->
 - **Main Lean declaration(s):** <!-- exact theorem / def names -->
+- **Prior work checked:** <!-- what you searched and found; PRIOR_WORK.toml ids used -->
 
 ## Barrier & Nontriviality Check
 
@@ -29,3 +30,5 @@ Quality pass:
 - Q3 (Barrier Check):
 - Q4 (Decomposition & Readability):
 - Q5 (Swarm Hygiene):
+
+Friction: <!-- one line: what slowed you down (tools, docs, prompts). `none` if nothing. -->
