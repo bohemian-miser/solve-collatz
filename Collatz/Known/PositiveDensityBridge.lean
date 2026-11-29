@@ -160,4 +160,11 @@ theorem collatzConjecture_of_reach_density_one {q : Nat} (hq : 0 < q)
     exact collatzIter_zero_ne_one t (h0 ▸ ht)
   exact (hS n (mem_of_nodup_of_length hnd hpos hlen' hn (Nat.le_max_right _ _))).2
 
+/-- **`POSDENS-CONST` at `k = 163`, given the cited AxiomMath theorem:** for every `N`, at least
+`N / 2^(2^(2^163))` distinct `n < N` reach `1` under `collatzIter`. This is the board's statement
+with `N₀ = 0`; it lowers nothing, and records the first checked value of the board. -/
+theorem posdens_163 (h : AxiomPositiveDensity) : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
+    (∀ n ∈ S, n < N ∧ ∃ t, collatzIter t n = 1) ∧ N / 2 ^ (2 ^ (2 ^ 163)) ≤ S.length :=
+  ⟨0, fun N _ => h N⟩
+
 end SolveCollatz

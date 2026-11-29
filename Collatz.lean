@@ -32,6 +32,7 @@ public import Collatz.Known.RangeCheck
 public import Collatz.Known.RangeCycleBounds
 public import Collatz.Known.ReachDensityElementary
 public import Collatz.Known.RewritingCert
+public import Collatz.Known.RewritingMatrixCert
 public import Collatz.Known.RewritingSystem
 public import Collatz.Known.SteinerCircuit
 public import Collatz.Known.SteinerConvergents

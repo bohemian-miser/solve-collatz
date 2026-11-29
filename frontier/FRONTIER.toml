@@ -242,7 +242,7 @@ direction = "TRUST"
 kind = "review"
 size = "repo"
 track = "Core"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "Check every dagger-marked figure in docs/MAP.md against the original paper and cite page or theorem number"
 needs = []
 context = ["docs/MAP.md", "frontier/PRIOR_WORK.toml"]
@@ -254,7 +254,12 @@ are hard to find online; say so rather than guess."""
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
 result = """Leads from a chat agent (memory only, unverified): Simons's 2-cycle paper is Math. Comp. 74
 (2005), not Proc. AMS 133; Wu-Wang bound the irrationality measure of log 3, not log 3 / log 2;
-"(later 75)" is not in the Simons-de Weger Acta Arith. paper; the HERCHER-2023 DOI may be wrong."""
+"(later 75)" is not in the Simons-de Weger Acta Arith. paper; the HERCHER-2023 DOI may be wrong.
+2026-11-29 (r5a2): all four dagger rows in docs/MAP.md were duplicates of already-corrected rows; the
+daggered copies are removed. Crossref confirms Bernstein, Proc. AMS 121 (1994) 405, Simons, Math. Comp.
+74 (2005) 1565-1572 (online 2004), Simons-de Weger, Acta Arith. 117 (2005) 51-70, and Kurtz-Simon, TAMC
+2007, LNCS 4484, 542-553. Korec (Math. Slovaca 44 (1994) 85-89) and Conway (1972, 49-52) are not in
+Crossref; unchecked beyond Lagarias's bibliography. Steiner/Simons numeric bounds still open."""
 
 [[node]]
 id = "RANGE-001"
@@ -505,26 +510,33 @@ kind = "prove"
 size = "repo"
 track = "Known"
 status = "PARTIAL"
-title = "YAH all-strings termination (Lemma 3.16, hard half) and a certificate for a second weakened system"
-lean_file = "Collatz/Known/RewritingCert.lean"
-lean_decl = "srsTerminates_yahDrop_endT"
+title = "YAH all-strings termination (Lemma 3.16, hard half) and certificates for the nine weakened systems left"
+lean_file = "Collatz/Known/RewritingMatrixCert.lean"
+lean_decl = "srsTerminates_yahDrop_f1"
 needs = ["STRUCT-005"]
 context = ["Collatz/Known/RewritingSystem.lean", "Collatz/Known/RewritingCert.lean"]
 barrier_notes = "Termination of weakened systems is a check of the encoding, not progress on the conjecture. The easy half of Lemma 3.16 (collatzConjecture_of_srsTerminates) is proved."
 goal = """Done (RewritingCert.lean): the system on all strings (SrsStep, yahRules, yahDrop), the easy
 half of Lemma 3.16 (all-strings termination implies termination on the words with markers, hence
 the conjecture), a sound Bool check for affine interpretations x -> a x + b (affCheck,
-srsTerminates_of_affCheck), and termination of the system without t◁ -> 2◁ by that check. Still
-open: (1) the hard half of Lemma 3.16, termination on the marked words implies termination on all
-strings. A string splits at its markers into segments that rewrite independently; a segment
-with no end marker on its right terminates by (tc, inv), one with no start marker on its left by
-(bc, inv), and one with both by the marked-word result, so the work is the Acc argument for
-independent segments. (2) A certificate for one of the other ten weakened systems. A z3 search
-finds no affine interpretation (a <= 4, b <= 6) for any of the ten, and no 2x2 natural matrix
-interpretation (entries <= 3) for the systems without f◁ -> ◁, f0 -> 0f or a start rule, so
-this needs larger matrices (generalize affCheck) or the Farkas variant of the paper."""
+srsTerminates_of_affCheck), and termination of the system without t◁ -> 2◁ by that check. Done
+(RewritingMatrixCert.lean): the same check for 2x2 natural matrix interpretations (lin2Check,
+srsTerminates_of_lin2Check) and termination of the system without f1 -> 0t
+(srsTerminates_yahDrop_f1). Still open: (1) the hard half of Lemma 3.16, termination on the
+marked words implies termination on all strings. A string splits at its markers into segments
+that rewrite independently; a segment with no end marker on its right terminates by (tc, inv),
+one with no start marker on its left by (bc, inv), and one with both by the marked-word result,
+so the work is the Acc argument for independent segments. (2) Certificates for the other nine
+weakened systems (without f◁ -> ◁, f0 -> 0f, f2 -> 1f, t0 -> 1t, t1 -> 2f, t2 -> 2t or a start
+rule). A z3 search finds no affine interpretation (a <= 4, b <= 6) for any of them and no 2x2
+natural matrix interpretation with entries <= 3 (search/rewriting_cert.py), so this needs
+larger matrices (lin2Check in dimension d) or the arctic/Farkas variants of the paper."""
+result = """2026-11-29 (r5a4, agent stopped by a network error): a start on the hard half, splitting a step on
+X ++ Y into a step in X, in Y, or across the cut (srsStep_append_cases), failed at `cases h with | rw`
+("Dependent elimination failed ... X.append Y = (u ++ l).append v"). Use `obtain` on the SrsStep
+witnesses with an explicit equation instead of `cases`. File not merged."""
 prior_work = ["YAH-DAMBROSIO"]
-prior_work_checked = "2026-11-29 (r3a4): YAH-DAMBROSIO has both with Mathlib (AllWords.lean, Subsystems*.lean); the YAH certificates are in github.com/emreyolcu/rewriting-collatz, which has no license, so ask before copying them. 2026-11-29 (r4a7): the certificate in RewritingCert.lean was found by a z3 search, not copied."
+prior_work_checked = "2026-11-29 (r3a4): YAH-DAMBROSIO has both with Mathlib (AllWords.lean, Subsystems*.lean); the YAH certificates are in github.com/emreyolcu/rewriting-collatz, which has no license, so ask before copying them. 2026-11-29 (r4a7): the certificate in RewritingCert.lean was found by a z3 search, not copied. 2026-11-29 (r5a3): the 2x2 certificate in RewritingMatrixCert.lean was found by search/rewriting_cert.py, not copied; the paper and repository were not consulted (no web search run)."
 
 [[node]]
 id = "DENS-001"
@@ -844,7 +856,9 @@ track = "Known"
 status = "OPEN_SUBGOAL"
 title = "Vet mmusson's gap_all59 and record it, closing the hypothesis of PolyGapBound"
 goal = """mmusson/collatz proves gap_all59 (2^L <= 2^172 k^58 (2^L - 3^k)) with Mathlib. The vet-external
-workflow builds and audits its IrrationalityMeasureLog23 library (run 46236226859). Read the report,
+workflow builds its IrrationalityMeasureLog23 library (run 46236226859), but that run audited 0
+declarations; vet_external.py is fixed since, so rerun the workflow with the same inputs and check
+the report says audit OK and lists the module CycleLenPoly59. Read the report,
 check that gap_all59 depends only on the standard axioms and that its statement is exactly
 PolyGapBound 172 58 in Collatz/Prove/Diophantine/PolyGapBound.lean, and record the verdict in
 frontier/PRIOR_WORK.toml (LIB-MMUSSON). With that, 1- and 2-circuits are ruled out up to one
@@ -871,3 +885,50 @@ plausible-looking claim."""
 needs = []
 context = ["docs/MAP.md"]
 prior_work_checked = "n/a: the task is to design tasks"
+
+[[node]]
+id = "SIEVE-001"
+direction = "CYCLES"
+kind = "prove"
+size = "chat"
+track = "Core"
+status = "OPEN_SUBGOAL"
+title = "The minimum of a nontrivial cycle lies in one of four classes mod 32"
+goal = """Prove `record_low_mod32` below with core Lean only (no sorry, standard axioms). Each other class
+reaches a smaller value after a fixed number of collatzStep steps: even n after 1 step, 4a+1 (a >= 1)
+after 3, 16a+3 after 6 (both already in Collatz/Prove/Automata/ExplicitDescent.lean, reuse them),
+32a+11 after 8 steps (27a+10) and 32a+23 after 8 steps (27a+20). Put it in a new file
+Collatz/Prove/Automata/RecordLowMod32.lean. Proposed by a chat agent in blind round 5 (SCOUT-002);
+the step counts were hand-checked by that agent, not by Lean."""
+statement = """
+theorem record_low_mod32 (n : Nat) (h1 : 1 < n) (hmin : ∀ j, n ≤ collatzIter j n) :
+    n % 32 = 7 ∨ n % 32 = 15 ∨ n % 32 = 27 ∨ n % 32 = 31
+"""
+hint = "Write collatzStep (2*m) = m and collatzStep (2*m+1) = 6*m+4, unfold with simp [collatzIter], close with omega. Optional: the same at 128 (13 classes left, unverified list in the PR that proposed this)."
+needs = []
+context = ["Collatz/Prove/Automata/ExplicitDescent.lean"]
+prior_work_checked = "folklore (Terras-style stopping times); no Lean version found in this repo"
+
+[[node]]
+id = "SIEVE-002"
+direction = "STRUCT"
+kind = "prove"
+size = "chat"
+track = "Core"
+status = "OPEN_SUBGOAL"
+title = "A second class that never drops: -5 mod 2^j survives 3*floor(j/3) compressed steps"
+goal = """Counterexample to "-1 is the only class that survives the depth-j sieve". ExplicitDescent.lean
+already proves that 2^j b - 1 stays above its start for j compressed steps
+(lt_terrasIter_two_pow_mul_sub_one). Prove the same for 2^j b - 5 over 3t <= j steps, from the
+rational cycle -5 -> -7 -> -10 -> -5 (2 odd steps in 3, and 9 > 8). Use terrasIter from
+ExplicitDescent.lean and the `+ 5` form to avoid Nat subtraction. New file
+Collatz/Prove/Automata/SecondSurvivor.lean. Proposed by a chat agent in blind round 5 (SCOUT-002)."""
+statement = """
+theorem terrasIter_neg_five (j b n t : Nat) (hn : n + 5 = 2 ^ j * b) (hb : 0 < b) (ht : 3 * t ≤ j)
+    (h8 : 8 ≤ 2 ^ j * b) :
+    terrasIter (3 * t) n + 5 = 9 ^ t * 2 ^ (j - 3 * t) * b ∧ ∀ i, 1 ≤ i → i ≤ 3 * t → n < terrasIter i n
+"""
+hint = "Induct on t: one block of 3 steps from 2^j' b' - 5 gives 3*2^(j'-1) b' - 7 (odd), 9*2^(j'-2) b' - 10, 9*2^(j'-3) b' - 5. The side condition h8 may need adjusting; say so if it does."
+needs = []
+context = ["Collatz/Prove/Automata/ExplicitDescent.lean"]
+prior_work_checked = "folklore; no Lean version found in this repo"

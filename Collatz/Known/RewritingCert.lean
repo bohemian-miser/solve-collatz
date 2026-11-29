@@ -28,8 +28,8 @@ file (`STRUCT-005A`) states that system and checks certificates for it:
 
 The system without `t◁ → 2◁` is the easy case: that rule is the only one that turns a binary
 digit into a ternary one. A search over interpretations of this form with `a ≤ 4`, `b ≤ 6`
-finds none for the other ten weakened systems; those need the matrix interpretations of the
-paper.
+finds none for the other ten weakened systems. `RewritingMatrixCert.lean` checks 2×2 matrix
+interpretations and uses one for the system without `f1 → 0t`.
 -/
 
 @[expose] public section

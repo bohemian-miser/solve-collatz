@@ -42,7 +42,6 @@ generalized Collatz maps are undecidable.
 | Result | Statement | Reference | Formalized here? | Effort to formalize |
 |---|---|---|---|---|
 | Terras, Everett | Density 1 of n with finite stopping time | Acta Arith. 30 (1976); Adv. Math. 25 (1977) | Yes (`terras_hasNaturalDensityOne`) | done |
-| Korec | Almost all n drop below `n^c` for every `c > log_4 3` | Math. Slovaca 44 (1994)† | Yes, with a power-saving rate (`korec_general_power_saving`) | done |
 | Krasikov–Lagarias | `#{n ≤ x : n reaches 1} ≥ x^0.84` | Acta Arith. 109 (2003) 237–258 | No; only `x^(2/9)` (`reach_density_2_9`, DENS-001) | months; LP certificate |
 | Korec | Almost all n drop below `n^c` for every `c > log_4 3` | Math. Slovaca 44 (1994) 85–89 | Yes, with a power-saving rate (`korec_general_power_saving`) | done |
 | Tao | Almost all orbits (log density) get below any `f(n) → ∞` | Forum Math. Pi 10 (2022) | Formalized elsewhere (gotrevor/tao-collatz, ProofAtlas), not yet vetted by us | import, see `frontier/PRIOR_WORK.toml` |
@@ -53,10 +52,8 @@ generalized Collatz maps are undecidable.
 | Eliahou | With range `2^40`, cycle length ≥ 17,087,915 `T`-steps | Discrete Math. 118 (1993) 45–56 | Same method: kernel range `2^28` gives ≥ 40,328 Collatz steps (24,727 `T`-steps), no hypotheses; cited range `2^68` gives ≥ 186,265,759,595 Collatz steps (114,208,327,604 `T`-steps) | done |
 | Barina | Every `n < 2^71` reaches 1 | J. Supercomputing 81 (2025) | `n < 2^28` in the kernel; `2^71` as a named hypothesis | `2^71` is not realistic in the kernel |
 | Angeltveit | Faster verification algorithm (2^N to 2^(N+1) in under 2× the time) | arXiv:2602.10466 (2026) | No | algorithmic |
-| Lagarias, Bernstein | Map on `ℤ_2` is conjugate to the shift; explicit inverse | Monthly 92 (1985); Proc. AMS 121 (1994)† | Finite form at every level `2^k` (`BernsteinInverse.lean`); in `ℤ_2`, rational periodic points only (`universal_twoAdic_periodicPoint`) | weeks to months; needs Mathlib `ℤ_[2]` |
 | Monks | Collatz holds iff it holds on any arithmetic progression | Proc. AMS 134 (2006) 2861–2872 | Yes, every difference `d > 0` (`collatzConjecture_iff_progression_of_pos`, `MonksGeneral.lean`) | done |
-| Conway, Kurtz–Simon | Generalized Collatz maps are undecidable; the "for all n" version is Π⁰₂-complete | 1972†; TAMC 2007† | No (the "conway" barrier theorems don't mention it) | months |
-| Yolcu–Aaronson–Heule | Collatz as termination of a string rewriting system; weakened variants proved by SAT | CADE-28 (2021), LNCS 12699, 468–484; extended in J. Autom. Reason. 67 (2023) | Equivalence on marked words `▷w◁` (`collatzConjecture_iff_terminates`, `RewritingSystem.lean`); all-strings system, the easy half of Lemma 3.16 and an affine certificate for the system without `t◁ → 2◁` (`RewritingCert.lean`); hard half of Lemma 3.16 and the other ten systems open (STRUCT-005A) | days for Lemma 3.16; certificates checkable |
+| Yolcu–Aaronson–Heule | Collatz as termination of a string rewriting system; weakened variants proved by SAT | CADE-28 (2021), LNCS 12699, 468–484; extended in J. Autom. Reason. 67 (2023) | Equivalence on marked words `▷w◁` (`collatzConjecture_iff_terminates`, `RewritingSystem.lean`); all-strings system, the easy half of Lemma 3.16 and an affine certificate for the system without `t◁ → 2◁` (`RewritingCert.lean`); a 2×2 matrix certificate for the system without `f1 → 0t` (`RewritingMatrixCert.lean`); hard half of Lemma 3.16 and the other nine systems open (STRUCT-005A) | days for Lemma 3.16; certificates checkable |
 | Lagarias, Bernstein | Map on `ℤ_2` is conjugate to the shift; explicit inverse | Lagarias, Monthly 92 (1985) 3–23; Bernstein, Proc. AMS 121 (1994) 405–408 (the conjugacy map is Bernstein–Lagarias, Canad. J. Math. 48 (1996) 1154–1169) | Finite form at every level `2^k` (`BernsteinInverse.lean`); in `ℤ_2`, rational periodic points only (`universal_twoAdic_periodicPoint`) | weeks to months; needs Mathlib `ℤ_[2]` |
 | Conway, Kurtz–Simon | Generalized Collatz maps are undecidable; the "for all n" version is Π⁰₂-complete | Conway, Proc. 1972 Number Theory Conf. (Boulder) 49–52; Kurtz–Simon, TAMC 2007, LNCS 4484, 542–553 | No (the "conway" barrier theorems don't mention it) | months |
 
@@ -170,8 +167,9 @@ but standard analysis, and would need Mathlib.
 - D3.5 The Yolcu–Aaronson–Heule rewriting-system equivalence: done on marked words
   (`RewritingSystem.lean`). On all strings (`RewritingCert.lean`): termination implies the
   conjecture, and affine interpretations are checked by `decide`; the system without `t◁ → 2◁`
-  terminates. Open: the converse half of Lemma 3.16 and certificates for the other ten weakened
-  systems (STRUCT-005A).
+  terminates. `RewritingMatrixCert.lean` checks 2×2 matrix interpretations; the system without
+  `f1 → 0t` terminates. Open: the converse half of Lemma 3.16 and certificates for the other nine
+  weakened systems (STRUCT-005A).
 
 ### D4. Density line
 
