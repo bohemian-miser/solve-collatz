@@ -79,9 +79,37 @@ def queue():
         yield
 
 
-def check(path: pathlib.Path, extra: str = "", root: pathlib.Path = REPO_ROOT) -> tuple[bool, str]:
+def merge_snippet(text: str, extra: str, module: str) -> str:
+    """Append a snippet to a file: its imports move up to the file's imports, and an import of
+    the file's own module is dropped, so a test for a new module runs without building it."""
+    imp = re.compile(r"^(public\s+)?import\s+(\S+)")
+    head, rest = [], []
+    for line in extra.splitlines():
+        m = imp.match(line)
+        if m:
+            if m.group(2) != module:
+                head.append(line)
+        elif not line.startswith("module"):
+            rest.append(line)
+    lines = text.splitlines()
+    last = max((i for i, l in enumerate(lines) if imp.match(l)), default=-1)
+    if last < 0:
+        last = next((i for i, l in enumerate(lines) if l.strip() == "module"), -1)
+    lines[last + 1:last + 1] = head
+    return "\n".join(lines) + "\n\n" + "\n".join(rest)
+
+
+def module_name(path: pathlib.Path, root: pathlib.Path) -> str:
+    try:
+        return ".".join(path.resolve().relative_to(root).with_suffix("").parts)
+    except ValueError:
+        return path.stem
+
+
+def check(path: pathlib.Path, extra: str = "", root: pathlib.Path = REPO_ROOT,
+          verbose: bool = False) -> tuple[bool, str]:
     text = path.read_text(encoding="utf-8")
-    body = text + ("\n" + extra if extra else "")
+    body = merge_snippet(text, extra, module_name(path, root)) if extra else text
     tail = "\n".join(f"#print axioms {n}" for n in decl_names(body))
     lake = shutil.which("lake") or str(pathlib.Path.home() / ".elan" / "bin" / "lake")
     with tempfile.TemporaryDirectory() as tmp:
@@ -96,16 +124,26 @@ def check(path: pathlib.Path, extra: str = "", root: pathlib.Path = REPO_ROOT) -
         extra_ax = {a.strip() for a in m.group(2).split(",") if a.strip()} - ALLOWED
         if extra_ax:
             bad.append(f"{m.group(1)}: {sorted(extra_ax)}")
-    errors = [l for l in out.splitlines() if ": error" in l or "error:" in l]
-    ok = res.returncode == 0 and not errors and not bad
-    report = "\n".join(errors[:20] + [f"non-standard axioms: {b}" for b in bad])
-    return ok, report or out[-2000:]
+    has_error = any(": error" in l for l in out.splitlines())
+    ok = res.returncode == 0 and not has_error and not bad
+    if verbose:
+        return ok, out
+    if ok:
+        return ok, ""
+    # Full error messages (goals included), without the axiom lines.
+    keep = [l for l in out.splitlines() if "depends on axioms" not in l
+            and "does not depend on any axioms" not in l]
+    report = "\n".join(keep[:200] + [f"non-standard axioms: {b}" for b in bad])
+    return ok, report
 
 
 def self_test() -> int:
     names = decl_names("namespace A\ntheorem t : True := trivial\nend A\ndef u := 1\n"
                        "@[simp] private theorem v : 1 = 1 := rfl\n")
-    ok = names == ["A.t", "u", "v"]
+    merged = merge_snippet("module\n\npublic import X.Y\n\ndef a := 1\n",
+                           "import P.Q.R\nimport Z\nexample : a = 1 := rfl\n", "P.Q.R")
+    ok = (names == ["A.t", "u", "v"] and "import Z" in merged and "P.Q.R" not in merged
+          and merged.index("import Z") < merged.index("def a"))
     print("PASS: check_file.py declaration scan." if ok else f"FAIL: check_file.py names {names}",
           file=sys.stdout if ok else sys.stderr)
     return 0 if ok else 1
@@ -115,6 +153,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file", nargs="?")
     ap.add_argument("--with", dest="extra", help="Lean snippet appended to a copy of FILE")
+    ap.add_argument("-v", "--verbose", action="store_true", help="print all Lean output")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
     if args.self_test:
@@ -123,7 +162,7 @@ def main() -> int:
         ap.error("FILE is required")
     os.environ["PATH"] = f"{pathlib.Path.home() / '.elan' / 'bin'}{os.pathsep}{os.environ['PATH']}"
     extra = pathlib.Path(args.extra).read_text(encoding="utf-8") if args.extra else ""
-    ok, report = check(pathlib.Path(args.file).resolve(), extra)
+    ok, report = check(pathlib.Path(args.file).resolve(), extra, verbose=args.verbose)
     print(("PASS: " if ok else "FAIL: ") + args.file)
     if not ok or report.strip():
         print(report)

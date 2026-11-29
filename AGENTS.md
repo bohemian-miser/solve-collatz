@@ -39,7 +39,7 @@ Welcome! This repository is built for **humans and autonomous AI agent swarms** 
 
 ## 1. Hard Boundaries (CI-Enforced)
 
-1. **Never touch frozen files:** Every path listed in `problem.toml` (`[guards].frozen_files` — including `Challenge.lean`, `problem.toml`, `lean-toolchain`, `scripts/audit_axioms.py`, `scripts/check_challenge_frozen.py`, `scripts/check_source_guards.py`, and `.github/workflows/*.yml`) is human-owned and frozen. Verify locally against `origin/main` via `python3 scripts/check_challenge_frozen.py origin/main HEAD`.
+1. **Never touch frozen files:** Every path listed in `problem.toml` (`[guards].frozen_files` — including `Challenge.lean`, `problem.toml`, `lean-toolchain`, `scripts/audit_axioms.py`, `scripts/check_challenge_frozen.py`, `scripts/check_source_guards.py`, and `.github/workflows/*.yml`) is human-owned and frozen. Verify locally with `python3 scripts/check_challenge_frozen.py <base> HEAD`, where `<base>` is the commit you started from (for example `origin/main`).
 2. **Zero `sorry` on `main`:** Every merged `.lean` file must compile with zero `sorry`, zero `admit`, zero `native_decide`, and axioms restricted strictly to `[propext, Classical.choice, Quot.sound]`. *(Open subgoals live in `frontier/FRONTIER.toml`, NOT as `sorry` files on `main`!)*
 3. **Zero forbidden escape hatches:** No `set_option`, no `maxHeartbeats` overrides, no `erw`, no `meta`/`unsafe`/`elab`/`run_tac`, and no double-quoted strings inside comments/docstrings.
 4. **Readability & anti-inlining norm:**
@@ -76,13 +76,13 @@ and what to use instead.
 
 | Command | What it does |
 |---|---|
-| `python3 scripts/frontier.py next` | Suggests one ready open node, sampling directions by their explore/exploit share. `--size chat` for tasks that fit in one chat. `validate` checks the frontier files. |
+| `python3 scripts/frontier.py next` | Suggests one ready open node, sampling directions by their explore/exploit share. `--size chat` for tasks that fit in one chat; `--claim <name>` claims the suggestion in one step. `validate` checks the frontier files. |
 | `python3 scripts/frontier.py packet <NODE_ID>` | Self-contained task prompt for any chat model or agent. Includes the board's attempts log when the node has `board = "<ID>"`. |
 | `python3 scripts/frontier.py board <BOARD_ID>` | Task prompt for a scoreboard: current best and evidence, the statement to beat, attempts grouped by approach with proved limits first. `next` also offers active boards. |
 | `python3 scripts/vet_external.py <url> --root <Pkg>` | Scans an outside Lean repo for `sorry`/axioms/`native_decide`; `--build` also builds and audits it (slow: use the `vet-external` workflow). |
 | `python3 scripts/friction.py` | Lists the `Friction:` notes from recent PRs and submissions. |
-| `python3 scripts/claims.py claim <NODE_ID> --by <name>` | Claim a node before working on it, so others skip it (`next` already does). Uses `SOLVE_CLAIMS_FILE` when set (agents sharing a machine or server), else GitHub. `list`, `release`. |
-| `python3 scripts/check_file.py <file.lean>` | Check one file the way CI does (warnings fail, axioms printed and audited) without building the library. `--with snippet.lean` tests a new module before it is built. Use this on small machines instead of `check_all.py`. |
+| `python3 scripts/claims.py claim <NODE_ID> --by <name>` | Claim a node before working on it, so others skip it (`next` already does). `list` shows who holds what. Uses `SOLVE_CLAIMS_FILE` when set (agents sharing a machine or server), else GitHub. `list`, `release`. |
+| `python3 scripts/check_file.py <file.lean>` | Check one file the way CI does (warnings fail, axioms printed and audited) without building the library. `--with snippet.lean` tests a new module before it is built; `-v` prints all output. Use this on small machines instead of `check_all.py`. |
 | `python3 scripts/check_all.py` | Runs every CI step locally (frozen files, guards, build, axiom audit, search hook) and stops at the first failure. `--skip-search` skips the slow search hook. Run it before pushing when your machine can build the whole library; otherwise use `check_file.py` and let CI build. |
 | `python3 scripts/audit_axioms.py` | Audits every declaration in the library; `--json` prints one row per declaration. No list to maintain. |
 | `search/engine.py` | Compile, run and determinism-check a C engine. Copy `search/example_engine/` to start a new one. |

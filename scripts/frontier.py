@@ -185,6 +185,11 @@ def validate(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], lis
             errors.append(f"{nid}: unknown direction {n['direction']!r}")
         if "board" in n and n["board"] not in {b.get("id") for b in data["boards"]}:
             errors.append(f"{nid}: unknown board {n['board']!r}")
+        f = n.get("lean_file")
+        if f and not (root / f).exists():
+            warnings.append(f"{nid}: lean_file {f} does not exist")
+        if n.get("status") == "PARTIAL" and not n.get("goal"):
+            warnings.append(f"{nid}: PARTIAL node has no `goal` saying what remains")
         if n.get("status") == "OPEN_SUBGOAL" and not n.get("goal"):
             msg = f"{nid}: open node has no `goal`; its task prompt will only have the title"
             (errors if n.get("size") == "chat" else warnings).append(msg)
@@ -260,8 +265,24 @@ def prior_lines(data: dict, refs: list[str]) -> list[str]:
     if not refs:
         return []
     out = ["## Existing work to use, not redo", ""]
-    out += [f"- {prior[r]['url']}: {prior[r]['claims']} (status: {prior[r]['status']})"
-            for r in refs if r in prior]
+    for r in refs:
+        w = prior.get(r)
+        if not w:
+            continue
+        imp = f", importable: {w['importable']}" if w.get("importable") else ""
+        out.append(f"- {w['url']}: {w['claims']} (status: {w['status']}{imp})")
+        if w.get("quote"):
+            out += ["", "  Exact statement:", "", "  ```", "  " + w["quote"].strip().replace(
+                "\n", "\n  "), "  ```"]
+    return out + [""]
+
+
+def prior_index_lines(data: dict) -> list[str]:
+    """One line per prior-work entry, for tasks that must check what is already known."""
+    if not data["prior"]:
+        return []
+    out = ["## Known outside work (frontier/PRIOR_WORK.toml)", ""]
+    out += [f"- {w['id']} ({w.get('status', '?')}): {w.get('claims', '')}" for w in data["prior"]]
     return out + [""]
 
 
@@ -310,8 +331,9 @@ def context_lines(data: dict, paths: list[str], root: pathlib.Path) -> list[str]
     """`Challenge.lean` and the listed files. Files longer than FILE_CHAR_LIMIT are shown as an
     outline (declarations and docstrings, no proofs); the packet stops at CONTEXT_CHAR_LIMIT."""
     challenge = root / data["problem"].get("challenge_file", "Challenge.lean")
-    files = ([challenge.relative_to(root).as_posix()] if challenge.exists() else [])
-    files += [p for p in paths if p not in files]
+    files = list(dict.fromkeys(paths))
+    if challenge.exists() and challenge.relative_to(root).as_posix() not in files:
+        files.append(challenge.relative_to(root).as_posix())
     out: list[str] = []
     if files:
         out += ["## Context files", ""]
@@ -412,12 +434,19 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
         c = data["claims"][nid]
         out += [f"Note: {c.get('by')} has claimed this task until {c.get('expires_at')}"
                 f" ({c.get('note', '')}). Coordinate or pick another.", ""]
+    if node.get("result"):
+        out += ["## Done so far", "", node["result"].strip(), ""]
+    kind = node.get("kind", "prove")
     out += doc_mentions(nid, root)
+    if kind == "scout":
+        out += prior_index_lines(data)
     out += context_lines(data, node_files(data, node), root)
-    out += rules_lines(data)
-    out += ["## What to send back", ""] + SEND_BACK.get(node.get("kind", "prove"), SEND_BACK["prove"])
+    if kind != "scout":
+        out += rules_lines(data)
+    out += ["## What to send back", ""] + SEND_BACK.get(kind, SEND_BACK["prove"])
+    form = "Propose a direction" if kind == "scout" else "Submit work"
     out += ["3. One line: anything about this task or its instructions that slowed you down.", "",
-            f"A person submits this at the project's issue form `Submit work` with node `{nid}`.", ""]
+            f"A person submits this with the project's `{form}` issue form, naming `{nid}`.", ""]
     return "\n".join(out)
 
 
@@ -553,6 +582,8 @@ def self_test() -> int:
             ("N1" not in cpicks, "next offered a claimed node"),
             ("written proposal" in stext and "One complete Lean file" not in stext,
              "scout packet asks for a Lean file"),
+            ("## Rules" not in stext and "Propose a direction" in stext
+             and "Known outside work" in stext, "scout packet has Lean rules or wrong form"),
             (validate(chat_nogoal, root)[0], "chat node without goal not an error"),
             (not errors and not [w for w in warnings if "lean_decl" in w],
              f"valid frontier flagged: {errors} {warnings}"),
@@ -605,6 +636,7 @@ def main() -> int:
     nx.add_argument("--mode", choices=sorted(MODES))
     nx.add_argument("--size", choices=sorted(SIZES))
     nx.add_argument("--seed", type=int)
+    nx.add_argument("--claim", metavar="NAME", help="claim the suggestion for NAME (shared file)")
     pk = sub.add_parser("packet")
     pk.add_argument("node")
     bd = sub.add_parser("board")
@@ -625,15 +657,28 @@ def main() -> int:
                   f"{sum(map(len, data['attempts'].values()))} attempts.")
         return 1 if errors else 0
     if args.cmd == "next":
-        node = suggest(data, args.mode, args.size, random.Random(args.seed))
+        rng = random.Random(args.seed)
+        node = suggest(data, args.mode, args.size, rng)
+        while node is not None and args.claim:
+            msg = claims_mod.claim(node["id"], args.claim)
+            if not msg.startswith("ALREADY"):
+                print(msg)
+                break
+            data["claims"][node["id"]] = {"by": "other"}
+            node = suggest(data, args.mode, args.size, rng)
         if node is None:
             print("No ready open node matches.")
             return 1
+        if data["claims"]:
+            print(f"({len(data['claims'])} nodes are claimed by others: "
+                  "python3 scripts/claims.py list)")
         kind = "board" if "board" in node and node["board"] == node["id"] else "packet"
         print(f"{node['id']}  [{node.get('direction', '-')}, {node.get('size', 'repo')}]  "
               f"{node['title']}")
         print(f"Task prompt: python3 scripts/frontier.py {kind} {node['id']}")
-        print(f"Claim it first: python3 scripts/claims.py claim {node['id']} --by <name>")
+        if not args.claim:
+            print(f"Claim it first: python3 scripts/claims.py claim {node['id']} --by <name>"
+                  " (or rerun with --claim <name>)")
         return 0
     if args.cmd == "packet":
         print(packet(data, args.node, REPO_ROOT))

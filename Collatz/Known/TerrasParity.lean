@@ -246,7 +246,7 @@ private theorem mod_eq_sub_of_lt2 {u m : Nat} (hle : m ≤ u) (hlt : u < 2 * m) 
   rw [Nat.mod_eq_sub_mod hle, Nat.mod_eq_of_lt (by omega)]
 
 /-- Additive cancellation modulo `m > 0` on `ℕ`. -/
-private theorem add_const_mod_eq {x y c m : Nat} (hm : 0 < m)
+theorem add_const_mod_eq {x y c m : Nat} (hm : 0 < m)
     (h : (x + c) % m = (y + c) % m) : x % m = y % m := by
   have h1 : (x % m + c % m) % m = (y % m + c % m) % m := by
     rw [← Nat.add_mod, ← Nat.add_mod, h]
@@ -280,7 +280,7 @@ private theorem div_two_mod_eq {x m : Nat} (hm : 0 < m) :
   rw [hdiv, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
 
 /-- Multiplication by `3` is injective modulo `2^m`. -/
-private theorem three_mul_mod_two_pow_inj (m a b : Nat) (ha : a < 2 ^ m) (hb : b < 2 ^ m)
+theorem three_mul_mod_two_pow_inj (m a b : Nat) (ha : a < 2 ^ m) (hb : b < 2 ^ m)
     (h : (3 * a) % 2 ^ m = (3 * b) % 2 ^ m) : a = b := by
   induction m generalizing a b with
   | zero =>
