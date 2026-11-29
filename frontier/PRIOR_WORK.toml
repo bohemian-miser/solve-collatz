@@ -10,12 +10,15 @@
 #   BUILDS_AUDITED     `vet_external.py --build` (vet-external workflow): builds, standard axioms
 #   STATEMENT_MATCHED  a reviewer checked the outside statement says what we need
 #   IMPORTED           a bridge theorem in our library uses it (`bridge` names it)
+#   PORTED             rewritten in our library (for example from Mathlib to core); `bridge` names it
 #   CITED              not formal; used as a stated hypothesis with this citation
 #   REJECTED           wrong, unsound or not what it claims (say why in `notes`)
 #
 # importable (lean entries): "yes" core Lean only and builds on our toolchain, "needs-mathlib"
 # depends on Mathlib (this library has none, so import means a bridge in a Mathlib project),
 # "no", or "unknown" (dependencies not checked; ProofAtlas entries are not on GitHub).
+#
+# quote: the exact statement copied from the source, shown in task prompts.
 #
 # Report new work with the `Report prior work` issue form.
 

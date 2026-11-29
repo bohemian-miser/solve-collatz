@@ -88,7 +88,7 @@ statement = """
 theorem no_nontrivial_oneCircuit (n m e : Nat) (hn : 1 < n) : ¬ IsOneCircuitCycle n m e
 """
 prior_work = ["LIB-VISVIRIAL", "LIB-MMUSSON", "STEINER-1977"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "KNOWN-003"
@@ -100,7 +100,7 @@ lean_file = "Collatz/Known/RangeCycleBounds.lean"
 needs = ["RANGE-002"]
 barrier_notes = "Every non-trivial cycle has at least 15,601 odd steps, 24,727 halvings and 40,328 Collatz steps, with no hypotheses (collatzCycle_length_ge_40328). The method is in CycleLengthBounds.lean and EliahouConvergents.lean; EliahouLifted*.lean hold the earlier 2^20 and 2^22 steps."
 prior_work = ["ELIAHOU-TANGENTSTORM", "LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "KNOWN-004"
@@ -123,7 +123,7 @@ statement = """
 theorem taoAlmostBounded : TaoAlmostBoundedConjecture
 """
 prior_work = ["TAO-GOTREVOR", "TAO-PROOFATLAS"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: outside work exists (see prior_work), mostly papers or unchecked; cite it, check its claims before relying on them."
 
 [[node]]
 id = "PROVE-A1"
@@ -149,7 +149,7 @@ statement = """
 theorem terras_exp_below_single_horizon : HasPowerSavingDensityOne HasFiniteStoppingTime 9499 10000
 """
 prior_work = ["TAO-NATDENSITY-MAZUR"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: outside work exists (see prior_work), mostly papers or unchecked; cite it, check its claims before relying on them."
 
 [[node]]
 id = "PROVE-B1"
@@ -177,7 +177,7 @@ theorem no_m_cycles_le_M
     ∀ cs n, IsMCircuitCycle cs n → M < cs.length
 """
 prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: importable outside Lean work exists (importable = yes in prior_work); reuse it before writing new proofs."
 
 [[node]]
 id = "PROVE-C1"
@@ -275,7 +275,7 @@ lean_file = "Collatz/Known/BarinaCycleBounds.lean"
 needs = ["KNOWN-003"]
 barrier_notes = "syracuseCycle_bounds_of_ratios turns a range and bounds on 2^p / 3^q at Farey neighbours into cycle bounds without evaluating any power above 2^50508. With 2^68 (so Barina's 2^71) as a hypothesis, every non-trivial cycle has at least 186,265,759,595 Collatz steps, which is 114,208,327,604 steps of (3n+1)/2, n/2 (collatzCycle_length_ge_of_barina)."
 prior_work = ["LIB-VISVIRIAL", "ELIAHOU-TANGENTSTORM", "BARINA-2-71"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "RANGE-004"
@@ -315,7 +315,7 @@ element is also at least 2^28 (syracuseCycle_min_ge_two_pow_28). Done: a def for
 that it implies no 1-circuits, and a comment saying what an irrationality measure
 |S - k log2 3| > c * k^(-mu) gives in this form. Read IsOneCircuitCycle and its cycle equation first."""
 prior_work = ["MCYCLES-MARSHALL", "LIB-MMUSSON"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "DIOPH-002"
@@ -334,7 +334,7 @@ with constants, the paper and theorem number, and a proof outline naming the ana
 bound, rewritten as a lower bound on 2^S - 3^k, implies the hypothesis DIOPH-001 asks for, and from
 which k. The useful output is an honest size estimate, not a proof."""
 prior_work = ["LIB-MMUSSON", "MCYCLES-MARSHALL"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "DIOPH-003"
@@ -354,7 +354,7 @@ analysis, so it is written in a Mathlib project; it enters this repo as a core-L
 Done: the bound proved with no hypotheses and the bridge statement. Expect months of work; check
 MCYCLES-MARSHALL first, which claims a Gelfond-type bound proved in Lean."""
 prior_work = ["MCYCLES-MARSHALL"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "STRUCT-001"
@@ -366,7 +366,7 @@ lean_file = "Collatz/Core/StatementBridge.lean"
 needs = ["CORE-001"]
 barrier_notes = "Proved against word-for-word copies of Mathlib's Even and Nat.iterate, since we have no Mathlib (collatzConjecture_iff_formalConjectures). A Mathlib project uses collatzConjecture_iff_of_iterate."
 prior_work = ["STMT-DEEPMIND"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "STRUCT-002"
@@ -411,19 +411,15 @@ lean_file = "Collatz/Known/MonksProgression.lean"
 context = ["Collatz/Known/TerrasParity.lean"]
 needs = ["CORE-001"]
 barrier_notes = "Proved for every difference 2^e * 3^f (collatzConjecture_iff_progression). It is an equivalence, so it does not have to fail on the barrier maps."
-goal = """Extend collatzConjecture_iff_progression from differences 2^e * 3^f to every positive
-difference d; what remains are differences with a prime factor p >= 5. Monks handles them with the
-parity block P0^f P1 P0^f P1^f P0^2, which acts as x -> x + 1 mod b when 2^(f+1) and 3^(f+1) are both
-1 mod b. The first lemma is proved in core Lean: for b coprime to 6, f as large as wanted has
-2^(f+1) = 3^(f+1) = 1 mod b (exists_two_three_pow_mod_eq_one, Collatz/Known/MonksOrder.lean). Still
-missing: every class contains an integer realising the block (3-adic admissibility; visvirial's
-adm_class does this with Mathlib), and the assembly. Done: the statement below."""
+goal = """Split into STRUCT-003A (every class realises a parity block) and STRUCT-003B (assembly).
+Done so far: differences 2^e 3^f (MonksProgression.lean) and the common period of 2 and 3 mod b
+(MonksOrder.lean)."""
 statement = """
 theorem collatzConjecture_iff_progression_of_pos (a d : Nat) (hd : 0 < d) :
     CollatzConjecture ↔ ∀ n, 0 < a + d * n → ∃ k, collatzIter k (a + d * n) = 1
 """
 prior_work = ["LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "STRUCT-004"
@@ -445,7 +441,7 @@ level k (the residue mod 2^k with a given parity vector, written with powers of 
 mod 2^k) proved to invert terrasParityVec. Check LIB-MARSGWAR and LIB-VISVIRIAL first; both claim the
 Z_2 version with Mathlib."""
 prior_work = ["LIB-MARSGWAR", "LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "STRUCT-005"
@@ -465,7 +461,7 @@ either state the rewriting system in core Lean and prove that its termination im
 CollatzConjecture, or check one published weakened-system certificate in the kernel. Done: the
 verdict in PRIOR_WORK.toml and one of those two Lean results."""
 prior_work = ["YAH-DAMBROSIO"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "DENS-001"
@@ -489,7 +485,7 @@ theorem reach_density_3_7 : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup 
     (∀ n ∈ S, n ≤ x ∧ ∃ t, collatzIter t n = 1) ∧ x ^ 3 ≤ S.length ^ 7
 """
 prior_work = ["KL-MSHARPE", "LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "DENS-002"
@@ -566,7 +562,7 @@ Thm 21) and HERCHER-NORFLEET first; the corrected argument is what to rerun. Don
 script under search/ with its parameters, output and the resulting m. This is computation, not Lean,
 so the result is a cited claim until someone formalizes it."""
 prior_work = ["HERCHER-NORFLEET", "MCYCLES-HAMSADE", "HERCHER-2023", "BARINA-2-71"]
-prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
 
 [[node]]
 id = "DISPROVE-007"
@@ -703,3 +699,54 @@ needs = []
 context = ["Challenge.lean"]
 prior_work = ["POSDENS-AXIOM"]
 prior_work_checked = "2026-11-29: scanned"
+
+[[node]]
+id = "STRUCT-003A"
+direction = "STRUCT"
+kind = "prove"
+size = "repo"
+track = "Known"
+status = "OPEN_SUBGOAL"
+title = "Monks lemma 2: every residue class contains a number whose orbit follows a given parity block"
+goal = """For a parity block w of length L (a list of bits) and any residue r mod b with gcd(b, 6) = 1,
+show there is n with n % b = r whose first L Terras steps have parity vector w. Terras gives one
+class mod 2^L per vector (Collatz/Known/TerrasParity.lean); combine it with the CRT for 2^L and b.
+Done when the statement compiles in core Lean in a new file with check_file.py passing. visvirial's
+adm_class proves a 3-adic version with Mathlib; use it as a guide only."""
+needs = []
+context = ["Collatz/Known/TerrasParity.lean", "Collatz/Known/MonksOrder.lean", "Collatz/Known/MonksProgression.lean"]
+prior_work = ["LIB-VISVIRIAL"]
+prior_work_checked = "2026-11-29: visvirial's version needs Mathlib; not importable"
+
+[[node]]
+id = "STRUCT-003B"
+direction = "STRUCT"
+kind = "prove"
+size = "repo"
+track = "Known"
+status = "OPEN_SUBGOAL"
+title = "Monks assembly: Collatz holds iff it holds on any arithmetic progression (all differences)"
+goal = """Combine exists_two_three_pow_mod_eq_one (MonksOrder.lean), STRUCT-003A and the 2^e 3^f case
+(collatzConjecture_iff_progression in MonksProgression.lean) into the full statement for every
+positive difference d. Monks's block P0^f P1 P0^f P1^f P0^2 acts as x -> x + 1 mod b once 2^(f+1) and
+3^(f+1) are 1 mod b, so repeating it reaches every class. Done when the general theorem compiles."""
+needs = ["STRUCT-003A"]
+context = ["Collatz/Known/MonksProgression.lean", "Collatz/Known/MonksOrder.lean"]
+prior_work = ["LIB-VISVIRIAL"]
+prior_work_checked = "2026-11-29: visvirial's version needs Mathlib; not importable"
+
+[[node]]
+id = "DISPROVE-008"
+direction = "TRUST"
+kind = "prove"
+size = "chat"
+track = "Disprove"
+status = "OPEN_SUBGOAL"
+title = "No-go for block squaring on cycles: vecCycleCheck of r copies of v implies vecCycleCheck v"
+goal = """Prove that if the halving-exponent vector made of r >= 1 copies of v passes vecCycleCheck,
+then v passes it (the periodic point of a vector is unique, Collatz/Core/TwoAdic.lean). This shows
+repeated-block squaring cannot shorten a cycle certificate, and closes part (a) of DISPROVE-007 as a
+no-go. Done when the theorem compiles next to vecCycleCheck in Collatz/Disprove/VecCert.lean."""
+needs = []
+context = ["Collatz/Disprove/VecCert.lean", "Collatz/Core/TwoAdic.lean"]
+prior_work_checked = "2026-11-29 sweep: nothing found"
