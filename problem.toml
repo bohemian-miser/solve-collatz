@@ -28,5 +28,26 @@ frozen_files = [
   ".github/workflows/vet-external.yml",
 ]
 
+[packet]
+# Shown in task prompts as the way every new Lean file starts.
+file_header = """
+module
+
+public import Collatz.Core.Basic   -- import the existing modules you use, not the root `Collatz`
+
+/-! One-paragraph description of the file. -/
+
+public section
+
+namespace SolveCollatz
+
+-- declarations, each with a /-- -/ docstring.
+-- Core Lean only (no Mathlib). `decide +kernel` for large finite checks; never `native_decide`.
+
+end SolveCollatz
+
+end
+"""
+
 [search]
 ci_hook = "search/ci_checks.sh"

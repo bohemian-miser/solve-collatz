@@ -30,8 +30,12 @@ import sys
 import tempfile
 import tomllib
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import claims as claims_mod  # noqa: E402
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-STATUSES = {"PROVED", "OPEN_SUBGOAL", "IN_PROGRESS", "REFUTED", "BARRIER_BLOCKED"}
+STATUSES = {"PROVED", "PARTIAL", "OPEN_SUBGOAL", "IN_PROGRESS", "REFUTED", "BARRIER_BLOCKED"}
+IMPORTABLE = {"yes", "no", "needs-mathlib", "unknown"}
 KINDS = {"prove", "import", "scout", "tooling", "search"}
 SIZES = {"chat", "repo", "compute"}
 MODES = {"exploit", "explore"}
@@ -41,7 +45,8 @@ BEST_EVIDENCE = {"lean": "lean_decl", "cited": "prior_work", "claimed": "prior_w
 # Evidence for a kept attempt. All but `note` are Lean theorems and need `lean_decl`.
 ATTEMPT_EVIDENCE = {"note", "counterexample", "nogo", "ceiling"}
 PROVED_EVIDENCE = ATTEMPT_EVIDENCE - {"note"}
-CONTEXT_CHAR_LIMIT = 12000
+CONTEXT_CHAR_LIMIT = 60000  # whole packet
+FILE_CHAR_LIMIT = 9000  # one file in full; longer files are shown as an outline
 
 
 def load(root: pathlib.Path) -> dict:
@@ -61,6 +66,9 @@ def load(root: pathlib.Path) -> dict:
         "prior": read("PRIOR_WORK.toml").get("work", []),
         "boards": read("SCOREBOARDS.toml").get("board", []),
         "attempts": attempts,
+        "packet": tomllib.loads(cfg_path.read_text(encoding="utf-8")).get("packet", {})
+        if cfg_path.exists() else {},
+        "claims": claims_mod.active(root) if root == REPO_ROOT else {},
     }
 
 
@@ -162,6 +170,8 @@ def validate(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], lis
         for key in ("url", "status", "claims"):
             if key not in w:
                 errors.append(f"prior work {w.get('id')}: missing `{key}`")
+        if "importable" in w and w["importable"] not in IMPORTABLE:
+            errors.append(f"prior work {w['id']}: importable must be one of {sorted(IMPORTABLE)}")
     for n in data["nodes"]:
         nid = n["id"]
         if ids.count(nid) > 1:
@@ -175,6 +185,9 @@ def validate(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], lis
             errors.append(f"{nid}: unknown direction {n['direction']!r}")
         if "board" in n and n["board"] not in {b.get("id") for b in data["boards"]}:
             errors.append(f"{nid}: unknown board {n['board']!r}")
+        if n.get("status") == "OPEN_SUBGOAL" and not n.get("goal"):
+            msg = f"{nid}: open node has no `goal`; its task prompt will only have the title"
+            (errors if n.get("size") == "chat" else warnings).append(msg)
         if "kind" in n and n["kind"] not in KINDS:
             errors.append(f"{nid}: kind must be one of {sorted(KINDS)}")
         if "size" in n and n["size"] not in SIZES:
@@ -199,7 +212,7 @@ def validate(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], lis
 def open_nodes(data: dict) -> list[dict]:
     """Ready open nodes, plus each active board as a node in its direction."""
     done = {n["id"] for n in data["nodes"] if n.get("status") == "PROVED"}
-    ready = [n for n in data["nodes"] if n.get("status") == "OPEN_SUBGOAL"
+    ready = [n for n in data["nodes"] if n.get("status") in ("OPEN_SUBGOAL", "PARTIAL")
              and all(dep in done for dep in n.get("needs", []))]
     ready += [dict(b, board=b["id"]) for b in data["boards"]
               if b.get("status", "active") == "active"]
@@ -212,7 +225,9 @@ def suggest(data: dict, mode: str | None, size: str | None, rng: random.Random) 
     Directions marked `explore` keep getting work even when an `exploit` direction is ahead,
     so new approaches are tried. Nodes without a direction go in a pool weighted like the
     smallest direction share."""
-    ready = [n for n in open_nodes(data) if size is None or n.get("size", "repo") == size]
+    taken = data.get("claims", {})
+    ready = [n for n in open_nodes(data) if (size is None or n.get("size", "repo") == size)
+             and n["id"] not in taken]
     if not ready:
         return None
     dirs = [d for d in data["directions"] if d.get("status", "active") == "active"
@@ -250,8 +265,50 @@ def prior_lines(data: dict, refs: list[str]) -> list[str]:
     return out + [""]
 
 
+def lean_outline(text: str) -> str:
+    """Declarations and docstrings of a Lean file with proof bodies dropped."""
+    out, keep = [], True
+    for line in text.splitlines():
+        head = line.lstrip()
+        starts = re.match(r"(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|public)\s+)*"
+                          r"(theorem|lemma|def|abbrev|structure|inductive|class|instance)\b", head)
+        if line.startswith(("/-", "namespace", "end", "section", "open", "import", "public ",
+                            "module", "variable")) or starts:
+            keep = True
+        elif not line.startswith((" ", "\t")) and line.strip():
+            keep = False
+        if keep:
+            out.append(line)
+        if starts and ":= by" in line or (starts and line.rstrip().endswith(":=")):
+            keep = False
+        if keep and line.rstrip().endswith((":= by", ":=")) and line.startswith(" "):
+            out.append("  ...")
+            keep = False
+    return "\n".join(out)
+
+
+def node_files(data: dict, node: dict) -> list[str]:
+    """Context files for a node: its own file, the files of the nodes it needs, then `context`."""
+    by_id = {n["id"]: n for n in data["nodes"]}
+    files = [node.get("lean_file") or node.get("target_file") or ""]
+    files += [by_id[d].get("lean_file", "") for d in node.get("needs", []) if d in by_id]
+    files += node.get("context", [])
+    return [f for f in dict.fromkeys(files) if f]
+
+
+def doc_mentions(nid: str, root: pathlib.Path) -> list[str]:
+    """Paragraphs in docs/*.md that mention the node id."""
+    out = []
+    for p in sorted((root / "docs").glob("*.md")):
+        for para in p.read_text(encoding="utf-8").split("\n\n"):
+            if re.search(rf"\b{re.escape(nid)}\b", para):
+                out.append(f"From `{p.relative_to(root).as_posix()}`:\n\n{para.strip()}")
+    return (["## What the docs say about this task", ""] + [m + "\n" for m in out]) if out else []
+
+
 def context_lines(data: dict, paths: list[str], root: pathlib.Path) -> list[str]:
-    """`Challenge.lean` and the listed files, inlined up to CONTEXT_CHAR_LIMIT characters."""
+    """`Challenge.lean` and the listed files. Files longer than FILE_CHAR_LIMIT are shown as an
+    outline (declarations and docstrings, no proofs); the packet stops at CONTEXT_CHAR_LIMIT."""
     challenge = root / data["problem"].get("challenge_file", "Challenge.lean")
     files = ([challenge.relative_to(root).as_posix()] if challenge.exists() else [])
     files += [p for p in paths if p not in files]
@@ -260,12 +317,18 @@ def context_lines(data: dict, paths: list[str], root: pathlib.Path) -> list[str]
         out += ["## Context files", ""]
     budget = CONTEXT_CHAR_LIMIT
     for rel in files:
+        if not (root / rel).exists():
+            continue
         text = (root / rel).read_text(encoding="utf-8")
+        label = ""
+        if len(text) > FILE_CHAR_LIMIT and rel.endswith(".lean"):
+            text, label = lean_outline(text), " (outline: statements only, proofs omitted)"
         if len(text) > budget:
-            text = text[:budget] + "\n-- (truncated)"
-        budget = max(0, budget - len(text))
-        out += [f"### `{rel}`", "", "```lean" if rel.endswith(".lean") else "```", text.rstrip(),
-                "```", ""]
+            out += [f"- `{rel}` omitted for space; ask for it if you need it.", ""]
+            continue
+        budget -= len(text)
+        out += [f"### `{rel}`{label}", "", "```lean" if rel.endswith(".lean") else "```",
+                text.rstrip(), "```", ""]
     return out
 
 
@@ -276,8 +339,17 @@ def rules_lines(data: dict) -> list[str]:
             "- No `sorry`, `admit`, `native_decide`, `set_option` or new axioms.",
             "- Proofs at most 50 lines, lines at most 100 characters, a `/-- -/` docstring on "
             "every public declaration.",
+            "- Warnings fail the build (unused variables, deprecated lemmas, unused simp args).",
             "- If you cannot finish, say exactly which step fails and why. A precise dead end is "
-            "useful; a confident wrong proof is not.", ""]
+            "useful; a confident wrong proof is not.", ""] + header_lines(data)
+
+
+def header_lines(data: dict) -> list[str]:
+    """How a new file should start, taken from `problem.toml` [packet] or the Challenge file."""
+    pk = data.get("packet", {})
+    if pk.get("file_header"):
+        return ["## File header", "", "```lean", pk["file_header"].strip(), "```", ""]
+    return []
 
 
 def evidence_text(data: dict, entry: dict, key: str = "evidence") -> str:
@@ -336,14 +408,34 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
     if board:
         out += [f"## Scoreboard {board['id']}", ""] + best_lines(data, board)
         out += attempt_lines(data, board["id"])
-    out += context_lines(data, node.get("context", []), root)
+    if nid in data.get("claims", {}):
+        c = data["claims"][nid]
+        out += [f"Note: {c.get('by')} has claimed this task until {c.get('expires_at')}"
+                f" ({c.get('note', '')}). Coordinate or pick another.", ""]
+    out += doc_mentions(nid, root)
+    out += context_lines(data, node_files(data, node), root)
     out += rules_lines(data)
-    out += ["## What to send back", "",
-            "1. One complete Lean file.",
-            "2. Two or three sentences on the approach.",
-            "3. One line: anything about this task or its instructions that slowed you down.", "",
+    out += ["## What to send back", ""] + SEND_BACK.get(node.get("kind", "prove"), SEND_BACK["prove"])
+    out += ["3. One line: anything about this task or its instructions that slowed you down.", "",
             f"A person submits this at the project's issue form `Submit work` with node `{nid}`.", ""]
     return "\n".join(out)
+
+
+SEND_BACK = {
+    "prove": ["1. One complete Lean file, or the exact step where it fails and why.",
+              "2. Two or three sentences on the approach."],
+    "scout": ["1. A written proposal: the approach, the structural feature it uses, which barrier "
+              "variants it survives, who has tried it, and two or three checkable first steps. "
+              "Lean is optional. A well-argued no is also useful.",
+              "2. A one-line verdict: worth a direction, or not."],
+    "import": ["1. What you checked (build, axioms, the statement against ours) and the verdict: "
+               "usable, usable with changes, or not, with reasons.",
+               "2. If usable, the bridge theorem statement linking it to our definitions."],
+    "tooling": ["1. The script or change, with a `--self-test`.",
+                "2. Two or three sentences on what it replaces."],
+    "search": ["1. The search parameters and range covered, the result, and how to reproduce it.",
+               "2. Any hit as a certificate the kernel can check."],
+}
 
 
 def board_packet(data: dict, bid: str, root: pathlib.Path) -> str:
@@ -399,7 +491,7 @@ def self_test() -> int:
         (root / "frontier" / "FRONTIER.toml").write_text(
             '[[node]]\nid = "N0"\nstatus = "PROVED"\ntitle = "base"\nneeds = []\n'
             '[[node]]\nid = "N1"\nstatus = "OPEN_SUBGOAL"\ntitle = "a"\nneeds = ["N0"]\n'
-            'direction = "A"\nsize = "chat"\nstatement = "theorem t : 1 = 1"\n'
+            'direction = "A"\nsize = "chat"\nstatement = "theorem t : 1 = 1"\ngoal = "g"\n'
             'prior_work = ["W1"]\nprior_work_checked = "x"\n'
             '[[node]]\nid = "N2"\nstatus = "OPEN_SUBGOAL"\ntitle = "b"\nneeds = []\n'
             'direction = "B"\nprior_work_checked = "x"\n'
@@ -446,7 +538,22 @@ def self_test() -> int:
         text = packet(data, "N1", root)
         btext = board_packet(data, "BD", root)
         ntext = packet(data, "N6", root)
+        long_lean = "theorem big : True := by\n" + "  trivial\n" * 3000 + "def small := 1\n"
+        outline = lean_outline(long_lean)
+        claimed = dict(data, claims={"N1": {"by": "x", "expires_at": "2999-01-01T00:00:00+00:00"}})
+        cpicks = {suggest(claimed, None, None, random.Random(i))["id"] for i in range(200)}
+        scout = dict(data, nodes=data["nodes"] + [{"id": "S1", "status": "OPEN_SUBGOAL",
+                     "title": "s", "needs": [], "kind": "scout", "goal": "g"}])
+        stext = packet(scout, "S1", root)
+        chat_nogoal = dict(data, nodes=data["nodes"] + [{"id": "C1", "status": "OPEN_SUBGOAL",
+                           "title": "c", "needs": [], "size": "chat"}])
         checks = [
+            ("theorem big" in outline and "def small" in outline and len(outline) < 200,
+             f"outline wrong: {outline[:200]!r}"),
+            ("N1" not in cpicks, "next offered a claimed node"),
+            ("written proposal" in stext and "One complete Lean file" not in stext,
+             "scout packet asks for a Lean file"),
+            (validate(chat_nogoal, root)[0], "chat node without goal not an error"),
             (not errors and not [w for w in warnings if "lean_decl" in w],
              f"valid frontier flagged: {errors} {warnings}"),
             (validate(bad, root)[0], "unknown dependency not flagged"),
@@ -526,7 +633,7 @@ def main() -> int:
         print(f"{node['id']}  [{node.get('direction', '-')}, {node.get('size', 'repo')}]  "
               f"{node['title']}")
         print(f"Task prompt: python3 scripts/frontier.py {kind} {node['id']}")
-        print(f"Claim it: comment `/claim {node['id']}` on the Frontier Claims issue.")
+        print(f"Claim it first: python3 scripts/claims.py claim {node['id']} --by <name>")
         return 0
     if args.cmd == "packet":
         print(packet(data, args.node, REPO_ROOT))
