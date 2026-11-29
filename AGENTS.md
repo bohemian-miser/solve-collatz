@@ -4,6 +4,30 @@ Welcome! This repository is built for **humans and autonomous AI agent swarms** 
 
 ---
 
+## 0. How This Project Works
+
+1. **Never redo work that exists elsewhere.** Before you open or start a node, search for papers,
+   other formalizations and computations that already cover it, and record what you found in
+   `frontier/PRIOR_WORK.toml` and the node's `prior_work` / `prior_work_checked` fields (write
+   what you searched even when you found nothing). Outside Lean work is scanned and built with
+   `scripts/vet_external.py`, checked against our statement, then imported through a bridge
+   theorem. Outside results that cannot be imported are stated as named hypotheses with a
+   citation, not recomputed.
+2. **Any agent can do a task, with or without repository access.**
+   `python3 scripts/frontier.py packet <NODE_ID>` prints a self-contained prompt (goal, Lean
+   statement, context files, rules, what to send back) that works in any chat model. Results come
+   back as a PR or through the `Submit work` issue form. Nodes marked `size = "chat"` fit in one
+   conversation.
+3. **Spread effort across approaches.** `frontier/DIRECTIONS.toml` lists the directions, each
+   `exploit` (current best bet) or `explore` (new, unproven), with a share of the effort.
+   `python3 scripts/frontier.py next` picks a ready node by those shares, so new approaches keep
+   getting tried. Propose a new approach with the `Propose a direction` issue form.
+4. **Improve the framework as you use it.** Every PR and submission ends with a `Friction:` line.
+   `python3 scripts/friction.py` collects them; anything that recurs becomes an `improvement`
+   issue or a fix. Changes that would help any problem go to `solve-anything`.
+
+---
+
 ## 1. Hard Boundaries (CI-Enforced)
 
 1. **Never touch frozen files:** Every path listed in `problem.toml` (`[guards].frozen_files` — including `Challenge.lean`, `problem.toml`, `lean-toolchain`, `scripts/audit_axioms.py`, `scripts/check_challenge_frozen.py`, `scripts/check_source_guards.py`, and `.github/workflows/*.yml`) is human-owned and frozen. Verify locally against `origin/main` via `python3 scripts/check_challenge_frozen.py origin/main HEAD`.
@@ -40,6 +64,10 @@ Use these before writing your own. Each one replaces steps agents used to redo b
 
 | Command | What it does |
 |---|---|
+| `python3 scripts/frontier.py next` | Suggests one ready open node, sampling directions by their explore/exploit share. `--size chat` for tasks that fit in one chat. `validate` checks the frontier files. |
+| `python3 scripts/frontier.py packet <NODE_ID>` | Self-contained task prompt for any chat model or agent. |
+| `python3 scripts/vet_external.py <url> --root <Pkg>` | Scans an outside Lean repo for `sorry`/axioms/`native_decide`; `--build` also builds and audits it (slow: use the `vet-external` workflow). |
+| `python3 scripts/friction.py` | Lists the `Friction:` notes from recent PRs and submissions. |
 | `python3 scripts/check_all.py` | Runs every CI step locally (frozen files, guards, build, axiom audit, search hook) and stops at the first failure. `--skip-search` skips the slow search hook. Run it before every push. |
 | `python3 scripts/audit_axioms.py` | Audits every declaration in the library; `--json` prints one row per declaration. No list to maintain. |
 | `search/engine.py` | Compile, run and determinism-check a C engine. Copy `search/example_engine/` to start a new one. |

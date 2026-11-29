@@ -1,0 +1,31 @@
+name: Propose a direction
+description: A new approach to the problem, for the exploration share of the frontier.
+title: "[direction] <short name>"
+labels: ["direction"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The approach
+      description: What structural feature of the problem it uses.
+    validations:
+      required: true
+  - type: textarea
+    id: barriers
+    attributes:
+      label: Barrier check
+      description: Why it is not defeated by the variants in `frontier/BARRIERS.md`, or which ones it may hit.
+    validations:
+      required: true
+  - type: textarea
+    id: prior
+    attributes:
+      label: Prior work
+      description: Who has tried this or something close, and what happened. Say what you searched if you found nothing.
+    validations:
+      required: true
+  - type: textarea
+    id: first
+    attributes:
+      label: First nodes
+      description: Two or three small, checkable first steps.

@@ -1,0 +1,68 @@
+# Research directions (`scripts/frontier.py next` samples them by `share`).
+# Explore shares (STRUCT, DENSITY, SEARCH, SCOUT) total 4 of 14, about 30%.
+# CYCLES was cut to 2 on 2026-11-29: four outside repos claim m-cycle bounds; IMPORT-002 audits them first.
+# See docs/MAP.md section 5 for the reasoning behind each direction.
+
+[[direction]]
+id = "IMPORT"
+mode = "exploit"
+share = 6
+status = "active"
+title = "Bring in outside work: vet, match statements, bridge into our library"
+why = "Tao 2019 and several lemma libraries already exist in Lean; importing them is worth more than any new proof we could write in the same time."
+
+[[direction]]
+id = "CYCLES"
+mode = "exploit"
+share = 2
+status = "active"
+title = "No cycles of small shape: Steiner, Simons-de Weger, Hercher, via the 2^a 3^b gap bound"
+why = "The one line where formal work could be new: none of these is machine-checked, and the bottleneck is a Diophantine bound, not compute. Outside verified ranges enter as cited hypotheses."
+
+[[direction]]
+id = "TRUST"
+mode = "exploit"
+share = 2
+status = "active"
+title = "Keep claims honest: audits, independent checkers, cleanup of weak theorems"
+why = "Most published Lean Collatz progress has been overclaimed or fake (the July 2026 kernel-bug disproof)."
+
+[[direction]]
+id = "STRUCT"
+mode = "explore"
+share = 1
+status = "active"
+title = "Reformulations: arithmetic progressions, 2-adic conjugacy, string rewriting"
+why = "Equivalent forms may open routes the direct statement hides; each one is a self-contained formalization."
+
+[[direction]]
+id = "DENSITY"
+mode = "explore"
+share = 1
+status = "active"
+title = "Density results on top of the imported Tao proof"
+why = "Once Tao is imported, natural-density or explicit-rate strengthenings are new formal ground."
+
+[[direction]]
+id = "SEARCH"
+mode = "explore"
+share = 1
+status = "active"
+title = "Off-kernel searches with kernel-checked certificates"
+why = "Cheap to run, keeps Track B honest. Never reruns ranges already published."
+
+[[direction]]
+id = "SCOUT"
+mode = "explore"
+share = 1
+status = "active"
+title = "Find approaches not on the map and propose them as directions"
+why = "Keeps the swarm from settling on the first ideas it was given."
+
+[[direction]]
+id = "RANGE"
+mode = "exploit"
+share = 0
+status = "retired"
+title = "Kernel-check larger verified ranges"
+why = "Retired 2026-11-29. Barina has checked to 2^71 off-kernel; the kernel is about a million times slower, so we can never get close. Use the published range as a cited hypothesis instead (CYCLES)."

@@ -1,0 +1,41 @@
+name: Vet external Lean repo
+
+# Manual: build an outside Lean project and audit its axioms on a GitHub runner, so the slow
+# build never runs on a contributor's own machine. Record the result in frontier/PRIOR_WORK.toml.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Git URL of the outside repository"
+        required: true
+      rev:
+        description: "Commit to check"
+        required: true
+      root:
+        description: "Top-level Lean module to build and audit"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  vet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Scan, build and audit
+        env:
+          URL: ${{ inputs.url }}
+          REV: ${{ inputs.rev }}
+          ROOT: ${{ inputs.root }}
+        run: python3 scripts/vet_external.py "$URL" --rev "$REV" --root "$ROOT" --build | tee vet.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vet-report
+          path: vet.json

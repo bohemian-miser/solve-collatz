@@ -25,6 +25,7 @@ frozen_files = [
   ".github/workflows/claims.yml",
   ".github/workflows/dashboard.yml",
   ".github/workflows/label-pr.yml",
+  ".github/workflows/vet-external.yml",
 ]
 
 [search]

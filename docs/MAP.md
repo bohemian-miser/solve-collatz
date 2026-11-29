@@ -36,7 +36,7 @@ generalized Collatz maps are undecidable.
 | Terras, Everett | Density 1 of n with finite stopping time | Acta Arith. 30 (1976); Adv. Math. 25 (1977) | Yes (`terras_hasNaturalDensityOne`) | done |
 | Korec | Almost all n drop below `n^c` for every `c > log_4 3` | Math. Slovaca 44 (1994)† | Yes, with a power-saving rate (`korec_general_power_saving`) | done |
 | Krasikov–Lagarias | `#{n ≤ x : n reaches 1} ≥ x^0.84` | Acta Arith. 109 (2003)† | No (the README claims it; the Lean tree doesn't have it) | months; LP certificate |
-| Tao | Almost all orbits (log density) get below any `f(n) → ∞` | Forum Math. Pi 10 (2022) | Statement only; the bridge assumes it | not realistic yet |
+| Tao | Almost all orbits (log density) get below any `f(n) → ∞` | Forum Math. Pi 10 (2022) | Formalized elsewhere (gotrevor/tao-collatz, ProofAtlas), not yet vetted by us | import, see `frontier/PRIOR_WORK.toml` |
 | Steiner | No non-trivial 1-cycle | Manitoba Conf. 1977† | For `k ≤ 10,781,273`; full result assumes `hBaker` | months with a Diophantine bound |
 | Simons | No 2-cycle | Proc. AMS 133 (2005)† | Lower bound only (`k₁+k₂ > 64,497,106`); full result assumes `hBaker` | as above |
 | Simons–de Weger | No m-cycle for `m ≤ 68` (later 75) | Acta Arith. 117 (2005)† | Lower bounds on length only | as above, plus LLL |
@@ -60,15 +60,26 @@ independent checker (lean4lean or nanoda), not just the axiom audit.
 
 ## 3. Existing formalizations elsewhere
 
-Nothing substantial: no proof assistant has Terras, Tao, Steiner, Simons–de Weger, Conway, or a checked
-verification run. A few pieces are worth reusing:
+Much more than our first survey found. A sweep on 2026-11-29 (GitHub, ProofAtlas, ccchallenge.org)
+turned up Lean versions of most results in section 2, nearly all written by AI agents in 2026 and
+almost none independently checked. ccchallenge.org tracks 17 Collatz papers with Lean
+formalizations, one of them audited. Every entry, with commit and status, is in
+`frontier/PRIOR_WORK.toml`. The short version:
 
-| Source | What | Use |
+| Result | Outside Lean work | Caveat |
 |---|---|---|
-| google-deepmind/formal-conjectures | Canonical Lean statement (no proof) | Prove ours equivalent so results line up with the benchmark |
-| besimelagh/collatz-lean (MIT, Lean 4.36, no Mathlib) | Residue-class descent; `iterT j (2^j b - 1) = 3^j b - 1` | Port directly |
-| shuanat/collatz-lean4 (MIT, Mathlib) | `ord_{2^t}(3) = 2^(t-2)`, mod-3 layer lemmas | Mine for statements |
-| Coq Library of Undecidability Proofs (MPL-2.0) | FRACTRAN halting undecidable | Template for a Conway node |
+| Tao 2022, log density | gotrevor/tao-collatz; ProofAtlas (about 124k lines) | ProofAtlas predates the kernel fix |
+| Tao, natural density | ProofAtlas (Mazur) | not peer reviewed |
+| Terras/Everett, Korec, Monks, Bernstein–Lagarias | visvirial, marsgwar, lechmazur | |
+| Krasikov–Lagarias type bounds | msharpe248 claims x^0.8676 | old toolchain, unverified |
+| Eliahou length bounds | tangentstorm (17,087,915 given 2^40), visvirial (492,531) | |
+| m-cycles | hamsade (m ≤ 91), Norfleet (m ≤ 82, found the Hercher flaw), Marshall (≤ 111), Abd0r (≤ 122) | all assume Barina's range; unreviewed |
+| Verified range | largest kernel-checked about 7.3·10^9 (visvirial) | Barina's 2^71 has no certificate |
+| Statement | google-deepmind/formal-conjectures | |
+
+Lean before 4.32.2 has a kernel soundness bug (lean4#14576) that a fake disproof used, so anything
+pinned to an older toolchain is rebuilt before we trust it. Our job here is to vet, reconcile and
+import (direction IMPORT), not to rewrite.
 
 ## 4. What this repo has proved
 
@@ -105,19 +116,14 @@ Also:
 
 Each direction lists its first claimable nodes, each sized as one PR.
 
-### D1. Scale the verified range (feeds every cycle theorem)
+### D1. Scale the verified range (retired 2026-11-29)
 
-Replace `decide` over all residues with a certificate. A sieve modulo `2^k` (most classes are covered by
-`dropsWithin_sound`), plus a list of surviving residues. Each survivor gets a short descent witness,
-checked by kernel `Nat` arithmetic, which uses GMP. Nothing trusts the compiler.
-
-- D1.1 Certificate format and checker; reproduce `2^22` from a certificate, and measure kernel time per
-  witness.
-- D1.2 `2^28`, then `2^32`. Each range feeds straight into `syracuseCycle_min_ge_of_stopping` and the
-  Eliahou bound.
-- D1.3 Generic theorem: range `B` implies cycle-length bound `L(B)`, with `L` computed from the
-  convergents. With `B = 2^40` this would be the first machine-checked Eliahou bound (17,087,915).
-- D1.4 Test whether Angeltveit's algorithm gives smaller certificates.
+We built a kernel range checker and proved every `n < 2^28` drops (cycle length at least 40,328).
+That was the end of it: Barina has checked every `n < 2^71` off-kernel, and the kernel is about a
+million times slower, so no kernel run will come close. Theorems that need a range now take
+Barina's as a cited hypothesis (`frontier/PRIOR_WORK.toml`), and the effort moves to D2. The
+generic "range `B` gives cycle length `L(B)`" theorem (RANGE-003) stays open under D2, with `B` as
+a parameter.
 
 ### D2. Prove the Diophantine bound (makes Steiner and Simons unconditional)
 
@@ -146,7 +152,7 @@ but standard analysis, and would need Mathlib.
 Terras and Korec are done.
 - D4.1 Krasikov–Lagarias `x^0.84`: an LP certificate, large but checkable; first a lower exponent such
   as Krasikov's `3/7`†.
-- D4.2 Long term: pieces of Tao's argument, such as the 3-adic equidistribution of Syracuse variables.
+- D4.2 After importing Tao's proof: natural-density or explicit-rate strengthenings.
 
 ### D5. Track B, recast
 
