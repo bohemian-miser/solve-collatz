@@ -28,9 +28,9 @@ under `0.1 s` here and `1.1 s` with `FastCert` blocks of `8`. The orbit of `2^20
 orbits with typical parities use `FastCert`. `search/cycle_hunter.py` (`emit_lean_cert_runs`)
 writes certificates in this form.
 
-Not done here (still open in `DISPROVE-007`): applying a repeated block of rounds `r` times in
-`O(log r)` kernel steps. That could only help with orbit segments: a cycle whose vector is a
-repeated block is the cycle of the block (`vecCycleCheck_of_repeatVec` in
+A block of runs repeated `r` times is checked in `O(log r)` multiplications by
+`Collatz.Disprove.AffineCert` (`segCheck`). That only helps with orbit segments: a cycle whose
+vector is a repeated block is the cycle of the block (`vecCycleCheck_of_repeatVec` in
 `Collatz.Disprove.VecCert`).
 -/
 

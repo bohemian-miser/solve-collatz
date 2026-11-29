@@ -14,7 +14,7 @@ Proc. Amer. Math. Soc. 134 (2006), 2861-2872, proves that the conjecture holds i
 any one arithmetic progression `a + d * n`. This file proves that equivalence in Lean core, with
 no Mathlib, for every difference of the form `d = 2^e * 3^f`
 (`collatzConjecture_iff_progression`). Differences with a prime factor `p ≥ 5` need Monks'
-extra block argument and are still open here.
+extra block argument, done in `MonksGeneral.lean`.
 
 The key lemma is `exists_ancestor_in_class`: if `0 < m` and `3 ∤ m`, then every class
 `a mod 2^e` and `a mod 3^f` contains arbitrarily large `y` whose orbit passes through `m`.

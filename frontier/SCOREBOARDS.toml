@@ -92,19 +92,28 @@ better = "higher"
 unit = "M"
 description = """Largest M such that no non-trivial Collatz cycle has m <= M runs, proved in Lean with Barina's
 2^71 range as an explicit named hypothesis (no other assumptions). Published: 68 (Simons-de Weger),
-91 (Hercher, with a 2026 corrigendum). Four outside Lean repos claim 91 to 122; IMPORT-002 audits them,
-and an audited one becomes the new best here."""
+91 (Hercher, with a 2026 corrigendum). Best checked outside Lean proof: hamsade, 91 from 2^71 alone
+(Mathlib, so not imported; the board statement here still needs a bridge). Marshall claims 111 from
+2^71 alone and becomes the best if vet-external builds it (IMPORT-002). Alick's 101 also assumes
+RhinBound and Abd0r's 122 is not a Lean result, so neither counts here."""
 statement = """
 theorem no_m_cycles_le_M
     (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
     ∀ cs n, IsMCircuitCycle cs n → M < cs.length
 """
-best = "68"
+best = "91"
 best_evidence = "cited"
-prior_work = "SIMONS-DEWEGER-2005"
+prior_work = "MCYCLES-HAMSADE"
 size = "repo"
 priority = 2
 context = ["Collatz/Prove/Diophantine/MCircuit.lean"]
+
+[[board.history]]
+value = "68"
+date = "2005-01-01"
+by = "Simons-de Weger"
+evidence = "cited"
+prior_work = "SIMONS-DEWEGER-2005"
 
 [[board.history]]
 value = "91"
@@ -172,9 +181,9 @@ from iterating a crude bound; any honest improvement of the iteration lowers k. 
 would make the bound say something about numbers one can write down. The statement must be about
 our collatzIter, with the outside result entering only as a cited hypothesis or a bridge."""
 statement = """
--- fraction 1/D with D = 2^(2^(2^k))
+-- fraction 1/D with D = 2^(2^(2^k)), rounded down as in the cited theorem
 theorem posdens_k : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
-    (∀ n ∈ S, n ≤ N ∧ ∃ t, collatzIter t n = 1) ∧ N ≤ 2 ^ (2 ^ (2 ^ k)) * S.length
+    (∀ n ∈ S, n < N ∧ ∃ t, collatzIter t n = 1) ∧ N / 2 ^ (2 ^ (2 ^ k)) ≤ S.length
 """
 best = "163"
 best_evidence = "claimed"

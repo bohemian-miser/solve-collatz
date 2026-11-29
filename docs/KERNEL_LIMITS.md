@@ -11,6 +11,7 @@ be raised; work around them instead.
 | `decide +kernel` on `collatzIter` | 4,000 to 10,000 Collatz steps | deep recursion in the kernel | blocks of Terras steps (`Collatz.Disprove.FastCert`) |
 | one `decide +kernel` over a very long orbit, even in blocks | depends on memory | out of memory: the kernel keeps intermediate values | split into one declaration per segment (`terrasIter_trans_eq`) |
 | `avoidsOneLoop` (`Collatz.Disprove.Cert`) | 400,000 steps | out of memory | `collatzIter_ne_one_of_cycle`: a cycle through `n > 4` never visits 1 |
+| `decide +kernel` producing a number above about `2^24` bits (`3 ^ 10^7`, `4 ^ 10^7`) | about 16 million bits | the kernel refused to evaluate `Nat.pow` (maximum numeral size) | keep each segment's numbers smaller and glue segments (`terrasIter_trans_eq`) |
 | `decide` on `a ^ e` with a large `e` | `e` above `exponentiation.threshold` | the power is not evaluated | `fastPow` and `fastPow_eq` (`CycleLengthBounds.lean`; see `cf_witness_two_pow_28`) |
 
 Speed, in kernel time:

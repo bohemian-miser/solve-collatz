@@ -1,6 +1,6 @@
 # Research directions (`scripts/frontier.py next` samples them by `share`).
 # Explore shares (STRUCT, DENSITY, SEARCH, SCOUT) total 4 of 14, about 30%.
-# CYCLES was cut to 2 on 2026-11-29: four outside repos claim m-cycle bounds; IMPORT-002 audits them first.
+# CYCLES: IMPORT-002 (2026-11-29) found hamsade's m <= 91 sound given 2^71; the larger claims assume Rhin's bound or are not Lean.
 # See docs/MAP.md section 5 for the reasoning behind each direction.
 
 [[direction]]

@@ -10,6 +10,7 @@ public import Collatz.Core.GeneralMaps
 public import Collatz.Core.StatementBridge
 public import Collatz.Core.Syracuse
 public import Collatz.Core.TwoAdic
+public import Collatz.Disprove.AffineCert
 public import Collatz.Disprove.Cert
 public import Collatz.Disprove.FastCert
 public import Collatz.Disprove.RunCert
@@ -22,12 +23,15 @@ public import Collatz.Known.EliahouLifted
 public import Collatz.Known.EliahouLifted22
 public import Collatz.Known.MonksBlock
 public import Collatz.Known.MonksBlockShift
+public import Collatz.Known.MonksGeneral
 public import Collatz.Known.MonksOrder
 public import Collatz.Known.MonksProgression
 public import Collatz.Known.PositiveDensityBridge
 public import Collatz.Known.Range
 public import Collatz.Known.RangeCheck
 public import Collatz.Known.RangeCycleBounds
+public import Collatz.Known.ReachDensityElementary
+public import Collatz.Known.RewritingCert
 public import Collatz.Known.RewritingSystem
 public import Collatz.Known.SteinerCircuit
 public import Collatz.Known.SteinerConvergents

@@ -89,7 +89,7 @@ statement = """
 theorem no_nontrivial_oneCircuit (n m e : Nat) (hn : 1 < n) : ¬ IsOneCircuitCycle n m e
 """
 prior_work = ["LIB-VISVIRIAL", "LIB-MMUSSON", "STEINER-1977"]
-prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
+prior_work_checked = "2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): partly covered. CollatzBig.Circuit.no_circuit: no circuit with k < 6,586,818,670, from the range 434*2^24 and Farey pairs whose kernel numerals reach about 630 million bits; outside their Lake build. The full theorem still needs DIOPH-003."
 
 [[node]]
 id = "KNOWN-003"
@@ -124,7 +124,7 @@ statement = """
 theorem taoAlmostBounded : TaoAlmostBoundedConjecture
 """
 prior_work = ["TAO-GOTREVOR", "TAO-PROOFATLAS"]
-prior_work_checked = "2026-11-29 sweep: outside work exists (see prior_work), mostly papers or unchecked; cite it, check its claims before relying on them."
+prior_work_checked = "2026-11-29 sweep: outside work exists (see prior_work), mostly papers or unchecked; cite it, check its claims before relying on them. LIB-VISVIRIAL (r4a6): only Tao's elementary layer (TaoSyracuseValuation.lean), not the theorem."
 
 [[node]]
 id = "PROVE-A1"
@@ -150,8 +150,8 @@ which reaches 1082/1139), not this node."""
 statement = """
 theorem terras_exp_below_single_horizon : HasPowerSavingDensityOne HasFiniteStoppingTime 9499 10000
 """
-prior_work = ["TAO-NATDENSITY-MAZUR"]
-prior_work_checked = "2026-11-29 sweep: outside work exists (see prior_work), mostly papers or unchecked; cite it, check its claims before relying on them."
+prior_work = ["TAO-NATDENSITY-MAZUR", "LIB-VISVIRIAL"]
+prior_work_checked = "2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): not covered: TerrasD.badSet_card_le is #badSet k <= exp(k H(theta)), the single-horizon ceiling itself. TAO-NATDENSITY-MAZUR unchecked."
 
 [[node]]
 id = "PROVE-B1"
@@ -171,15 +171,17 @@ goal = """Prove that no non-trivial cycle has m <= M runs, with Barina's range a
 (statement below, the MCYCLES board). The repo has the cycle equation
 (2^S - 3^K) * n = mCircuitOffset cs, the band bound and unconditional lower bounds on K for each m.
 What is missing is an upper bound on K, which comes from a lower bound on |S log 2 - K log 3|.
-Wait for IMPORT-002 first: four outside repos claim M = 91 to 122, and one of them may already
-contain a usable proof of that bound. The obstacle is the Baker/Gelfond-type bound (see DIOPH-002)."""
+The obstacle is the Baker/Gelfond-type bound (see DIOPH-002). IMPORT-002 found two outside Lean
+proofs of one, both with Mathlib: hamsade's Pade bound (Diophantine.terminal, m <= 91, checked) and
+Marshall's Gelfond bound (effMeasure100, m <= 111, not yet built). Porting either to core Lean, or
+bridging from a Mathlib project, is the route; see their PRIOR_WORK.toml notes."""
 statement = """
 theorem no_m_cycles_le_M
     (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
     ∀ cs n, IsMCircuitCycle cs n → M < cs.length
 """
-prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK"]
-prior_work_checked = "2026-11-29 sweep: importable outside Lean work exists (importable = yes in prior_work); reuse it before writing new proofs."
+prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK", "LIB-VISVIRIAL"]
+prior_work_checked = "2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): bounded forms only: CollatzBig.MCycle.reachesOne_of_blocks_le_68 rules out cycles with <= 68 odd blocks and < 64,497,107 odd steps (from the range 434*2^24). Our m <= 68 bound (14,936 <= K, mCircuit_unconditional_bounds_le_68) is below the 15,601 odd steps that RangeCycleBounds.lean proves for every cycle; porting their Nat-only mcycle_k_ge_of_farey (Collatz/MCycle.lean) with our 2^28 range may raise it (not tried). The m-cycle repos are audited in IMPORT-002."
 
 [[node]]
 id = "PROVE-C1"
@@ -432,21 +434,21 @@ direction = "STRUCT"
 kind = "prove"
 size = "repo"
 track = "Known"
-status = "PARTIAL"
+status = "PROVED"
 title = "D3.3 Monks (2006): the conjecture holds iff it holds on any fixed arithmetic progression"
-lean_file = "Collatz/Known/MonksProgression.lean"
+lean_file = "Collatz/Known/MonksGeneral.lean"
 context = ["Collatz/Known/TerrasParity.lean"]
 needs = ["CORE-001"]
-barrier_notes = "Proved for every difference 2^e * 3^f (collatzConjecture_iff_progression). It is an equivalence, so it does not have to fail on the barrier maps."
+barrier_notes = "Proved for every d > 0 (collatzConjecture_iff_progression_of_pos, MonksGeneral.lean; r4a3). It is an equivalence, so it does not have to fail on the barrier maps."
 goal = """Split into STRUCT-003A (every class realises a parity block) and STRUCT-003B (assembly).
-Done so far: differences 2^e 3^f (MonksProgression.lean) and the common period of 2 and 3 mod b
-(MonksOrder.lean)."""
+Done: differences 2^e 3^f (MonksProgression.lean), the common period of 2 and 3 mod b
+(MonksOrder.lean), and every difference (MonksGeneral.lean)."""
 statement = """
 theorem collatzConjecture_iff_progression_of_pos (a d : Nat) (hd : 0 < d) :
     CollatzConjecture ↔ ∀ n, 0 < a + d * n → ∃ k, collatzIter k (a + d * n) = 1
 """
 prior_work = ["LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
+prior_work_checked = "2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): covered with Mathlib by MonksAP.conjecture_iff_arith_prog for every d >= 1; cite it. The core port continues in STRUCT-003B."
 
 [[node]]
 id = "STRUCT-004"
@@ -498,22 +500,27 @@ direction = "STRUCT"
 kind = "prove"
 size = "repo"
 track = "Known"
-status = "OPEN_SUBGOAL"
-title = "YAH all-strings termination (Lemma 3.16) and one weakened-system certificate checked in the kernel"
+status = "PARTIAL"
+title = "YAH all-strings termination (Lemma 3.16, hard half) and a certificate for a second weakened system"
+lean_file = "Collatz/Known/RewritingCert.lean"
+lean_decl = "srsTerminates_yahDrop_endT"
 needs = ["STRUCT-005"]
-context = ["Collatz/Known/RewritingSystem.lean"]
-goal = """RewritingSystem.lean proves the Yolcu-Aaronson-Heule equivalence for words with one start
-marker on the left and one end marker on the right. Their termination certificates (matrix
-interpretations for the 11 systems with one rule removed, and the Farkas variant) are about all
-strings over the 7-letter alphabet, markers anywhere. First state the system on all strings and
-prove Lemma 3.16 (termination on all strings iff on the marked words); YAH-DAMBROSIO
-Collatz/Rewriting/AllWords.lean does this with Mathlib. Then check one published certificate in core
-Lean, for example a natural matrix interpretation for one system with a rule removed, by decide over
-the rule set and a lemma that a strictly decreasing interpretation gives Acc. Done: Lemma 3.16 and
-one certificate compiled. The certificates prove only weakened systems, so this is a check of
-published work, not progress on the conjecture."""
+context = ["Collatz/Known/RewritingSystem.lean", "Collatz/Known/RewritingCert.lean"]
+barrier_notes = "Termination of weakened systems is a check of the encoding, not progress on the conjecture. The easy half of Lemma 3.16 (collatzConjecture_of_srsTerminates) is proved."
+goal = """Done (RewritingCert.lean): the system on all strings (SrsStep, yahRules, yahDrop), the easy
+half of Lemma 3.16 (all-strings termination implies termination on the words with markers, hence
+the conjecture), a sound Bool check for affine interpretations x -> a x + b (affCheck,
+srsTerminates_of_affCheck), and termination of the system without t◁ -> 2◁ by that check. Still
+open: (1) the hard half of Lemma 3.16, termination on the marked words implies termination on all
+strings. A string splits at its markers into segments that rewrite independently; a segment
+with no end marker on its right terminates by (tc, inv), one with no start marker on its left by
+(bc, inv), and one with both by the marked-word result, so the work is the Acc argument for
+independent segments. (2) A certificate for one of the other ten weakened systems. A z3 search
+finds no affine interpretation (a <= 4, b <= 6) for any of the ten, and no 2x2 natural matrix
+interpretation (entries <= 3) for the systems without f◁ -> ◁, f0 -> 0f or a start rule, so
+this needs larger matrices (generalize affCheck) or the Farkas variant of the paper."""
 prior_work = ["YAH-DAMBROSIO"]
-prior_work_checked = "2026-11-29 (r3a4): YAH-DAMBROSIO has both with Mathlib (AllWords.lean, Subsystems*.lean); the YAH certificates are in github.com/emreyolcu/rewriting-collatz, which has no license, so ask before copying them."
+prior_work_checked = "2026-11-29 (r3a4): YAH-DAMBROSIO has both with Mathlib (AllWords.lean, Subsystems*.lean); the YAH certificates are in github.com/emreyolcu/rewriting-collatz, which has no license, so ask before copying them. 2026-11-29 (r4a7): the certificate in RewritingCert.lean was found by a z3 search, not copied."
 
 [[node]]
 id = "DENS-001"
@@ -522,10 +529,13 @@ kind = "prove"
 size = "repo"
 board = "REACH-DENSITY"
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PARTIAL"
 title = "D4.1 Krasikov-style lower bound #{n <= x : n reaches 1} >= x^c (start with c = 3/7, aim for 0.84)"
 needs = ["KNOWN-001"]
-context = ["Collatz/Core/Basic.lean"]
+lean_file = "Collatz/Known/ReachDensityElementary.lean"
+lean_decl = "reach_density_2_9"
+context = ["Collatz/Core/Basic.lean", "Collatz/Known/ReachDensityElementary.lean"]
+barrier_notes = "Proved with no hypothesis (r4a1): c = 2/9 for x >= 22^110 (reach_density_2_9). Every odd m not divisible by 3 has two such Syracuse predecessors below 22 m (predA, predB, chosen by m mod 18), so depth D of the tree above 1 has 2^D distinct numbers <= 22^D (reachLevel). Taking all leaves at one depth caps this construction at log 2 / log(64/3) ~ 0.2266. Still open: 3/7 and above, which need leaves counted by size and the classes mod 3^k. Not run against the barrier maps: it is a count of the predecessor tree of 1, not a strategy for the conjecture, and a similar count is expected for any map whose tree above 1 branches."
 goal = """Prove #{n <= x : n reaches 1} >= x^c for large x, starting with Krasikov's c = 3/7 (MAP.md
 marks this figure unchecked), which needs a small system of difference inequalities on predecessor
 counts in classes mod 3^k, before the Krasikov-Lagarias LP (c = 0.84). Check IMPORT-005 first: if the
@@ -537,7 +547,7 @@ theorem reach_density_3_7 : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup 
     (∀ n ∈ S, n ≤ x ∧ ∃ t, collatzIter t n = 1) ∧ x ^ 3 ≤ S.length ^ 7
 """
 prior_work = ["KL-MSHARPE", "LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it."
+prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it. 2026-11-29 (r4a1): the 2/9 step cites Crandall (Math. Comp. 32, 1978) from memory for the first x^c bound; no web search was run and his exponent was not compared. 2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): covered with Mathlib. card_reachesOne_ge_three_sevenths has an unnamed constant kappa > 0, so it does not give x^3 <= |S|^7 directly; card_reachesOne_ge_rpow_krasikov (exponent 303/625) implies this statement for large x. Port guide: Collatz/Krasikov.lean (constants mod 27, step inequality mod 81 by decide +kernel, scripts/krasikov_cert.py)."
 
 [[node]]
 id = "DENS-002"
@@ -623,27 +633,18 @@ direction = "TRUST"
 kind = "prove"
 size = "repo"
 track = "Disprove"
-status = "PARTIAL"
-title = "Run-length and halving-vector cycle certificates (both proved); repeated blocks proved useless for cycles"
-lean_file = "Collatz/Disprove/VecCert.lean"
+status = "PROVED"
+title = "Run-length, halving-vector and repeated-block certificates (all proved); repeated blocks proved useless for cycles"
+lean_file = "Collatz/Disprove/AffineCert.lean"
+lean_decl = "SolveCollatz.Disprove.terrasIter_of_segCheck"
 target_file = "Collatz/Disprove/RunCert.lean"
 context = ["Collatz/Disprove/RunCert.lean", "Collatz/Disprove/VecCert.lean", "Collatz/Disprove/FastCert.lean", "Collatz/Core/Syracuse.lean"]
 needs = ["DISPROVE-004"]
-barrier_notes = "Proved: (b) VecCert.lean, vecCycleCheck on a halving vector, sound (collatzDisproof_of_vecCycleCheck) and complete (hasNontrivialCycle_iff_exists_vecCycleCheck). (a) RunCert.lean, runsCheck with one kernel round per run of odd steps and run of even steps, sound (collatzDisproof_of_runsCycleCheck). cycle_hunter.py emits both (emit_lean_cert_vec, emit_lean_cert_runs). No-go for repeated blocks on cycles (DISPROVE-008): vecCycleCheck_of_repeatVec proves that if r >= 1 copies of v pass then v passes, with the same start (vecStart_repeatVec)."
-goal = """What remains of (a): a list of runs that is one block repeated r times, checked in O(log r)
-kernel steps by composing the block's affine map with itself. Two things to settle before
-writing it. First, the affine map alone does not show that the orbit follows the block each time;
-that needs the start modulo 2^(r * block length), so the check has to carry a congruence as well
-as the map. Second, it cannot help with a cycle: a cycle whose vector is v repeated r times is
-the cycle of v itself (the periodic point of a vector is unique, Collatz/Core/TwoAdic.lean), so
-its certificate is the one for v. This is now proved in Lean (DISPROVE-008,
-vecCycleCheck_of_repeatVec in VecCert.lean, by an order argument rather than TwoAdic.lean), so the
-cycle half of this node is closed as a no-go. Still open, and the reason the status stays PARTIAL:
-the squaring check for long non-cycle orbit segments, which nobody has asked for. Measured (one core): one run of
-100,000 odd steps from 2^100000 - 1 takes under 0.1 s with runsCheck and 1.1 s with FastCert
-blocks of 8; the orbit of 2^2000 - 1 to 1 (17,574 Terras steps, 3,887 runs) takes 1.5 s with
-runsCheck and under 0.2 s with FastCert, so FastCert stays the format for orbits without long
-runs."""
+barrier_notes = "Proved: (b) VecCert.lean, vecCycleCheck on a halving vector, sound (collatzDisproof_of_vecCycleCheck) and complete (hasNontrivialCycle_iff_exists_vecCycleCheck). (a) RunCert.lean, runsCheck with one kernel round per run of odd steps and run of even steps, sound (collatzDisproof_of_runsCycleCheck). cycle_hunter.py emits both (emit_lean_cert_vec, emit_lean_cert_runs). No-go for repeated blocks on cycles (DISPROVE-008): vecCycleCheck_of_repeatVec proves that if r >= 1 copies of v pass then v passes, with the same start (vecStart_repeatVec). (a, repeated blocks) AffineCert.lean (r4a4): segCheck composes the affine maps (3^k, bernsteinOffset, 2^L) of blocks of runs, squaring for r repeats, and tests 2^L | 3^k n + c once; the congruence forces the parity vector (terrasParityVec_of_dvd), soundness terrasIter_of_segCheck. 4^r + 1 -> 3^r + 1 at r = 10^6 takes about 0.2 s; at r = 10^7 the kernel refuses the Nat.pow (maximum numeral size). On orbits without repeats it is slower than runsCheck (2.4 s against 1.5 s for 2^2000 - 1)."
+goal = """Done. (a) one kernel round per run (RunCert.lean) and a block of runs repeated r times in
+O(log r) multiplications (AffineCert.lean, segCheck); (b) the halving-vector check (VecCert.lean).
+Repeated blocks cannot shorten a cycle certificate (DISPROVE-008), so segCheck is for long non-cycle
+orbit segments that repeat a block."""
 prior_work_checked = "2026-11-29: ideas from blind-agent round 2; no outside implementation found"
 
 [[node]]
@@ -671,16 +672,23 @@ kind = "import"
 size = "repo"
 priority = 3
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PARTIAL"
 title = "Audit the competing m-cycle claims (m <= 91, 111, 122): which are real?"
 goal = """Four unreviewed Lean repos claim no m-cycles up to m = 91, 101, 111 or 122, all assuming Barina's
 2^71 range. Build each on Lean >= 4.32.2 with the vet-external workflow, list each main theorem's
 hypotheses exactly, and check the Baker/Gelfond-type step: is it proved, assumed, or smuggled in? One
-row per repo in PRIOR_WORK.toml with the verdict. This decides what CYCLES still has to do."""
+row per repo in PRIOR_WORK.toml with the verdict. This decides what CYCLES still has to do.
+Done (r4a5, 2026-11-29): statements, hypotheses and Baker step read for all five; verdicts in
+PRIOR_WORK.toml. hamsade m <= 91 from 2^71 alone, Pade bound proved (author's comparator run: Lean
+kernel, nanoda, con-ron); Alick m <= 101 with RhinBound as a hypothesis (author's CI green);
+Marshall m <= 111 from 2^71 alone with a Gelfond bound, but no build record for that theorem;
+Abd0r m <= 122 is C and Python, not Lean; Norfleet m <= 82 assumes the Simons-de Weger K bound.
+Left: vet-external --build on MCYCLES-MARSHALL and #print axioms on
+Collatz.Gelfond.main_statement_111_barina_only; if clean, MCYCLES moves to 111."""
 needs = []
 context = ["Collatz/Prove/Diophantine/MCircuit.lean"]
 prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK", "HERCHER-NORFLEET"]
-prior_work_checked = "2026-11-29: listed, none built"
+prior_work_checked = "2026-11-29 (r4a5): all five read at pinned revs; none built by vet-external, author CI used for hamsade and Alick"
 
 [[node]]
 id = "IMPORT-003"
@@ -689,7 +697,7 @@ kind = "import"
 size = "repo"
 priority = 2
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "Map visvirial/collatz-conjecture-lean onto our frontier and close what it already covers"
 goal = """visvirial's MIT library (Lean 4.36 with Mathlib, so it cannot be imported here) claims
 Terras/Everett, Korec, a N^0.4848 bound, cycle length >= 492,531, bounded Steiner and Simons-de Weger,
@@ -698,7 +706,8 @@ Done: that table in PRIOR_WORK.toml notes, plus which results we should cite ins
 needs = []
 context = ["docs/MAP.md", "frontier/PRIOR_WORK.toml"]
 prior_work = ["LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29: README read"
+prior_work_checked = "2026-11-29 (r4a6): scan at cad1af6, README and the main statements read"
+barrier_notes = "Done by r4a6 at cad1af6: scan clean, statements read, map of every open node in the LIB-VISVIRIAL notes in PRIOR_WORK.toml. Covered: STRUCT-003 (Monks, every d) and DENS-001 (exponent 303/625), both with Mathlib. Partly: KNOWN-002 and PROVE-B1 (bounded forms from the range 434*2^24). Not built by us; upstream CI builds and axiom-audits the Collatz library, not CollatzBig."
 
 [[node]]
 id = "IMPORT-004"
@@ -784,8 +793,10 @@ direction = "STRUCT"
 kind = "prove"
 size = "repo"
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "Monks assembly: Collatz holds iff it holds on any arithmetic progression (all differences)"
+lean_file = "Collatz/Known/MonksGeneral.lean"
+barrier_notes = "Proved (r4a3): collatzConjecture_iff_progression_of_pos. The proof goes forward rather than through ancestors: a block monksBlock g ++ 0^p ++ 1^(g+1) ++ 0^k adds 12^(-1) mod b and puts its end point in the target class mod 3^F, so b copies of it carry a whole class mod 2^(len b) into the progression. STRUCT-003A was not needed. An equivalence, so it separates nothing."
 goal = """Combine exists_two_three_pow_mod_eq_one (MonksOrder.lean), STRUCT-003A and the 2^e 3^f case
 (collatzConjecture_iff_progression in MonksProgression.lean) into the full statement for every
 positive difference d. Monks's block 0^f 1 0^f 1^f 0 0 (monksBlock in MonksBlockShift.lean) acts on the
@@ -798,7 +809,7 @@ needs = ["STRUCT-003A"]
 context = ["Collatz/Known/MonksProgression.lean", "Collatz/Known/MonksOrder.lean",
   "Collatz/Known/MonksBlockShift.lean"]
 prior_work = ["LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29: visvirial's version needs Mathlib; not importable"
+prior_work_checked = "2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): covered with Mathlib by MonksAP.conjecture_iff_arith_prog (every d >= 1, same statement up to Nat.iterate). Not importable; its exists_pred_mod (MonksArithProg.lean) is the guide for the core port."
 
 [[node]]
 id = "DISPROVE-008"
