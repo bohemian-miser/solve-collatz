@@ -1,39 +1,48 @@
 name: Auto-merge
 
-# Turns on GitHub auto-merge for every ready PR. GitHub then merges it only when the required
-# checks (`verify`, `gate`) pass, and a new push resets them. No PR code is checked out here.
-# Add the label `hold` to keep a PR open. Set the secret AUTOMERGE_TOKEN (a fine-grained token
-# with contents and pull-requests write) so that merges trigger the workflows on main; merges
-# made with the default token do not.
+# Merges a PR as soon as both required checks (`verify`, `gate`) have passed on its head commit,
+# then rebuilds main and the dashboard. Runs when either check finishes; whichever finishes
+# second does the merge (branch protection refuses it earlier). No PR code is checked out here.
+# Draft PRs and PRs labelled `hold` are left alone.
+#
+# The merge is made with the default token, and GitHub starts no workflow from such a push, so
+# this job asks for the main build and the dashboard rebuild itself. Nothing runs on a timer:
+# with no merges, nothing runs.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+  workflow_run:
+    workflows: ["Verify Theorem Swarm", "Merge gate"]
+    types: [completed]
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
+
+concurrency:
+  group: automerge
+  cancel-in-progress: false
 
 jobs:
-  enable:
+  merge:
     if: >-
-      github.event.pull_request.draft == false &&
-      !contains(github.event.pull_request.labels.*.name, 'hold')
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Enable auto-merge
+      - name: Merge if every required check passed
         env:
-          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN || github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: gh pr merge "$PR" -R "$REPO" --auto --merge || echo "Could not enable auto-merge."
-
-  hold:
-    if: github.event.action == 'labeled' && github.event.label.name == 'hold'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Disable auto-merge
-        env:
-          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN || github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
-        run: gh pr merge "$PR" -R "$REPO" --disable-auto || true
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list -R "$REPO" --state open --search "$SHA" \
+                 --json number,headRefOid,isDraft,labels \
+                 -q ".[] | select(.headRefOid == \"$SHA\" and (.isDraft | not)
+                        and ([.labels[].name] | index(\"hold\") | not)) | .number" | head -1)
+          if [ -z "$pr" ]; then echo "No open, ready PR at $SHA."; exit 0; fi
+          if ! gh pr checks "$pr" -R "$REPO" --required >/dev/null; then
+            echo "PR #$pr: required checks not all passed yet."; exit 0
+          fi
+          gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$SHA"
+          gh workflow run verify.yml -R "$REPO" --ref main
+          gh workflow run dashboard.yml -R "$REPO" --ref main

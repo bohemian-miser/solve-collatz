@@ -254,7 +254,9 @@ def render_html(payload: dict) -> str:
         elif status in ("REFUTED", "BARRIER_BLOCKED"):
             st_html = badge(status, "err")
         elif claim:
-            st_html = badge(f"CLAIMED by @{claim['user']}", "warn")
+            st_html = (f'<span class="badge warn" data-expires="{html.escape(claim.get("expires_at", ""), quote=True)}"'
+                       f' data-status="{html.escape(status, quote=True)}">'
+                       f'CLAIMED by @{html.escape(claim["user"])}</span>')
         else:
             st_html = badge(status, "open")
 
@@ -362,7 +364,7 @@ def render_html(payload: dict) -> str:
   <div class="grid">
     <div class="card"><div class="metric">{counts['proved']} / {counts['total_nodes']}</div><div class="label">Frontier Nodes Proved</div></div>
     <div class="card"><div class="metric">{counts['open_unclaimed']}</div><div class="label">Open &amp; Claimable Nodes</div></div>
-    <div class="card"><div class="metric">{counts['active_claims']}</div><div class="label">Active Swarm Leases</div></div>
+    <div class="card"><div class="metric" id="active-claims">{counts['active_claims']}</div><div class="label">Active Swarm Leases</div></div>
     <div class="card"><div class="metric">{counts['lean_theorems']}</div><div class="label">Verified Lean Theorems &amp; Lemmas</div></div>
     <div class="card"><div class="metric">{counts['refuted']}</div><div class="label">Refuted Hypotheses (REF-XXX)</div></div>
     <div class="card"><div class="metric">{lean_files}</div><div class="label">Lean Source Files</div></div>
@@ -391,6 +393,19 @@ def render_html(payload: dict) -> str:
     <tbody>{ref_rows}</tbody>
   </table>
 </div>
+<script>
+// The page is rebuilt only when main or the claims change, so hide leases that expired since.
+(function () {{
+  var left = 0, now = Date.now();
+  document.querySelectorAll("[data-expires]").forEach(function (el) {{
+    var t = Date.parse(el.dataset.expires);
+    if (t && t < now) {{ el.textContent = el.dataset.status; el.className = "badge open"; }}
+    else left++;
+  }});
+  var m = document.getElementById("active-claims");
+  if (m) m.textContent = left;
+}})();
+</script>
 </body>
 </html>
 """

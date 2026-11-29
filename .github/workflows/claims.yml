@@ -3,13 +3,12 @@ name: Frontier Claims Bot
 on:
   issue_comment:
     types: [created]
-  schedule:
-    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   issues: write
+  actions: write
 
 concurrency:
   group: frontier-claims
@@ -148,6 +147,8 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "chore(claims): update active frontier leases"
             git push origin HEAD:claims
+            # A push made with the default token starts no workflow, so ask for the rebuild.
+            GH_TOKEN="${{ github.token }}" gh workflow run dashboard.yml -R "${{ github.repository }}" --ref main
           fi
 
       - name: Post reply comment on Frontier Claims issue
