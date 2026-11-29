@@ -39,3 +39,59 @@
 # by = "someone"
 # evidence = "lean"
 # lean_decl = "Problem.example_bound_half"
+
+[[board]]
+id = "TERRAS-EXP"
+title = "Exceptional set for finite stopping time: count(N) < N^c, push c down"
+direction = "DENSITY"
+better = "lower"
+unit = "exponent c = a/b"
+description = """Smallest c = a/b with HasPowerSavingDensityOne HasFiniteStoppingTime a b, i.e. eventually
+#{n <= N : n never drops below itself}^b < N^a. Every single-horizon Chernoff argument is stuck near
+0.9499 (see the ceiling in the attempts log), so beating it needs a different idea, e.g. combining
+several horizons or using the 3-adic structure of the leftover residues."""
+statement = """
+theorem terras_exp_a_b : HasPowerSavingDensityOne HasFiniteStoppingTime a b  -- with a/b < 19/20
+"""
+best = "19/20"
+best_evidence = "lean"
+lean_decl = "SolveCollatz.sharper_power_saving_density_19_20"
+size = "repo"
+priority = 2
+context = ["Collatz/Prove/Ergodic/SharperChernoff.lean", "Collatz/Prove/Ergodic/ExceptionalDensity.lean"]
+
+[[board.history]]
+value = "237/238"
+date = "2026-11-01"
+by = "solve-collatz"
+evidence = "lean"
+lean_decl = "SolveCollatz.terras_power_saving_density"
+
+[[board]]
+id = "MCYCLES"
+title = "No m-cycles (cycles with m rising runs) for m <= M, given Barina's range: push M up"
+direction = "CYCLES"
+better = "higher"
+unit = "M"
+description = """Largest M such that no non-trivial Collatz cycle has m <= M runs, proved in Lean with Barina's
+2^71 range as an explicit named hypothesis (no other assumptions). Published: 68 (Simons-de Weger),
+91 (Hercher, with a 2026 corrigendum). Four outside Lean repos claim 91 to 122; IMPORT-002 audits them,
+and an audited one becomes the new best here."""
+statement = """
+theorem no_m_cycles_le_M
+    (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
+    ∀ cs n, IsMCircuitCycle cs n → M < cs.length
+"""
+best = "68"
+best_evidence = "cited"
+prior_work = "SIMONS-DEWEGER-2005"
+size = "repo"
+priority = 2
+context = ["Collatz/Prove/Diophantine/MCircuit.lean"]
+
+[[board.history]]
+value = "91"
+date = "2023-01-01"
+by = "Hercher"
+evidence = "claimed"
+prior_work = "HERCHER-2023"
