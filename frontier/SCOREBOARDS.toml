@@ -179,9 +179,13 @@ better = "lower"
 unit = "k, where the proved fraction is 1/2^(2^(2^k))"
 description = """AxiomMath/CollatzPositiveDensity proves that at least the fraction 1/2^(2^(2^163)) of
 n <= N reach 1, for all large N (built and audited, statement matched: IMPORT-005). The constant comes
-from iterating a crude bound; any honest improvement of the iteration lowers k. A k below about 6
-would make the bound say something about numbers one can write down. The statement must be about
-our collatzIter, with the outside result entering only as a cited hypothesis or a bridge."""
+from iterating a crude bound inside that Mathlib proof; any honest improvement of the iteration lowers k.
+IMPORTANT: You CANNOT lower k < 163 in core Lean purely from the black-box hypothesis
+AxiomPositiveDensity (which only gives k = 163). Beating k = 163 requires working in a Mathlib-enabled
+fork or bridge of AxiomMath/CollatzPositiveDensity — opening up the iteration inside that proof (not
+just wrapping its black-box conclusion) — and bridging the resulting theorem to our collatzIter via
+StatementBridge.lean / PositiveDensityBridge.lean (or citing an external Mathlib repo for vet-external).
+A k below about 6 would make the bound say something about numbers one can write down."""
 statement = """
 -- fraction 1/D with D = 2^(2^(2^k)), rounded down as in the cited theorem
 theorem posdens_k : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
@@ -193,4 +197,4 @@ best_here = { value = "163", lean_decl = "SolveCollatz.posdens_163" }  # from th
 prior_work = "POSDENS-AXIOM"
 size = "repo"
 priority = 1
-context = ["Collatz/Known/PositiveDensityBridge.lean"]
+context = ["Collatz/Known/PositiveDensityBridge.lean", "Collatz/Core/StatementBridge.lean"]
