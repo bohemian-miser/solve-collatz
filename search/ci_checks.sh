@@ -16,7 +16,7 @@ if [ -f scripts/build_dashboard.py ]; then
   python3 scripts/build_dashboard.py --self-test
 fi
 
-for tool in frontier vet_external friction claims check_file check_links; do
+for tool in frontier vet_external friction claims check_file check_links gate; do
   if [ -f "scripts/$tool.py" ]; then
     python3 "scripts/$tool.py" --self-test
   fi

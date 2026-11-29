@@ -1,0 +1,29 @@
+name: Merge gate
+
+# Decides whether a PR may merge without review (scripts/gate.py). It runs main's copy of the
+# script and reads the PR's commits with git only, so no PR code runs and a PR cannot change its
+# own rules. Required on main together with `verify`; HOLD means an owner reviews and merges.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - name: Fetch the PR head (as data)
+        run: git fetch --no-tags origin "pull/${{ github.event.pull_request.number }}/head"
+      - name: Gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ ! -f scripts/gate.py ]; then echo "main has no gate.py yet: HOLD"; exit 1; fi
+          python3 scripts/gate.py "$BASE" "$HEAD"
