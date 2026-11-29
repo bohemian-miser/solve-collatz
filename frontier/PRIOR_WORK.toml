@@ -15,12 +15,183 @@
 #
 # Report new work with the `Report prior work` issue form.
 
-# [[work]]
-# id = "EXAMPLE-2020"
-# url = "https://github.com/owner/repo"
-# rev = "<commit sha>"
-# kind = "lean"            # lean | paper | computation | other
-# claims = "What it says it proves, in one line"
-# status = "UNCHECKED"
-# checked = "2026-01-01: who checked what"
-# notes = ""
+[[work]]
+id = "TAO-GOTREVOR"
+url = "https://github.com/gotrevor/tao-collatz"
+rev = "95a7172"
+kind = "lean"
+claims = "Tao 2022 Thm 1.3 and 3.1 (log density), sorry-free; Lean 4.33.1 + Mathlib; built by autonomous agents"
+status = "SCANNED"
+checked = "2026-11-29: vet_external scan, sources clean apart from comparator statement template"
+
+[[work]]
+id = "TAO-PROOFATLAS"
+url = "https://www.proofatlas.ai/formalizations/tao-almost-bounded-orbits/"
+rev = "d53c8de"
+kind = "lean"
+claims = "Tao Thm 1.3 (log density), ~124k lines; pinned to Lean 4.30-rc2, before the kernel fix, so needs a rebuild on >= 4.32.2"
+status = "SCANNED"
+checked = "2026-11-29: README and statements read"
+
+[[work]]
+id = "TAO-NATDENSITY-MAZUR"
+url = "https://www.proofatlas.ai/formalizations/natural-density-log-time-collatz"
+rev = "ca3dd0d"
+kind = "lean"
+claims = "natural density 1 of n descend within 436 log N steps; not peer reviewed"
+status = "SCANNED"
+checked = "2026-11-29: README read"
+
+[[work]]
+id = "LIB-MARSGWAR"
+url = "https://github.com/marsgwar/collatz"
+rev = "f5b9f56"
+kind = "lean"
+claims = "Terras density 1, 2-adic conjugacy, parts of Tao; MIT; Lean 4.36"
+status = "SCANNED"
+checked = "2026-11-29: README read; Tao parts have sorries"
+
+[[work]]
+id = "LIB-VISVIRIAL"
+url = "https://github.com/visvirial/collatz-conjecture-lean"
+rev = "82be6e6"
+kind = "lean"
+claims = "Terras/Everett, Korec, N^0.4848, kernel range < 434*2^24, cycle length >= 492,531, bounded Steiner and Simons-de Weger, Monks, Bernstein-Lagarias; MIT; Lean 4.36"
+status = "SCANNED"
+checked = "2026-11-29: README read; covers much of our KNOWN and STRUCT nodes"
+
+[[work]]
+id = "TERRAS-LECHMAZUR"
+url = "https://github.com/lechmazur/terras_density_one"
+kind = "lean"
+claims = "Terras natural density 1; no licence; Lean 4.30-rc2 (pre kernel fix)"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "KL-MSHARPE"
+url = "https://github.com/msharpe248/collatz"
+kind = "lean"
+claims = "#{n <= x reaching 1} = Omega(x^0.8676), beats Krasikov-Lagarias 0.84; MIT; Lean 4.27-rc1 (pre kernel fix); unverified"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "ELIAHOU-TANGENTSTORM"
+url = "https://github.com/tangentstorm/eliahou-collatz-bounds"
+kind = "lean"
+claims = "Eliahou Thm 1.1, cycle length >= 17,087,915 assuming min > 2^40; MIT; Lean 4.28 (pre kernel fix)"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "HERCHER-NORFLEET"
+url = "https://github.com/PhilNorfleet/Hercher2023_lean"
+kind = "lean"
+claims = "no m-cycles for m <= 82 given Barina; found the flaw in Hercher Thm 21; no licence; Lean 4.32.0 (pre kernel fix)"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "MCYCLES-HAMSADE"
+url = "https://github.com/hamsade-google/collatz-mcycles-lean"
+kind = "lean"
+claims = "no m-cycles m <= 91 given 2^71, own linear-form bound; Apache-2.0; Lean 4.35"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "MCYCLES-MARSHALL"
+url = "https://github.com/LeeMarshall1113/collatz-m-cycles"
+kind = "lean"
+claims = "no m-cycles m <= 111 given only 2^71, Gelfond-type bound proved in Lean; Apache-2.0; Lean 4.35-rc3; unreviewed"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "MCYCLES-ABD0R"
+url = "https://github.com/Abd0r/collatz-m-cycles-launch-gate"
+kind = "lean"
+claims = "m <= 122 given 2^71; Lean 4.37-rc1 + C; one day old"
+status = "UNCHECKED"
+checked = "2026-11-29"
+
+[[work]]
+id = "MCYCLES-ALICK"
+url = "https://github.com/justinalick/collatz-m-cycles-101-lean"
+kind = "lean"
+claims = "m >= 102 given 2^71 and Rhin's bound; Apache-2.0"
+status = "UNCHECKED"
+checked = "2026-11-29"
+
+[[work]]
+id = "LIB-MMUSSON"
+url = "https://github.com/mmusson/collatz"
+kind = "lean"
+claims = "Steiner/Simons finite range, log2 3 irrationality measure, kernel range < 2^20*280; Apache-2.0"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "YAH-DAMBROSIO"
+url = "https://github.com/andresdambrosio/Collatz"
+kind = "lean"
+claims = ">= 15,601 odd steps per cycle; Collatz equivalent to termination of the Yolcu-Aaronson-Heule rewriting system; Apache-2.0"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "STMT-DEEPMIND"
+url = "https://github.com/google-deepmind/formal-conjectures"
+kind = "lean"
+claims = "canonical statements Wikipedia/CollatzConjecture.lean and ErdosProblems/1135.lean (sorry); Apache-2.0"
+status = "SCANNED"
+checked = "2026-11-29"
+
+[[work]]
+id = "BARINA-2-71"
+url = "https://pcbarina.fit.vutbr.cz"
+kind = "computation"
+claims = "all n < 2^71 converge (J. Supercomputing 81:810, 2025); no formal certificate"
+status = "CITED"
+checked = "2026-11-29"
+
+[[work]]
+id = "HERCHER-2023"
+url = "https://doi.org/10.1080/10586458.2023.2165102"
+kind = "paper"
+claims = "no m-cycles m <= 91; corrigendum June 2026 (Thm 21 flaw)"
+status = "CITED"
+checked = "2026-11-29: DOI not re-checked"
+
+[[work]]
+id = "SIMONS-DEWEGER-2005"
+url = "https://doi.org/10.4064/aa117-1-3"
+kind = "paper"
+claims = "no m-cycles m <= 68"
+status = "CITED"
+checked = "2026-11-29: DOI not re-checked"
+
+[[work]]
+id = "STEINER-1977"
+url = "https://www.semanticscholar.org/search?q=Steiner%20A%20theorem%20on%20the%20Syracuse%20problem"
+kind = "paper"
+claims = "no 1-cycles (Congressus Numerantium 20, 1977)"
+status = "CITED"
+checked = "2026-11-29"
+
+[[work]]
+id = "CCCHALLENGE"
+url = "https://ccchallenge.org"
+kind = "other"
+claims = "registry of 395 Collatz papers with formalisation and audit status; JSON API /api/papers"
+status = "SCANNED"
+checked = "2026-11-29: 17 papers formalised in Lean, 1 audited"
+
+[[work]]
+id = "EXPLOIT-XRCHZ"
+url = "https://github.com/xrchz/CollatzLean"
+kind = "lean"
+claims = "fake disproof via Lean kernel bug lean4#14576 (fixed 4.32.2); anything built on an older toolchain must be rebuilt"
+status = "REJECTED"
+checked = "2026-11-29"
