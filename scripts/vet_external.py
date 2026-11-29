@@ -93,7 +93,7 @@ def build_and_audit(src: pathlib.Path, root: str) -> dict:
             "nonstandard_axioms": bad}
 
 
-def vet(url: str, rev: str, root: str, build: bool) -> dict:
+def vet(url: str, rev: str, root: str | None, build: bool) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         src = pathlib.Path(tmp) / "repo"
         subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", url, str(src)], check=True)
@@ -138,8 +138,10 @@ def main() -> int:
     args = ap.parse_args()
     if args.self_test:
         return self_test()
-    if not args.url or not args.root:
-        ap.error("url and --root are required")
+    if not args.url:
+        ap.error("url is required")
+    if args.build and not args.root:
+        ap.error("--build needs --root")
     print(json.dumps(vet(args.url, args.rev, args.root, args.build), indent=2))
     return 0
 

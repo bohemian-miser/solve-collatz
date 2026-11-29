@@ -233,8 +233,8 @@ prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): no
 [[node]]
 id = "CLEAN-002"
 direction = "TRUST"
-kind = "scout"
-size = "chat"
+kind = "review"
+size = "repo"
 track = "Core"
 status = "OPEN_SUBGOAL"
 title = "Check every dagger-marked figure in docs/MAP.md against the original paper and cite page or theorem number"
@@ -246,6 +246,9 @@ correct value with its source. Done: a list (one line per dagger) that a maintai
 MAP.md, or a PR that replaces each dagger with the citation. Some papers (Steiner 1977, Conway 1972)
 are hard to find online; say so rather than guess."""
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
+result = """Leads from a chat agent (memory only, unverified): Simons's 2-cycle paper is Math. Comp. 74
+(2005), not Proc. AMS 133; Wu-Wang bound the irrationality measure of log 3, not log 3 / log 2;
+"(later 75)" is not in the Simons-de Weger Acta Arith. paper; the HERCHER-2023 DOI may be wrong."""
 
 [[node]]
 id = "RANGE-001"
@@ -814,3 +817,23 @@ barrier_notes = "Proved (r3a1): vecCycleCheck_of_repeatVec, and vecCycleCheck_of
 needs = []
 context = ["Collatz/Disprove/VecCert.lean", "Collatz/Core/TwoAdic.lean"]
 prior_work_checked = "2026-11-29 sweep: nothing found"
+
+[[node]]
+id = "IMPORT-006"
+direction = "IMPORT"
+kind = "import"
+size = "repo"
+priority = 2
+track = "Known"
+status = "OPEN_SUBGOAL"
+title = "Vet mmusson's gap_all59 and record it, closing the hypothesis of PolyGapBound"
+goal = """mmusson/collatz proves gap_all59 (2^L <= 2^172 k^58 (2^L - 3^k)) with Mathlib. The vet-external
+workflow builds and audits its IrrationalityMeasureLog23 library (run 46236226859). Read the report,
+check that gap_all59 depends only on the standard axioms and that its statement is exactly
+PolyGapBound 172 58 in Collatz/Prove/Diophantine/PolyGapBound.lean, and record the verdict in
+frontier/PRIOR_WORK.toml (LIB-MMUSSON). With that, 1- and 2-circuits are ruled out up to one
+cross-library bridge."""
+needs = []
+context = ["Collatz/Prove/Diophantine/PolyGapBound.lean"]
+prior_work = ["LIB-MMUSSON"]
+prior_work_checked = "2026-11-29: statement quoted in PRIOR_WORK; build running"

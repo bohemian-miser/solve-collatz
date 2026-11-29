@@ -134,6 +134,10 @@ def check(path: pathlib.Path, extra: str = "", root: pathlib.Path = REPO_ROOT,
     keep = [l for l in out.splitlines() if "depends on axioms" not in l
             and "does not depend on any axioms" not in l]
     report = "\n".join(keep[:200] + [f"non-standard axioms: {b}" for b in bad])
+    if "object file" in out and "does not exist" in out:
+        report += ("\n\nHint: an imported module is not built. Check this file together with it: "
+                   "`check_file.py <imported module file> --with <this file>`, or build just that "
+                   "module with `lake build <Module.Name>`.")
     return ok, report
 
 

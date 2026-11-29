@@ -36,7 +36,7 @@ import claims as claims_mod  # noqa: E402
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATUSES = {"PROVED", "PARTIAL", "OPEN_SUBGOAL", "IN_PROGRESS", "REFUTED", "BARRIER_BLOCKED"}
 IMPORTABLE = {"yes", "no", "needs-mathlib", "unknown"}
-KINDS = {"prove", "import", "scout", "tooling", "search"}
+KINDS = {"prove", "import", "scout", "tooling", "search", "review"}
 SIZES = {"chat", "repo", "compute"}
 MODES = {"exploit", "explore"}
 BETTER = {"higher", "lower"}
@@ -46,6 +46,7 @@ BEST_EVIDENCE = {"lean": "lean_decl", "cited": "prior_work", "claimed": "prior_w
 ATTEMPT_EVIDENCE = {"note", "counterexample", "nogo", "ceiling"}
 PROVED_EVIDENCE = ATTEMPT_EVIDENCE - {"note"}
 CONTEXT_CHAR_LIMIT = 60000  # whole packet
+CHAT_CHAR_LIMIT = 25000  # packets for size = "chat" nodes
 FILE_CHAR_LIMIT = 9000  # one file in full; longer files are shown as an outline
 
 
@@ -253,11 +254,15 @@ def suggest(data: dict, mode: str | None, size: str | None, rng: random.Random) 
     return rng.choice(top)
 
 
-def intro(data: dict, task_id: str, title: str) -> list[str]:
+def intro(data: dict, task_id: str, title: str, kind: str = "prove") -> list[str]:
     prob = data["problem"]
+    access = ("This task needs the sources it names (papers, outside repositories); without them, "
+              "say what you could not check rather than answering from memory."
+              if kind in ("review", "import") else
+              "Everything you need is in this message; you do not need repository access.")
     return [f"# Task {task_id}: {title}", "",
             f"You are helping a public Lean 4 project ({prob.get('title', 'an open problem')}). "
-            "Everything you need is in this message; you do not need repository access.", ""]
+            + access, ""]
 
 
 def prior_lines(data: dict, refs: list[str]) -> list[str]:
@@ -286,25 +291,39 @@ def prior_index_lines(data: dict) -> list[str]:
     return out + [""]
 
 
+DECL_START = re.compile(r"(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|public|partial)"
+                        r"\s+)*(theorem|lemma|def|abbrev|structure|inductive|class|instance|example)\b")
+
+
 def lean_outline(text: str) -> str:
-    """Declarations and docstrings of a Lean file with proof bodies dropped."""
-    out, keep = [], True
+    """A Lean file with theorem proofs replaced by `...`; definitions, structures and docstrings
+    are kept whole, so a reader sees what every function computes."""
+    out: list[str] = []
+    mode = "keep"  # keep | header (theorem statement, until `:=`) | skip (proof body)
+    in_comment = False
     for line in text.splitlines():
-        head = line.lstrip()
-        starts = re.match(r"(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|public)\s+)*"
-                          r"(theorem|lemma|def|abbrev|structure|inductive|class|instance)\b", head)
-        if line.startswith(("/-", "namespace", "end", "section", "open", "import", "public ",
-                            "module", "variable")) or starts:
-            keep = True
-        elif not line.startswith((" ", "\t")) and line.strip():
-            keep = False
-        if keep:
+        top = bool(line) and not line[0].isspace()
+        if in_comment:
             out.append(line)
-        if starts and ":= by" in line or (starts and line.rstrip().endswith(":=")):
-            keep = False
-        if keep and line.rstrip().endswith((":= by", ":=")) and line.startswith(" "):
-            out.append("  ...")
-            keep = False
+            in_comment = "-/" not in line
+            continue
+        if top and line.startswith("/-"):
+            out.append(line)
+            in_comment = "-/" not in line[2:]
+            mode = "keep"
+            continue
+        m = DECL_START.match(line) if top else None
+        if m:
+            mode = "header" if m.group(1) in ("theorem", "lemma", "instance", "example") else "keep"
+        elif top:
+            mode = "keep"
+        if mode == "skip":
+            continue
+        out.append(line)
+        if mode == "header" and ":=" in line:
+            if line.rstrip().endswith((":= by", ":=")) or ":= by" in line:
+                out.append("  ...")
+            mode = "skip"
     return "\n".join(out)
 
 
@@ -327,7 +346,8 @@ def doc_mentions(nid: str, root: pathlib.Path) -> list[str]:
     return (["## What the docs say about this task", ""] + [m + "\n" for m in out]) if out else []
 
 
-def context_lines(data: dict, paths: list[str], root: pathlib.Path) -> list[str]:
+def context_lines(data: dict, paths: list[str], root: pathlib.Path,
+                  budget: int = 0) -> list[str]:
     """`Challenge.lean` and the listed files. Files longer than FILE_CHAR_LIMIT are shown as an
     outline (declarations and docstrings, no proofs); the packet stops at CONTEXT_CHAR_LIMIT."""
     challenge = root / data["problem"].get("challenge_file", "Challenge.lean")
@@ -337,7 +357,7 @@ def context_lines(data: dict, paths: list[str], root: pathlib.Path) -> list[str]
     out: list[str] = []
     if files:
         out += ["## Context files", ""]
-    budget = CONTEXT_CHAR_LIMIT
+    budget = budget or CONTEXT_CHAR_LIMIT
     for rel in files:
         if not (root / rel).exists():
             continue
@@ -420,7 +440,7 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
     node = next((n for n in data["nodes"] if n["id"] == nid), None)
     if node is None:
         raise SystemExit(f"no node {nid}")
-    out = intro(data, nid, node["title"])
+    out = intro(data, nid, node["title"], node.get("kind", "prove"))
     if node.get("goal"):
         out += ["## Goal", "", node["goal"].strip(), ""]
     if node.get("statement"):
@@ -434,19 +454,27 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
         c = data["claims"][nid]
         out += [f"Note: {c.get('by')} has claimed this task until {c.get('expires_at')}"
                 f" ({c.get('note', '')}). Coordinate or pick another.", ""]
+    decls = node.get("lean_decl", [])
+    if decls:
+        decls = [decls] if isinstance(decls, str) else decls
+        out += ["## Main declarations", ""] + [f"- `{d}`" for d in decls] + [""]
     if node.get("result"):
         out += ["## Done so far", "", node["result"].strip(), ""]
     kind = node.get("kind", "prove")
     out += doc_mentions(nid, root)
     if kind == "scout":
         out += prior_index_lines(data)
-    out += context_lines(data, node_files(data, node), root)
-    if kind != "scout":
+    budget = CHAT_CHAR_LIMIT if node.get("size") == "chat" else CONTEXT_CHAR_LIMIT
+    out += context_lines(data, node_files(data, node), root, budget)
+    if kind not in ("scout", "review"):
         out += rules_lines(data)
     out += ["## What to send back", ""] + SEND_BACK.get(kind, SEND_BACK["prove"])
     form = "Propose a direction" if kind == "scout" else "Submit work"
+    form_note = (" (or, without GitHub, send it to whoever gave you this task)"
+                 if kind == "scout" else "")
     out += ["3. One line: anything about this task or its instructions that slowed you down.", "",
-            f"A person submits this with the project's `{form}` issue form, naming `{nid}`.", ""]
+            f"A person submits this with the project's `{form}` issue form{form_note}, naming "
+            f"`{nid}`.", ""]
     return "\n".join(out)
 
 
@@ -460,6 +488,9 @@ SEND_BACK = {
     "import": ["1. What you checked (build, axioms, the statement against ours) and the verdict: "
                "usable, usable with changes, or not, with reasons.",
                "2. If usable, the bridge theorem statement linking it to our definitions."],
+    "review": ["1. One line per item checked: what the source says (with page or theorem number), "
+               "or `could not check` and why. Do not fill gaps from memory.",
+               "2. The corrections to make, if any."],
     "tooling": ["1. The script or change, with a `--self-test`.",
                 "2. Two or three sentences on what it replaces."],
     "search": ["1. The search parameters and range covered, the result, and how to reproduce it.",
@@ -637,6 +668,9 @@ def main() -> int:
     nx.add_argument("--size", choices=sorted(SIZES))
     nx.add_argument("--seed", type=int)
     nx.add_argument("--claim", metavar="NAME", help="claim the suggestion for NAME (shared file)")
+    nx.add_argument("--kind", choices=sorted(KINDS), help="only nodes of this kind")
+    ls = sub.add_parser("list")
+    ls.add_argument("--all", action="store_true", help="include proved and blocked nodes")
     pk = sub.add_parser("packet")
     pk.add_argument("node")
     bd = sub.add_parser("board")
@@ -656,7 +690,21 @@ def main() -> int:
                   f"{len(data['prior'])} prior-work entries, {len(data['boards'])} boards, "
                   f"{sum(map(len, data['attempts'].values()))} attempts.")
         return 1 if errors else 0
+    if args.cmd == "list":
+        ready = {n["id"] for n in open_nodes(data)}
+        for n in data["nodes"] + [dict(b, board=b["id"]) for b in data["boards"]]:
+            st = n.get("status", "active")
+            if not args.all and st not in ("OPEN_SUBGOAL", "PARTIAL", "active"):
+                continue
+            mark = ("claimed:" + data["claims"][n["id"]].get("by", "?")
+                    if n["id"] in data["claims"] else ("ready" if n["id"] in ready else "blocked"))
+            print(f"{n['id']:14} {st:15} {n.get('kind', 'prove'):8} {n.get('size', 'repo'):7} "
+                  f"{mark:16} {n['title'][:70]}")
+        return 0
     if args.cmd == "next":
+        if args.kind:
+            data["nodes"] = [n for n in data["nodes"] if n.get("kind", "prove") == args.kind]
+            data["boards"] = [] if args.kind != "prove" else data["boards"]
         rng = random.Random(args.seed)
         node = suggest(data, args.mode, args.size, rng)
         while node is not None and args.claim:
