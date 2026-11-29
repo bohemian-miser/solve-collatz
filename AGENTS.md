@@ -83,10 +83,11 @@ Use these before writing your own. Each one replaces steps agents used to redo b
 | `search/engine.py` | Compile, run and determinism-check a C engine. Copy `search/example_engine/` to start a new one. |
 | `scripts/native_cache.py` | Content-hashed binary cache and strict JSON read/write. |
 | `python3 search/barrier_redteam.py --check-stopping-bound "<expr>"` | Tests a candidate bound or invariant against the `3n-1`, `5n+1` and negative-integer barrier maps before you try to prove it. |
-| `python3 search/cycle_hunter.py` | Exact 1/2/3-circuit cycle search and `log2(3)` convergents; emits a `NontrivialCycleCert` on a hit. |
+| `python3 search/cycle_hunter.py` | Exact 1/2/3-circuit cycle search and `log2(3)` convergents; emits a `Collatz/Disprove/FastCert.lean` certificate on a hit (`emit_lean_cert`). |
 | `python3 search/glide_hunter/run_glide_hunter.py` | C engine for stopping-time, glide and record sweeps over ranges and Mersenne seeds. |
 | `python3 search/mcircuit_hunter/run_mcircuit_hunter.py` | C engine for exhaustive m-circuit sweeps (m = 2..7) and the convergent-window hunter. |
 | `python3 search/range_cert/gen_shells.py --to <b>` | Generates kernel range-check modules proving every `2 ≤ n < 2^b` has finite stopping time (one `decide +kernel` bucket per module, so Lake checks them in parallel). Cost is about 0.7 ms of kernel time per sieve survivor; `search/range_cert/shell_profile.c` counts survivors per shell. |
+| `python3 search/range_cert/ratio_chain.py --best <b>` | Picks the `log2 3` convergent pair giving the best Eliahou cycle bound for a cited range `2^b` and prints the arguments for `syracuseCycle_bounds_of_ratios`; with no flags it regenerates the bound chain in `Collatz/Known/BarinaCycleBounds.lean`, and `--check` tells you if that block is stale. |
 
 **Add to this table as you go.** If you write a script or helper that another agent would otherwise rewrite (a search harness, a certificate emitter, a log checker, a way to find something in the repo quickly), put it in `scripts/` or `search/`, give it a `--self-test` that `search/ci_checks.sh` runs, and add a row here in the same PR. If it is not specific to this problem, open the PR against `solve-anything` so every instance gets it.
 

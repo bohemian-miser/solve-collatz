@@ -13,7 +13,7 @@ Capabilities:
   4. Rational / 2-adic near-cycle analyzer computing `x(v) = C(v) / (2^S - 3^k) in Z_(2)`
      and tracking closest fractional near-misses `||x(v)||`.
   5. End-to-end `--self-test` verifying generalized maps (`3n - 1` at 5, `5n + 1` at 13),
-     CF convergents, 2-adic barrier points, and verbatim alignment with `Collatz/Disprove/Cert.lean`.
+     CF convergents, 2-adic barrier points, and certificates that use `Collatz/Disprove/FastCert.lean`.
   6. Reproducible JSON sweep logging (`--log-json <path>`) with SHA-256 digests.
 """
 
@@ -129,66 +129,124 @@ def analyze_2adic_near_cycle(exps: tuple[int, ...], a: int = 3, b: int = 1) -> d
     }
 
 
-def emit_lean_cert(start: int, period: int) -> str:
-    return f"""-- Auto-generated Track B Counterexample Certificate
-import Collatz.Disprove.Cert
+# Certificates use `Collatz/Disprove/FastCert.lean`. `NontrivialCycleCert` in `Cert.lean` cannot
+# be filled for a real cycle: its `returns := by decide` fails above about 100 steps, and every
+# non-trivial cycle has more than 40328. Blocks of `FAST_CERT_BLOCK` Terras steps cost one kernel
+# loop iteration each; a cycle longer than `FAST_CERT_SEGMENT_BLOCKS` blocks is split into
+# segments, one declaration each, because one long `decide +kernel` runs out of memory.
+FAST_CERT_BLOCK = 8
+FAST_CERT_SEGMENT_BLOCKS = 20000
 
-theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=
-  SolveCollatz.Disprove.NontrivialCycleCert.disproves_collatz
-    {{ start := {start}
-      period := {period}
-      start_pos := by decide
-      period_pos := by decide
-      returns := by decide
-      avoids_one := by decide }}
-"""
+
+def terras_steps_for_period(start: int, period: int) -> int:
+    """Number of Terras steps `n -> n/2` or `n -> (3n+1)/2` that make up `period` Collatz steps
+    from `start`. Raises ValueError if the period ends between `3n+1` and its halving."""
+    if start <= 0 or period <= 0:
+        raise ValueError("start and period must be positive")
+    n, pos, steps = start, 0, 0
+    while pos < period:
+        if n % 2:
+            n, pos = (3 * n + 1) // 2, pos + 2
+        else:
+            n, pos = n // 2, pos + 1
+        steps += 1
+    if pos != period:
+        raise ValueError("period ends right after a 3n+1 step; start the certificate at an odd element")
+    return steps
+
+
+def _terras_iter(n: int, t: int) -> int:
+    for _ in range(t):
+        n = (3 * n + 1) // 2 if n % 2 else n // 2
+    return n
+
+
+def emit_lean_cert(
+    start: int,
+    period: int,
+    block: int = FAST_CERT_BLOCK,
+    segment_blocks: int = FAST_CERT_SEGMENT_BLOCKS,
+) -> str:
+    """Lean file proving `CollatzDisproof` from a claimed cycle `(start, period)`, with the period
+    in Collatz steps. An even start is first halved to an odd one on the same cycle, so the
+    period ends on a Terras step boundary. See `emit_lean_cert_terras`."""
+    while start > 0 and start % 2 == 0:
+        start //= 2
+    return emit_lean_cert_terras(start, terras_steps_for_period(start, period), block, segment_blocks)
+
+
+def emit_lean_cert_terras(
+    start: int,
+    t: int,
+    block: int = FAST_CERT_BLOCK,
+    segment_blocks: int = FAST_CERT_SEGMENT_BLOCKS,
+) -> str:
+    """Lean file proving `CollatzDisproof` from a claimed cycle of `t` Terras steps through
+    `start` (for an odd start, `t` is the number of halvings S). The file only compiles if the
+    cycle is real: the kernel recomputes every value."""
+    head = (
+        f"-- Auto-generated Track B counterexample certificate: start {start}, {t} Terras steps\n"
+        "import Collatz.Disprove.FastCert\n\n"
+    )
+    if t <= block * segment_blocks:
+        q, r = divmod(t, block)
+        return head + (
+            "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=\n"
+            "  SolveCollatz.Disprove.collatzDisproof_of_fastCycleCheck\n"
+            f"    (K := {block}) (q := {q}) (r := {r})\n"
+            f"    (n := {start}) (by decide +kernel)\n"
+        )
+    seg_len = block * segment_blocks
+    out = [head]
+    x, done, i, prev = start, 0, 0, ""
+    while done < t:
+        length = min(seg_len, t - done)
+        y = _terras_iter(x, length)
+        q, r = divmod(length, block)
+        out.append(
+            f"theorem cycle_seg_{i} :\n    SolveCollatz.terrasIter {length}\n      {x}\n"
+            f"      = {y} :=\n"
+            "  SolveCollatz.Disprove.terrasIter_of_fastOrbitCheck_eq\n"
+            f"    (K := {block}) (q := {q}) (r := {r}) (by decide +kernel) rfl\n\n"
+        )
+        if prev:
+            out.append(
+                f"theorem cycle_upto_{i} :\n    SolveCollatz.terrasIter {done + length}\n"
+                f"      {start}\n      = {y} :=\n"
+                f"  SolveCollatz.Disprove.terrasIter_trans_eq {prev} cycle_seg_{i} rfl\n\n"
+            )
+            prev = f"cycle_upto_{i}"
+        else:
+            prev = f"cycle_seg_{i}"
+        x, done, i = y, done + length, i + 1
+    out.append(
+        "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=\n"
+        "  SolveCollatz.Disprove.collatzDisproof_of_terrasCycle\n"
+        f"    (t := {t})\n    (n := {start})\n    (by decide) (by decide) {prev}\n"
+    )
+    return "".join(out)
 
 
 def validate_lean_cert_against_source(cert_text: str, cert_lean_path: pathlib.Path) -> list[str]:
-    """Confirm emitted `NontrivialCycleCert` syntax matches `Collatz/Disprove/Cert.lean` verbatim
-    and satisfies repository Lean source hygiene rules."""
+    """Check an emitted certificate against `Collatz/Disprove/FastCert.lean`: every
+    `SolveCollatz.Disprove.<name>` it uses is a theorem there, and it obeys the source rules.
+    This is a text check; only Lean decides whether the certificate holds."""
     errors: list[str] = []
     if not cert_lean_path.exists():
         return [f"Missing Lean certificate definition: {cert_lean_path}"]
-
     src = cert_lean_path.read_text(encoding="utf-8")
     if "namespace SolveCollatz.Disprove" not in src:
-        errors.append("Cert.lean missing `namespace SolveCollatz.Disprove`")
-
-    m_struct = re.search(
-        r"structure\s+NontrivialCycleCert\s+where\b(.*?)\n\s*\n",
-        src,
-        flags=re.DOTALL,
-    )
-    if not m_struct:
-        errors.append("Cert.lean missing `structure NontrivialCycleCert where`")
-        return errors
-
-    expected_fields = re.findall(r"^\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*:", m_struct.group(1), flags=re.M)
-    if not expected_fields:
-        errors.append("Failed to parse NontrivialCycleCert fields from Cert.lean")
-        return errors
-
-    if "theorem NontrivialCycleCert.disproves_collatz (c : NontrivialCycleCert) : CollatzDisproof" not in src:
-        errors.append("Cert.lean missing `NontrivialCycleCert.disproves_collatz` theorem signature")
-
-    if "import Collatz.Disprove.Cert" not in cert_text:
-        errors.append("Emitted cert missing `import Collatz.Disprove.Cert`")
-    if "SolveCollatz.Disprove.NontrivialCycleCert.disproves_collatz" not in cert_text:
-        errors.append("Emitted cert missing `SolveCollatz.Disprove.NontrivialCycleCert.disproves_collatz`")
-    if ": SolveCollatz.CollatzDisproof :=" not in cert_text:
-        errors.append("Emitted cert missing `: SolveCollatz.CollatzDisproof :=`")
-
-    m_lit = re.search(r"\{(.*)\}", cert_text, flags=re.DOTALL)
-    if not m_lit:
-        errors.append("Emitted cert missing `{ ... }` NontrivialCycleCert literal")
-        return errors
-
-    emitted_fields = re.findall(r"\b([a-zA-Z_][a-zA-Z0-9_]*)\s*:=", m_lit.group(1))
-    if emitted_fields != expected_fields:
-        errors.append(
-            f"Emitted struct fields {emitted_fields} != Cert.lean fields {expected_fields}"
-        )
+        errors.append(f"{cert_lean_path.name} missing `namespace SolveCollatz.Disprove`")
+    if "import Collatz.Disprove.FastCert" not in cert_text:
+        errors.append("Emitted cert missing `import Collatz.Disprove.FastCert`")
+    if "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=" not in cert_text:
+        errors.append("Emitted cert missing `theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof`")
+    used = set(re.findall(r"SolveCollatz\.Disprove\.([A-Za-z_][A-Za-z0-9_]*)", cert_text))
+    if not used:
+        errors.append("Emitted cert uses nothing from SolveCollatz.Disprove")
+    for name in sorted(used):
+        if not re.search(rf"^theorem {name}\b", src, flags=re.M):
+            errors.append(f"Emitted cert uses `{name}`, not a theorem in {cert_lean_path.name}")
 
     for idx, line in enumerate(cert_text.splitlines(), 1):
         if len(line) > 100:
@@ -635,10 +693,16 @@ def run_self_test(repo_root: pathlib.Path) -> tuple[bool, dict[str, Any]]:
     checks.append({"name": "5n+1_cycle_13", "passed": found_13, "hits": [dataclasses.asdict(h) for h in hits_5p1]})
     all_ok = all_ok and found_13
 
-    # 3. Exact Lean NontrivialCycleCert syntax match against Collatz/Disprove/Cert.lean
-    cert_path = repo_root / "Collatz" / "Disprove" / "Cert.lean"
-    sample_cert = emit_lean_cert(start=5, period=5)
+    # 3. Emitted certificates (one-piece and segmented) only use theorems of FastCert.lean
+    cert_path = repo_root / "Collatz" / "Disprove" / "FastCert.lean"
+    sample_cert = emit_lean_cert(start=27, period=111)
     schema_errs = validate_lean_cert_against_source(sample_cert, cert_path)
+    seg_cert = emit_lean_cert(start=27, period=111, block=8, segment_blocks=4)
+    schema_errs += validate_lean_cert_against_source(seg_cert, cert_path)
+    if seg_cert.count("theorem cycle_seg_") != 3 or "= 1 :=" not in seg_cert:
+        schema_errs.append("segmented sample cert for 27 should have 3 segments ending at 1")
+    if terras_steps_for_period(27, 111) != 70:
+        schema_errs.append("terras_steps_for_period(27, 111) != 70")
     schema_ok = len(schema_errs) == 0
     checks.append({"name": "lean_cert_verbatim_schema", "passed": schema_ok, "errors": schema_errs})
     all_ok = all_ok and schema_ok

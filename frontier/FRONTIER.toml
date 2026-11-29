@@ -188,9 +188,11 @@ needs = ["RANGE-001"]
 id = "RANGE-003"
 direction = "CYCLES"
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D1.3 Generic theorem: verified range B implies cycle-length bound L(B) via log2(3) convergents"
+lean_file = "Collatz/Known/BarinaCycleBounds.lean"
 needs = ["KNOWN-003"]
+barrier_notes = "syracuseCycle_bounds_of_ratios takes any range M and kernel-checkable bounds on 2^p / 3^q at Farey neighbours; ratio_ge_i / ratio_le_i bound convergents 11..22 of log2 3 by a rounded CF recurrence (no power above 2^50508 is evaluated; search/range_cert/ratio_chain.py generates them and --best BITS picks the pair for a range). Instances with the range as a named hypothesis: 2^60 gives k >= 397573379, length >= 1027712276; 2^68 (hence Barina 2^71, collatzCycle_length_ge_of_barina) gives k >= 72057431991, S >= 114208327604, length >= 186265759595. 2^71 gives nothing more with consecutive convergents. Same barrier separation as KNOWN-003 (integrality + 1 < n_min)."
 prior_work = ["LIB-VISVIRIAL", "ELIAHOU-TANGENTSTORM", "BARINA-2-71"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -244,9 +246,11 @@ prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet
 id = "STRUCT-001"
 direction = "IMPORT"
 track = "Core"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D3.1 Prove CollatzConjecture equivalent to the google-deepmind/formal-conjectures statement"
+lean_file = "Collatz/Core/StatementBridge.lean"
 needs = ["CORE-001"]
+barrier_notes = "Statement bridge only, no mathematics. formal-conjectures uses Mathlib (Even, Nat.iterate) and we do not, so the file copies both definitions word for word and proves collatzConjecture_iff_formalConjectures (any Decidable instance) plus the generic collatzConjecture_iff_of_iterate, which a Mathlib project closes with Nat.even_iff, Function.iterate_zero_apply and Function.iterate_succ_apply (that Mathlib-side step is not compiled here)."
 prior_work = ["STMT-DEEPMIND"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -263,9 +267,11 @@ prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): no
 id = "STRUCT-003"
 direction = "STRUCT"
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "IN_PROGRESS"
 title = "D3.3 Monks (2006): the conjecture holds iff it holds on any fixed arithmetic progression"
+lean_file = "Collatz/Known/MonksProgression.lean"
 needs = ["CORE-001"]
+barrier_notes = "An equivalence, not a proof route: it transfers truth and falsity alike, so it does not have to fail on the barrier maps. Phase 1 (MonksProgression.lean, Lean core, no Mathlib): collatzConjecture_iff_progression for every difference d = 2^e * 3^f, from exists_ancestor_in_class (if 3 does not divide m > 0, every class mod 2^e and mod 3^f has arbitrarily large y reaching m), two_pow_hits (2 is a primitive root mod 3^N) and the Terras shift law. Open: differences with a prime factor p >= 5. Needs Monks' block P0^f P1 P0^f P1^f P0^2, which acts as x -> x + 1 mod b when 2^(f+1) = 3^(f+1) = 1 mod b, so an order-of-2-and-3-mod-b lemma (pigeonhole, absent from core) and 3-adic admissibility of the block (visvirial adm_class)."
 prior_work = ["LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -303,9 +309,11 @@ prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet
 id = "DISPROVE-004"
 direction = "TRUST"
 track = "Disprove"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "D5.1 Fast NontrivialCycleCert.returns checker via composed parity-vector affine maps"
+lean_file = "Collatz/Disprove/FastCert.lean"
 needs = ["DISPROVE-001", "CORE-003"]
+barrier_notes = "Track B tooling, no barrier content. The old returns field fails by evaluation: decide at 111 steps, decide +kernel near 10^4 (deep recursion), avoidsOneLoop near 4*10^5 (memory). FastCert: a cycle through n > 4 avoids 1 for free (collatzIter_ne_one_of_cycle); orbits run in blocks of K Terras steps via terrasIter_mod_eq with a kernel-built, kernel-checked 2^K table; long cycles split into per-declaration segments (terrasIter_trans_eq). Measured on 2^10000-1 (134,404 Collatz steps): single forced steps 4.5 s CPU, K = 8 blocks 0.9 s. cycle_hunter.emit_lean_cert and run_mcircuit_hunter emit this form. Open: a reusable proved table so segments skip tableOK; no counterexample exists to test the cycle path end to end, only orbits and rejected non-cycles."
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
 
 [[node]]

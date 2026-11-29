@@ -42,7 +42,7 @@ from native_cache import (  # type: ignore  # noqa: E402
 )
 
 C_SOURCE = REPO_SEARCH_DIR / "mcircuit_hunter.c"
-CERT_LEAN = REPO_ROOT / "Collatz" / "Disprove" / "Cert.lean"
+CERT_LEAN = REPO_ROOT / "Collatz" / "Disprove" / "FastCert.lean"
 
 DEFAULT_K_MAX = {2: 320, 3: 135, 4: 74, 5: 46, 6: 34, 7: 26}
 CW_M2_PAIRS = ((5, 8), (12, 20), (41, 65), (53, 85), (306, 485), (665, 1055))
@@ -61,20 +61,12 @@ def ensure_compiled(asan: bool = False, force: bool = False) -> pathlib.Path:
     return compile_c("solve_collatz_mcircuit_hunter", C_SOURCE, hash_paths=[REPO_SEARCH_DIR], asan=asan, force=force)
 
 
-def emit_lean_cert(start: int, period: int) -> str:
-    """Emit a Lean `SolveCollatz.Disprove.NontrivialCycleCert` matching `Cert.lean`."""
-    return (
-        "-- Auto-generated Track B Counterexample Certificate\n"
-        "import Collatz.Disprove.Cert\n\n"
-        "theorem discovered_nontrivial_cycle : SolveCollatz.CollatzDisproof :=\n"
-        "  SolveCollatz.Disprove.NontrivialCycleCert.disproves_collatz\n"
-        f"    {{ start := {start}\n"
-        f"      period := {period}\n"
-        "      start_pos := by decide\n"
-        "      period_pos := by decide\n"
-        "      returns := by decide\n"
-        "      avoids_one := by decide }\n"
-    )
+def emit_lean_cert(start: int, s_halvings: int) -> str:
+    """Lean certificate for a hit: an odd cycle element `start` with `s_halvings` halvings per
+    period (that is, `s_halvings` Terras steps). Delegates to `cycle_hunter.emit_lean_cert_terras`."""
+    import cycle_hunter  # type: ignore
+
+    return cycle_hunter.emit_lean_cert_terras(start, s_halvings)
 
 
 def exact_mcircuit_numerator_py(k_vec: tuple[int, ...], l_vec: tuple[int, ...]) -> int:
@@ -109,8 +101,7 @@ def _emit_certs_for_hits(hits: list[dict[str, Any]]) -> list[str]:
     certs: list[str] = []
     for hit in hits:
         start = int(hit["n"])
-        period = int(hit["k"]) + int(hit["s"])
-        certs.append(emit_lean_cert(start=start, period=period))
+        certs.append(emit_lean_cert(start=start, s_halvings=int(hit["s"])))
     return certs
 
 
@@ -484,7 +475,7 @@ def run_self_test(asan: bool = False, threads: int = 4) -> dict[str, Any]:
         d_syn = c_syn // n_syn
         if c_syn % d_syn != 0 or (c_syn // d_syn) != n_syn:
             raise AssertionError(f"Synthetic Mode 2 hit sanity check failed at K={k_syn}")
-        cert_syn = emit_lean_cert(start=n_syn, period=k_syn + s_syn)
+        cert_syn = emit_lean_cert(start=n_syn, s_halvings=s_syn)
         errs_syn = cycle_hunter.validate_lean_cert_against_source(cert_syn, CERT_LEAN)
         if errs_syn:
             raise AssertionError(f"Synthetic K={k_syn} Lean cert validation failed: {errs_syn}")
@@ -498,9 +489,9 @@ def run_self_test(asan: bool = False, threads: int = 4) -> dict[str, Any]:
         raise AssertionError(f"Expected 7 synthetic Lean certs for m=1..7, got {len(synth_certs)}")
     for hit, cert in zip(synth_hits, synth_certs):
         errs = cycle_hunter.validate_lean_cert_against_source(cert, CERT_LEAN)
-        if errs or f"start := {hit['n']}" not in cert:
+        if errs or f"(n := {hit['n']})" not in cert:
             raise AssertionError(f"Synthetic m={hit['m']} Lean cert mismatch: {errs}")
-    print("[OK] RFC-8259 guard, 3n-1/K={41,53,306} hit sanity & Lean NontrivialCycleCert (m=1..7) verified")
+    print("[OK] RFC-8259 guard, 3n-1/K={41,53,306} hit sanity & Lean FastCert certificates (m=1..7) verified")
 
     # 3. Cross-verify against search/cycle_hunter.py on 2-circuits (K <= 18) and 3-circuits (K <= 12)
     py2 = cycle_hunter.scan_2_circuits(18)

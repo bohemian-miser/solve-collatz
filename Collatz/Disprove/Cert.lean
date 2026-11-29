@@ -9,10 +9,13 @@ public import Collatz.Core.Basic
 /-!
 # Formal Counterexample Certificate Verifier (Track B: `Disprove/`)
 
-Any high-speed search engine (Python, Rust, GPU, SAT/SMT) in `search/` that discovers a candidate
-non-trivial Collatz cycle `(n, k)` can emit a `NontrivialCycleCert`. Checking `cert.check = true`
-via Lean's kernel immediately constructs a kernel-verified proof of `SolveCollatz.CollatzDisproof`
-with zero `sorry` and standard axioms only.
+`NontrivialCycleCert` packages a non-trivial Collatz cycle `(n, k)` and its two facts, and
+`NontrivialCycleCert.disproves_collatz` turns it into `SolveCollatz.CollatzDisproof`.
+
+It is not a practical certificate format. The `returns` field cannot be proved by evaluation for
+a real cycle: `decide` fails at about `100` steps and `decide +kernel` at about `10^4` (the kernel
+evaluates `collatzIter` lazily), while every non-trivial cycle is longer than `40328` steps.
+Search tools emit certificates for `Collatz.Disprove.FastCert` instead.
 -/
 
 @[expose] public section
