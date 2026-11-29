@@ -84,6 +84,12 @@ def main() -> int:
     all_errs: list[str] = []
     for f in files:
         all_errs.extend(check_file(f, max_line_len, max_file_lines, max_proof_lines))
+    barrel = root.parent / f"{root.name}.lean"
+    if barrel.exists():
+        imports = [l for l in barrel.read_text(encoding="utf-8").splitlines()
+                   if l.startswith(("import ", "public import "))]
+        if imports != sorted(imports):
+            all_errs.append(f"{barrel.name}: root imports are not sorted alphabetically")
     if all_errs:
         for e in all_errs:
             print("FAIL:", e, file=sys.stderr)
