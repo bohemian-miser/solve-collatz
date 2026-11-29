@@ -466,7 +466,11 @@ theorem log2ThreeCFExt2_det_16_17 : 17087915 * 53715833 = 85137581 * 10781274 + 
   have hlen : (log2ThreeCFExt2.take 17).length % 2 = 1 := by decide
   rw [log2ThreeCFExt2_convergents.2, hlen] at hdet
 
-private theorem cf_witness_twoCircuit_64m :
+/-- Power inequalities for the 2-circuit convergent exclusion up to `K = 64497106`, checked
+with `fastPow`: the convergents `(85137581, 53715833)` and `(17087915, 10781274)` of `log₂ 3`,
+the gap `3 ^ 10781274 ≤ 2 ^ 27 * (2 ^ 17087915 - 3 ^ 10781274)` and
+`64 * 10781274 ^ 2 * 3 ^ 306 ≤ 4 ^ 306`. -/
+theorem cf_witness_twoCircuit_64m :
     2 ^ 85137581 < 3 ^ 53715833 ∧ 3 ^ 10781274 < 2 ^ 17087915 ∧
     (82000000 + 1) * 3 ^ 10781274 ≤ 82000000 * 2 ^ 17087915 ∧
     3 ^ 10781274 ≤ 2 ^ 27 * (2 ^ 17087915 - 3 ^ 10781274) ∧
@@ -495,7 +499,9 @@ private theorem pow_add_lt_pow_add (a b e₁ e₂ e₁' e₂' s s' : Nat)
   exact Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right h₁ hb)
     (Nat.mul_le_mul_left (b ^ e₁') (Nat.le_of_lt h₂))
 
-private theorem cf_witness_twoCircuit_extra :
+/-- The gap at `(17087915, 10781274)`, `16 * 4 ^ 27 * 3 ^ 10781274 ≤ 4 ^ 10781274`, and the
+halving bound `2 ^ 102225495 < 3 ^ 64497107` used for `102225496 ≤ S` on 2-circuits. -/
+theorem cf_witness_twoCircuit_extra :
     3 ^ 10781274 ≤ 2 ^ 27 * (2 ^ 17087915 - 3 ^ 10781274) ∧
     16 * 4 ^ 27 * 3 ^ 10781274 ≤ 4 ^ 10781274 ∧ 2 ^ 102225495 < 3 ^ 64497107 := by
   have hpow_self := cf_witness_twoCircuit_64m.2.2.2.1
@@ -516,7 +522,7 @@ private theorem halving_ge_of_k_ge {K S k₀ s₀ : Nat}
   · exact hs
   · exact absurd h2lt (Nat.not_lt_of_ge (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)))
 
-/-- **Flagship Unconditional 2-Circuit Elimination (`K ≤ 64497106`, zero `native_decide`):**
+/-- **Unconditional 2-Circuit Elimination (`K ≤ 64497106`, zero `native_decide`):**
 there is no non-trivial positive 2-circuit Collatz cycle with `k₁ + k₂ ≤ 64497106`
 (a `2,224,038x` leap over `no_nontrivial_twoCircuit_le_29`). -/
 theorem no_nontrivial_twoCircuit_le_64497106 :
@@ -699,7 +705,9 @@ private theorem cf_semi_det_665 (c : Nat) :
     (c * 1054 + 485) * 665 = 1054 * (c * 665 + 306) + 1 :=
   cf_semiconvergent_det (prev := (485, 306)) (cur := (1054, 665)) c (by decide)
 
-private theorem mCircuit_32k_witness_A :
+/-- Gap and valley-band inequalities at `M = 32768` for the semiconvergents
+`(2593, 1636)`, `(3647, 2301)`, `(12079, 7621)`, `(13133, 8286)`, checked with `fastPow`. -/
+theorem mCircuit_32k_witness_A :
     ((1070 + 1) * 3 ^ 1636 ≤ 1070 * 2 ^ 2593 ∧
       (32768 + 1) ^ (4 * 6) * 1070 ^ 1 ≤ 32768 ^ (4 * 6) * (1070 + 1) ^ 1 ∧
       (32768 + 1) ^ (5 * 6) * 1070 ^ 1 ≤ 32768 ^ (5 * 6) * (1070 + 1) ^ 1) ∧
@@ -724,7 +732,9 @@ private theorem mCircuit_32k_witness_A :
     fastPow_eq 3 7621 (by decide), fastPow_eq 2 12079 (by decide),
     fastPow_eq 3 8286 (by decide), fastPow_eq 2 13133 (by decide)] at h
 
-private theorem mCircuit_32k_witness_B :
+/-- Gap and valley-band inequalities at `M = 32768` for the semiconvergents
+`(16295, 10281)` to `(22619, 14271)`, checked with `fastPow`. -/
+theorem mCircuit_32k_witness_B :
     ((2722 + 1) * 3 ^ 10281 ≤ 2722 * 2 ^ 16295 ∧
       (32768 + 1) ^ (3 * 4) * 2722 ^ 1 ≤ 32768 ^ (3 * 4) * (2722 + 1) ^ 1) ∧
     ((4229 + 1) * 3 ^ 12276 ≤ 4229 * 2 ^ 19457 ∧
@@ -756,7 +766,9 @@ private theorem mCircuit_32k_witness_B :
     fastPow_eq 3 13606 (by decide), fastPow_eq 2 21565 (by decide),
     fastPow_eq 3 14271 (by decide), fastPow_eq 2 22619 (by decide)] at h
 
-private theorem mCircuit_32k_halvings_witness :
+/-- `2 ^ 23672 < 3 ^ 14936`, `2 ^ 22618 < 3 ^ 14271` and `2 ^ 21564 < 3 ^ 13606`, used to turn
+odd-step bounds into halving bounds at `M = 32768`. -/
+theorem mCircuit_32k_halvings_witness :
     2 ^ 23672 < 3 ^ 14936 ∧ 2 ^ 22618 < 3 ^ 14271 ∧ 2 ^ 21564 < 3 ^ 13606 := by
   have h : fastPow 2 23672 < fastPow 3 14936 ∧ fastPow 2 22618 < fastPow 3 14271 ∧
       fastPow 2 21564 < fastPow 3 13606 := by decide
@@ -799,7 +811,7 @@ theorem threeCircuit_unconditional_bounds {n k₁ e₁ k₂ e₂ k₃ e₃ : Nat
   have hS := halving_ge_of_k_ge (threeCircuit_pow_lt h) h4' mCircuit_32k_halvings_witness.1
   exact ⟨h4', hS, by omega⟩
 
-/-- **Flagship Unconditional 3-Circuit Elimination (`K ≤ 14935`, zero `native_decide`).** -/
+/-- **Unconditional 3-Circuit Elimination (`K ≤ 14935`, zero `native_decide`).** -/
 theorem no_nontrivial_threeCircuit_le_14935 :
     ∀ n k₁ e₁ k₂ e₂ k₃ e₃ : Nat, k₁ + k₂ + k₃ ≤ 14935 →
       ¬ IsThreeCircuitCycle n k₁ e₁ k₂ e₂ k₃ e₃ :=

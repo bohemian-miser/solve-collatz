@@ -211,7 +211,7 @@ theorem log2ThreeCFExt_det_14_15 :
 
 /-- Kernel-verified `fastPow` witness certifying `(p₁₃, q₁₃) = (301994, 190537)`,
 `(p₁₄, q₁₄) = (16785921, 10590737)`, the `2 ^ 24` gap witness, and `2 ^ 17087914 < 3 ^ 10781274`. -/
-private theorem cf_witness_steiner_10m :
+theorem cf_witness_steiner_10m :
     2 ^ 16785921 < 3 ^ 10590737 ∧
     3 ^ 190537 < 2 ^ 301994 ∧
     3 ^ 190537 ≤ 2 ^ 24 * (2 ^ 301994 - 3 ^ 190537) ∧
@@ -226,7 +226,7 @@ private theorem cf_witness_steiner_10m :
     fastPow_eq 3 190537 (by decide), fastPow_eq 2 301994 (by decide),
     fastPow_eq 2 17087914 (by decide), fastPow_eq 3 10781274 (by decide)] at h
 
-/-- **Flagship Unconditional 1-Circuit Elimination (`1 ≤ k ≤ 10781273`, zero `native_decide`):**
+/-- **Unconditional 1-Circuit Elimination (`1 ≤ k ≤ 10781273`, zero `native_decide`):**
 there is no non-trivial positive Steiner 1-circuit Syracuse cycle with `m + 1 ≤ 10781273`. -/
 theorem no_nontrivial_oneCircuit_le_10781273 :
     ∀ n m e : Nat, m + 1 ≤ 10781273 → 1 < n → ¬ IsOneCircuitCycle n m e := by

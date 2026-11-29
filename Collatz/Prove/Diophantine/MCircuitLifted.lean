@@ -111,7 +111,9 @@ private theorem cf_semi_det_665_lifted {c pU qU : Nat}
   rw [← hp, ← hq]
   exact cf_semiconvergent_det (prev := (485, 306)) (cur := (1054, 665)) c (by decide)
 
-private theorem mCircuit_1m_lower_halving_witness :
+/-- Inequalities `2 ^ p < 3 ^ q` at eight `log₂ 3` approximations from `(14186, 8951)` to
+`(301993, 190537)`, used to turn odd-step bounds into halving bounds at `M = 2^20`. -/
+theorem mCircuit_1m_lower_halving_witness :
     2 ^ 50508 < 3 ^ 31867 ∧ 2 ^ 176251 < 3 ^ 111202 ∧
     2 ^ 14186 < 3 ^ 8951 ∧ 2 ^ 23672 < 3 ^ 14936 ∧
     2 ^ 24726 < 3 ^ 15601 ∧ 2 ^ 75234 < 3 ^ 47468 ∧
@@ -130,7 +132,9 @@ private theorem mCircuit_1m_lower_halving_witness :
     fastPow_eq 2 125742 (by decide), fastPow_eq 3 79335 (by decide),
     fastPow_eq 2 301993 (by decide), fastPow_eq 3 190537 (by decide)] at h
 
-private theorem mCircuit_1m_gap_witness_500 :
+/-- Gap inequalities `(c + 1) * 3 ^ q ≤ c * 2 ^ p` at the semiconvergents from `(4701, 2966)`
+upward, used for m-circuits with `m ≤ 500` at `M = 2^20`. -/
+theorem mCircuit_1m_gap_witness_500 :
     (1180 + 1) * 3 ^ 2966 ≤ 1180 * 2 ^ 4701 ∧
     (1244 + 1) * 3 ^ 3631 ≤ 1244 * 2 ^ 5755 ∧
     (1315 + 1) * 3 ^ 4296 ≤ 1315 * 2 ^ 6809 ∧
@@ -160,7 +164,9 @@ private theorem mCircuit_1m_gap_witness_500 :
     fastPow_eq 3 7621 (by decide), fastPow_eq 2 12079 (by decide),
     fastPow_eq 3 8286 (by decide), fastPow_eq 2 13133 (by decide)] at h
 
-private theorem mCircuit_1m_gap_witness_main :
+/-- Gap inequalities `(c + 1) * 3 ^ q ≤ c * 2 ^ p` from `(18403, 11611)` to `(125743, 79335)`,
+used for the m-circuit bounds at `M = 2^20`. -/
+theorem mCircuit_1m_gap_witness_main :
     (3570 + 1) * 3 ^ 11611 ≤ 3570 * 2 ^ 18403 ∧
     (6704 + 1) * 3 ^ 13606 ≤ 6704 * 2 ^ 21565 ∧
     (9478 + 1) * 3 ^ 14271 ≤ 9478 * 2 ^ 22619 ∧
@@ -317,9 +323,9 @@ theorem mCircuit_unconditional_bounds_le_11 {cs : List (Nat × Nat)} {n : Nat}
   have hS := lifted_halving_ge_of_k h.pow_lt hk' mCircuit_1m_lower_halving_witness.2.2.2.2.2.2.1
   exact ⟨hk', hS, by omega⟩
 
-/-! ### 4. Flagship `3`-, `4`-, `5`-, `6`-Circuit Bounds & Frozen `Challenge` Bridges -/
+/-! ### 4. `3`-, `4`-, `5`-, `6`-Circuit Bounds & Frozen `Challenge` Bridges -/
 
-/-- **Flagship Unconditional 3-Circuit Bounds (`190537 ≤ K`, `12.75x` leap over `14936`):**
+/-- **Unconditional 3-Circuit Bounds (`190537 ≤ K`, `12.75x` leap over `14936`):**
 every non-trivial positive 3-circuit cycle satisfies `190537 ≤ k₁ + k₂ + k₃`,
 `301994 ≤ k₁ + k₂ + k₃ + e₁ + e₂ + e₃ - 3`, and `492531 ≤ K + S`. -/
 theorem threeCircuit_unconditional_bounds_lifted {n k₁ e₁ k₂ e₂ k₃ e₃ : Nat}
@@ -345,46 +351,46 @@ theorem threeCircuit_unconditional_bounds_lifted {n k₁ e₁ k₂ e₂ k₃ e�
   rw [hSeq] at hS
   exact ⟨hk', hS, by omega⟩
 
-/-- **Flagship Unconditional 3-Circuit Elimination (`K ≤ 190536`, zero `native_decide`).** -/
+/-- **Unconditional 3-Circuit Elimination (`K ≤ 190536`, zero `native_decide`).** -/
 theorem no_nontrivial_threeCircuit_le_190536 :
     ∀ n k₁ e₁ k₂ e₂ k₃ e₃ : Nat, k₁ + k₂ + k₃ ≤ 190536 →
       ¬ IsThreeCircuitCycle n k₁ e₁ k₂ e₂ k₃ e₃ :=
   fun _ _ _ _ _ _ _ hle hcyc => by
     have hk := (threeCircuit_unconditional_bounds_lifted hcyc).1; omega
 
-/-- **Flagship Unconditional 4-Circuit Bounds (`79335 ≤ K`, `5.55x` leap over `14271`).** -/
+/-- **Unconditional 4-Circuit Bounds (`79335 ≤ K`, `5.55x` leap over `14271`).** -/
 theorem fourCircuit_unconditional_bounds_lifted {cs : List (Nat × Nat)} {n : Nat}
     (hlen : cs.length = 4) (h : IsMCircuitCycle cs n) :
     79335 ≤ mCircuitK cs ∧ 125743 ≤ mCircuitS cs ∧ 205078 ≤ mCircuitK cs + mCircuitS cs :=
   mCircuit_unconditional_bounds_le_11 (by omega) h
 
-/-- **Flagship Unconditional 4-Circuit Elimination (`K ≤ 79334`).** -/
+/-- **Unconditional 4-Circuit Elimination (`K ≤ 79334`).** -/
 theorem no_nontrivial_fourCircuit_le_79334 :
     ∀ cs : List (Nat × Nat), ∀ n : Nat,
       cs.length = 4 → mCircuitK cs ≤ 79334 → ¬ IsMCircuitCycle cs n :=
   fun _ _ hlen hle hcyc => by
     have hk := (fourCircuit_unconditional_bounds_lifted hlen hcyc).1; omega
 
-/-- **Flagship Unconditional 5-Circuit Bounds (`79335 ≤ K`, `5.83x` leap over `13606`).** -/
+/-- **Unconditional 5-Circuit Bounds (`79335 ≤ K`, `5.83x` leap over `13606`).** -/
 theorem fiveCircuit_unconditional_bounds_lifted {cs : List (Nat × Nat)} {n : Nat}
     (hlen : cs.length = 5) (h : IsMCircuitCycle cs n) :
     79335 ≤ mCircuitK cs ∧ 125743 ≤ mCircuitS cs ∧ 205078 ≤ mCircuitK cs + mCircuitS cs :=
   mCircuit_unconditional_bounds_le_11 (by omega) h
 
-/-- **Flagship Unconditional 5-Circuit Elimination (`K ≤ 79334`).** -/
+/-- **Unconditional 5-Circuit Elimination (`K ≤ 79334`).** -/
 theorem no_nontrivial_fiveCircuit_le_79334 :
     ∀ cs : List (Nat × Nat), ∀ n : Nat,
       cs.length = 5 → mCircuitK cs ≤ 79334 → ¬ IsMCircuitCycle cs n :=
   fun _ _ hlen hle hcyc => by
     have hk := (fiveCircuit_unconditional_bounds_lifted hlen hcyc).1; omega
 
-/-- **Flagship Unconditional 6-Circuit Bounds (`79335 ≤ K`, `2,479x` over `REF-011` `K ≤ 32`).** -/
+/-- **Unconditional 6-Circuit Bounds (`79335 ≤ K`, `2,479x` over `REF-011` `K ≤ 32`).** -/
 theorem sixCircuit_unconditional_bounds_lifted {cs : List (Nat × Nat)} {n : Nat}
     (hlen : cs.length = 6) (h : IsMCircuitCycle cs n) :
     79335 ≤ mCircuitK cs ∧ 125743 ≤ mCircuitS cs ∧ 205078 ≤ mCircuitK cs + mCircuitS cs :=
   mCircuit_unconditional_bounds_le_11 (by omega) h
 
-/-- **Flagship Unconditional 6-Circuit Elimination (`K ≤ 79334`).** -/
+/-- **Unconditional 6-Circuit Elimination (`K ≤ 79334`).** -/
 theorem no_nontrivial_sixCircuit_le_79334 :
     ∀ cs : List (Nat × Nat), ∀ n : Nat,
       cs.length = 6 → mCircuitK cs ≤ 79334 → ¬ IsMCircuitCycle cs n :=

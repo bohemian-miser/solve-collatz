@@ -1,6 +1,14 @@
 # Frontier Research DAG (`solve-collatz`)
-# States: PROVED | OPEN_SUBGOAL | IN_PROGRESS | REFUTED | BARRIER_BLOCKED
+# States: PROVED | PARTIAL | OPEN_SUBGOAL | IN_PROGRESS | REFUTED | BARRIER_BLOCKED
 # Tracks: Core | Known | Prove | Disprove | Search
+#
+# Open and PARTIAL nodes carry `goal` (what to prove or produce, what done looks like, the main
+# obstacle), `context` (files a worker needs), `kind` and `size`, and `statement` when the Lean
+# target is known. `lean_file` is one path: the file that holds the result. `barrier_notes` is at
+# most two sentences; details live in the Lean module docs and docs/MAP.md.
+#
+# Step counts: "Collatz steps" are steps of n -> n/2, 3n+1 (collatzIter). A cycle with k odd
+# steps and S halvings has k + S Collatz steps and S steps of the map (3n+1)/2, n/2.
 
 [meta]
 schema = "solve-collatz-frontier/v1"
@@ -26,9 +34,10 @@ needs = []
 id = "DISPROVE-001"
 track = "Disprove"
 status = "PROVED"
-title = "Kernel-verified NontrivialCycleCert checker implying CollatzDisproof"
+title = "NontrivialCycleCert structure implying CollatzDisproof (not usable for real cycles; see DISPROVE-004)"
 lean_file = "Collatz/Disprove/Cert.lean"
 needs = ["CORE-001"]
+barrier_notes = "Its `returns` field cannot be proved by evaluation for any cycle longer than a few thousand steps (docs/KERNEL_LIMITS.md)."
 
 [[node]]
 id = "CORE-003"
@@ -46,7 +55,7 @@ status = "PROVED"
 title = "2-adic extension of the Syracuse map and periodic points in Z_2 (Barrier 4 witness)"
 lean_file = "Collatz/Core/TwoAdic.lean"
 needs = ["CORE-003"]
-barrier_notes = "Formally exhibits non-trivial 2-adic periodic points to power review/barrier-check.md."
+barrier_notes = "Every parity vector gives a rational 2-adic periodic point, so a purely 2-adic argument cannot rule out cycles."
 
 [[node]]
 id = "KNOWN-001"
@@ -55,17 +64,29 @@ status = "PROVED"
 title = "Terras (1976) & Everett (1977): almost all n have finite stopping time (natural density 1)"
 lean_file = "Collatz/Known/TerrasDensity.lean"
 needs = ["CORE-003"]
-barrier_notes = "PR1 (Collatz/Known/TerrasParity.lean) proves the exact mod-2^k parity-vector bijection, congruence law, and REF-002 all-odd rising barrier; PR2 (Collatz/Known/TerrasDensity.lean) proves pure-Nat integer Chernoff decay (108*32 = 3456 > 3125 = 5^5, using log_2(3/4) < 0 vs log_2(5/4) > 0) and full natural density 1 of HasFiniteStoppingTime."
+barrier_notes = "The parity-vector bijection mod 2^k is in TerrasParity.lean; density 1 follows from a Chernoff bound in Nat (108 * 32 > 5^5)."
 
 [[node]]
 id = "KNOWN-002"
 direction = "CYCLES"
+kind = "prove"
+size = "repo"
 track = "Known"
-status = "IN_PROGRESS"
-title = "Steiner 1-cycles: none with k <= 10,781,273 odd steps (full theorem conditional on hBaker)"
-lean_file = "Collatz/Known/SteinerCircuit.lean, Collatz/Known/SteinerConvergents.lean"
-needs = ["CORE-003"]
-barrier_notes = "Uses positivity + rational approximation of log_2(3) (fails for 3n-1, 5n+1, Z_<0, Z_2). Phase 1 (SteinerCircuit.lean): exact 1-circuit numerator & cycle equations, cycle_hunter divisibility equivalence, gap bound & S = min_s(k) uniqueness, kernel elimination for 1 <= k <= 20, and conditional Steiner reduction. Phase 2 (SteinerConvergents.lean): pure-Nat Steiner-Legendre convergent exclusion theorem using log_2(3) CF convergents (p_13, q_13) = (301994, 190537) and (p_14, q_14) = (16785921, 10590737), eliminating ALL non-trivial 1-circuits for 1 <= k <= 10781273 (539,063x leap over k <= 20), proving unconditional 10781274 <= k, 17087915 <= S, 27869189 <= k + S bridged to Challenge.lean, sharpened conditional reduction for k > 10781273, and Barrier 1-5 separations. Open: Baker/Rhin lower bound 2^S <= 2^k * (2^S - 3^k) for k > 10781273."
+status = "PARTIAL"
+title = "Steiner 1-cycles: none with k <= 10,781,273 odd steps; the full theorem needs a Diophantine bound"
+lean_file = "Collatz/Known/SteinerConvergents.lean"
+context = ["Collatz/Known/SteinerCircuit.lean"]
+needs = ["CORE-003", "DIOPH-003"]
+barrier_notes = "Proved: no non-trivial 1-circuit with k <= 10,781,273 (no_nontrivial_oneCircuit_le_10781273). Larger k is reduced to the hypothesis hBaker (no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273)."
+goal = """Prove Steiner's theorem: no non-trivial cycle consists of one run of odd steps followed by one
+run of halvings. Everything except the Diophantine input is in Lean:
+no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273 needs hBaker, the bound
+2^S <= 2^k * (2^S - 3^k) for k > 10781273 and 3^k < 2^S. Done is the statement below with no
+hypotheses, obtained from DIOPH-003 (or from the weaker hypothesis DIOPH-001 finds). The obstacle is
+the bound itself: it needs an effective irrationality measure of log2 3, which this repo does not have."""
+statement = """
+theorem no_nontrivial_oneCircuit (n m e : Nat) (hn : 1 < n) : ¬ IsOneCircuitCycle n m e
+"""
 prior_work = ["LIB-VISVIRIAL", "LIB-MMUSSON", "STEINER-1977"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -73,49 +94,88 @@ prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet
 id = "KNOWN-003"
 direction = "CYCLES"
 track = "Known"
-status = "IN_PROGRESS"
-title = "Eliahou-method cycle-length bound from kernel-checked range 2^22 (length >= 19,700)"
-lean_file = "Collatz/Known/CycleLengthBounds.lean, Collatz/Known/EliahouConvergents.lean, Collatz/Known/EliahouLifted.lean, Collatz/Known/EliahouLifted22.lean"
-needs = ["KNOWN-002", "PROVE-C1"]
-barrier_notes = "Uses global integrality + archimedean positivity 1 < n_min (fails on 3n-1, 5n+1, Z_<0, Z_2). Phase 1 (CycleLengthBounds.lean): minimal-element SyracuseCycle <-> HasNontrivialCycle bridge, exact Eliahou product identity, two-sided bounds 3^k < 2^S and 2^S M^k < (3M+1)^k, linear gap bounds, and kernel elimination for M=1000 (k >= 41, len >= 106) and M=10^6 (k >= 1001, len >= 2588). Phase 2 (EliahouConvergents.lean): unconditional mod-4096 lifted kernel stopping-time verification for all 2 <= n < 32768 (1582 uncovered checks <= 105 steps) forcing 32768 <= n_min, exact log_2(3) continued-fraction convergents & Farey determinant/separation theory, UNCONDITIONAL cycle-length lower bounds K >= 306, S >= 485, K + S >= 791 (zero external hypotheses, bridged to HasNontrivialCycle), sharp conditional CF lifting M=10^6 (K >= 2966, len >= 7667), M=10^7 (K >= 10946, len >= 28295), and M=3*10^8 (K >= 16266, len >= 42048), plus Barrier 1-5 separations. Phase 3 (EliahouLifted.lean): kernel-fast 2-step unrolled chained Terras descent (dropChunk2Step/dropChunk3) + dyadic modular descent tree (checkShellD) across 8 balanced mod-256 buckets certifying HasFiniteStoppingTime for all 2 <= n < 2^20 = 1048576 (zero native_decide), lifting UNCONDITIONAL bounds (ZERO hypotheses) to 1048576 <= n_min, K >= 2966, S >= 4701, K + S >= 7667 bridged to Challenge.HasNontrivialCycle, plus Barrier 1-5 separations. Phase 4 (EliahouLifted22.lean): 4-step affine table (step4) + 8-step chained descent (drop4x2) + split dyadic modular descent tree (checkTop/checkMid) across 8 balanced mod-4096 buckets reusing EliahouLifted for < 2^20 and certifying [2^20, 2^22) purely in kernel (by decide, zero native_decide) for all 2 <= n < 2^22 = 4194304, lifting UNCONDITIONAL bounds (ZERO hypotheses) to 4194304 <= n_min, K >= 7621, S >= 12079, K + S >= 19700 (2.57x leap over 2^20) via Eliahou CF semiconvergent chain (11025/6956) bridged to Challenge.HasNontrivialCycle, plus Barrier 1-5 separations. Open: in-kernel finite-stopping-time verification up to 2^68 to lift the unconditional lower bound to Eliahou's 17,087,915."
+status = "PROVED"
+title = "Eliahou-method cycle bound from the kernel-checked range 2^28: length >= 40,328 Collatz steps"
+lean_file = "Collatz/Known/RangeCycleBounds.lean"
+needs = ["RANGE-002"]
+barrier_notes = "Every non-trivial cycle has at least 15,601 odd steps, 24,727 halvings and 40,328 Collatz steps, with no hypotheses (collatzCycle_length_ge_40328). The method is in CycleLengthBounds.lean and EliahouConvergents.lean; EliahouLifted*.lean hold the earlier 2^20 and 2^22 steps."
 prior_work = ["ELIAHOU-TANGENTSTORM", "LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "KNOWN-004"
 direction = "IMPORT"
+kind = "import"
+size = "repo"
 track = "Known"
-status = "IN_PROGRESS"
+status = "PARTIAL"
 title = "Tao (2022) statement and conditional bridge (assumes the Syracuse form; nothing of Tao proved)"
-lean_file = "Collatz/Known/TaoBridge.lean, Collatz/Known/TaoQuantitativeLogDensity.lean"
-needs = ["CORE-003", "KNOWN-001"]
-barrier_notes = "Phase 1 (TaoBridge.lean): OrbitMinLe/EventuallyBelow/CollatzReachesOne compatibility with Challenge.lean, Syracuse.lean, and TerrasDensity.lean; exact N!-scaled logarithmic density HasLogDensityOne; pure-Nat Abel summation & Tauberian theorem (hasLogDensityOne_of_hasNaturalDensityOne) yielding unconditional terras_log_density_one; exact Syracuse offset upper bound and drift contraction interface (TaoSyracuseDriftHypothesis -> TaoAlmostBoundedConjecture -> HasLogDensityOne HasFiniteStoppingTime / bitLen); and Barrier 4 / PROVE-A1 zero-density separation. Phase 2 (TaoQuantitativeLogDensity.lean, pure Lean 4 core): pure-Nat dyadic harmonic bounds (H_log(2^m) >= (m/2)*(2^m)!, bitLen N * N! <= 2*H_log(N), H_log(N) <= bitLen N * N!); equivalence HasQuantitativeLogDensityOne P <-> HasConvergentReciprocalExceptions P (O(1/log N) <-> sum_{~P n} 1/n < inf); General Quantitative Transfer Theorem (HasPowerSavingDensityOne P p q -> HasConvergentReciprocalExceptions P for p < q); unconditional instantiation via SharperChernoff.sharper_power_saving_density_19_20 proving sum_{~HasFiniteStoppingTime n} 1/n < inf and O(1/log N) logarithmic density (plus explicit 20/21 constant bound <= 2^42063 + 2^21); multi-scale iterated descent (orbitMinLe_iterated_composition) and o(1) vs power-saving separation (tao_almost_bounded_implies_convergent_bad_orbits_check via SparseSqBlocks); and explicit Barrier 1-5 separations (3n-1, 5n+1, Z_<0, Z_2 + Mersenne sum 1/(2^k-1) <= 2, and convergent_reciprocal_allows_cycle). Open: Tao's (2022) full Fourier-renewal / 2-adic random-walk proof of TaoSyracuseDriftHypothesis / TaoAlmostBoundedConjecture."
+lean_file = "Collatz/Known/TaoBridge.lean"
+context = ["Collatz/Known/TaoQuantitativeLogDensity.lean"]
+needs = ["KNOWN-001", "IMPORT-004"]
+barrier_notes = "Proved here: log density 1 of finite stopping time (terras_log_density_one) and convergence of the sum of 1/n over exceptions. Tao's theorem enters only as the hypothesis TaoSyracuseDriftHypothesis."
+goal = """Make the Tao corollaries in TaoBridge.lean unconditional by proving TaoAlmostBoundedConjecture
+(or TaoSyracuseDriftHypothesis, which implies it). This is an import, not a new proof: IMPORT-001
+vets gotrevor/tao-collatz and IMPORT-004 bridges its statement to our definitions; after that this
+node is one theorem applying the bridge. Done is the statement below with no hypotheses. The
+obstacle is that the outside proofs use Mathlib and this library has none."""
+statement = """
+theorem taoAlmostBounded : TaoAlmostBoundedConjecture
+"""
 prior_work = ["TAO-GOTREVOR", "TAO-PROOFATLAS"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "PROVE-A1"
 direction = "DENSITY"
+kind = "prove"
+size = "repo"
+board = "TERRAS-EXP"
 track = "Prove"
-status = "IN_PROGRESS"
-title = "Track A (Ergodic/Tao): sharpen exceptional-set bounds beyond logarithmic density 1"
-lean_file = "Collatz/Prove/Ergodic/ExceptionalDensity.lean, Collatz/Prove/Ergodic/SharperChernoff.lean, Collatz/Prove/Ergodic/KorecDescent.lean"
+status = "PARTIAL"
+title = "Exceptional set for finite stopping time below the single-horizon limit H_2(log_3 2) ~ 0.94996"
+lean_file = "Collatz/Prove/Ergodic/SharperChernoff.lean"
 target_file = "Collatz/Prove/Ergodic/"
-needs = ["KNOWN-004"]
-barrier_notes = "Proved (pure Lean 4 core, zero Mathlib): Phase 1 (ExceptionalDensity.lean): HasStoppingTimeLe; Chernoff block/prefix decay (3125 < 3456); explicitDensityThreshold D = 2^(119*bitLen(4*D)); HasPowerSavingDensityOne HasFiniteStoppingTime 237 238; Track A <-> Challenge.lean equivalences; Barriers 4-5 IsExpSparse obstructions. Phase 2 (SharperChernoff.lean): terrasIter k r < 3^c; s = 1/2 Pell-optimal Chernoff (4541161/4867200) + 2-bit dyadic shells sharpening HasFiniteStoppingTime decay to 19/20 = 0.9500 (plus 39/41, 20/21 at N >= 2^2002); 6x tighter modulus sharperDensityThreshold D = 2^(20*bitLen D + 100); Barrier 2 (5n+1) Chernoff separation. Phase 3 (KorecDescent.lean): Korec (1994) polynomial-contraction predicate HasPolynomialDrop a b n bridged to HasFiniteStoppingTime; 1-bit dyadic shell criterion on [2^k, 2^(k+1)); general pure-Nat tilted Chernoff engine + constructive Bernoulli proof of Korec's general theorem (korec_general_power_saving: for ALL a, b > 0 with 3^b < 4^a, i.e. a/b > log_4(3) ~ 0.79248, HasPolynomialDrop a b has power-saving density 1), instantiated unconditionally at 4/5 = 0.80 (O(N^(25283/25284))), 5/6 (O(N^(779/780))), and 9/10 (O(N^(85/86))); formal Korec log_4(3) barrier (korec_log4_3_barrier: >= 1/2 of residues mod 2^(2m) fail when 4^a <= 3^b); pure-Nat binomial mode lower bound terras_chernoff_tightness proving single-horizon badCount (84*m) grows >= 2^(113/119 * 84*m) (so 19/20 = 0.95 sits within 0.0005 of H_2(log_3 2) ~ 0.94992); and Barriers 1-5 separations. Open: pushing finite stopping time below H_2(log_3 2) ~ 0.94992 or polynomial drop below log_4(3) ~ 0.79248 via multi-step correlation / Tao (2022) renewal bounds."
+context = ["Collatz/Prove/Ergodic/ExceptionalDensity.lean", "Collatz/Prove/Ergodic/KorecDescent.lean"]
+needs = ["KNOWN-001"]
+barrier_notes = "Proved: fewer than N^(19/20) of n <= N lack finite stopping time, eventually (sharper_power_saving_density_19_20), and Korec's drop below n^c for every c > log_4 3 (korec_general_power_saving)."
+goal = """Prove HasPowerSavingDensityOne HasFiniteStoppingTime a b with a/b below H_2(log_3 2) ~ 0.94996.
+Every argument that counts the parity vectors of one length k that fail to drop stops at that value:
+terras_chernoff_tightness (KorecDescent.lean) proves the bad count is at least about 2^(0.9496 k).
+So this needs a new idea, for example combining several horizons so that a residue that is bad at
+length k is allowed to drop later, or using how the surviving residues sit modulo 3^j. Exponents
+between 0.94996 and 0.95 are reachable with the existing method and are DENS-002, not this node."""
+statement = """
+theorem terras_exp_below_single_horizon : HasPowerSavingDensityOne HasFiniteStoppingTime 9499 10000
+"""
 prior_work = ["TAO-NATDENSITY-MAZUR"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "PROVE-B1"
 direction = "CYCLES"
+kind = "prove"
+size = "repo"
+board = "MCYCLES"
 track = "Prove"
-status = "IN_PROGRESS"
-title = "m-circuit cycle-length lower bounds (non-existence conditional on hBaker)"
-lean_file = "Collatz/Prove/Diophantine/TwoCircuit.lean, Collatz/Prove/Diophantine/ThreeCircuit.lean, Collatz/Prove/Diophantine/MCircuit.lean, Collatz/Prove/Diophantine/TwoCircuitConvergents.lean, Collatz/Prove/Diophantine/MCircuitLifted.lean"
+status = "PARTIAL"
+title = "m-circuit cycles: length lower bounds proved; non-existence needs a Diophantine bound"
+lean_file = "Collatz/Prove/Diophantine/MCircuitLifted.lean"
 target_file = "Collatz/Prove/Diophantine/"
-needs = ["KNOWN-003"]
-barrier_notes = "Phase 1 (TwoCircuit.lean, Simons 2005): exact numerator C_2, S = minHalvings k via 9*2^S < 16*3^k, exponential gap 4^k*(2^S - 3^k)^2 < 16*3^(3k), kernel elimination for k1 + k2 <= 29, and non-vacuous conditional Simons-Baker reduction for k > 29. Phase 2 (ThreeCircuit.lean, Simons-de Weger 2005): exact numerator C_3, automatic intermediate valleys 3 <= m1, m2, sharp band 27*2^S < 64*3^K forcing S in {minHalvings K, minHalvings K + 1}, kernel elimination for k1 + k2 + k3 <= 12, and Barrier 1-5 separations. Phase 3 (MCircuit.lean, Simons-de Weger 2005 general m-circuits): arbitrary m-circuit parity vectors mCircuitVec, recursive closed-form numerator mCircuitOffset, automatic valley lower bounds 3 <= syracuseIter i n, universal band theorem 3^m * 2^S < 4^m * 3^K, kernel elimination for 4-circuits K <= 12, and Barrier 1-5 separations. Phase 4 (TwoCircuitConvergents.lean, zero Mathlib / zero native_decide): orbit-wide unconditional 32768 <= syracuseIter i n (306 <= K, 485 <= S, 791 <= K + S); generalized M-valley band M^m * 2^S < (M+1)^m * 3^K forcing S = minHalvings K unconditionally for all m <= 16384; pure-Nat Two-Circuit Simons-Legendre convergent exclusion eliminating ALL 2-circuits for K <= 64497106 unconditionally (forcing 64497107 <= K, 102225496 <= S, 166722603 <= K + S, bridged to Challenge.HasNontrivialCycle); M = 32768 m-circuit CF bounds (m=3 K <= 14935, m=4 K <= 14270, m=5 K <= 13605); O(1) Bernoulli+CF conditional lifting (M = 2^40, 2^68); and Barrier 1-5 separations. Phase 5 (MCircuitLifted.lean, M = 2^20 = 1048576 via EliahouLifted): orbit-wide unconditional 1048576 <= syracuseIter i n (2966 <= K, 4701 <= S, 7667 <= K + S); 1048576^m * 2^S < 1048577^m * 3^K forcing S = minHalvings K unconditionally for ALL m <= 524288 (32x leap); upgrades twoCircuit_challenge_bounds to 1048576 <= n; massive unconditional m-circuit CF leaps via mCircuit_cf_elimination_bernoulli: 3-circuits K <= 190536 (190537 <= K, 301994 <= S, 492531 <= K + S; 12.75x leap), m <= 11 (incl. 4-, 5-, 6-circuits) K <= 79334 (79335 <= K, 125743 <= S, 205078 <= K + S; >2479x beyond REF-011 m=6 K <= 32), m <= 19 (incl. m <= 16) K <= 47467 (47468 <= K), m <= 64 K <= 15600 (15601 <= K), m <= 68 (Simons-de Weger threshold) K <= 14935 (14936 <= K), and m <= 500 K <= 8950 (8951 <= K); direct bridges to Challenge.HasNontrivialCycle; and Barrier 1-5 separations. Open: Baker/Rhin lower bounds for 2-circuits (K > 64497106), 3-circuits (K > 190536), m <= 11 (K > 79334), m <= 68 (K > 14935), and general m-circuits."
+context = ["Collatz/Prove/Diophantine/MCircuit.lean", "Collatz/Prove/Diophantine/TwoCircuitConvergents.lean", "Collatz/Prove/Diophantine/TwoCircuit.lean"]
+needs = ["KNOWN-003", "IMPORT-002"]
+barrier_notes = "Proved: cycle equations and band bounds for m-circuits, and unconditional lower bounds on the odd-step count K, e.g. K > 64,497,106 for 2-circuits and K > 14,935 for m <= 68 (MCircuitLifted.lean, TwoCircuitConvergents.lean)."
+goal = """Prove that no non-trivial cycle has m <= M runs, with Barina's range as the only hypothesis
+(statement below, the MCYCLES board). The repo has the cycle equation
+(2^S - 3^K) * n = mCircuitOffset cs, the band bound and unconditional lower bounds on K for each m.
+What is missing is an upper bound on K, which comes from a lower bound on |S log 2 - K log 3|.
+Wait for IMPORT-002 first: four outside repos claim M = 91 to 122, and one of them may already
+contain a usable proof of that bound. The obstacle is the Baker/Gelfond-type bound (see DIOPH-002)."""
+statement = """
+theorem no_m_cycles_le_M
+    (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
+    ∀ cs n, IsMCircuitCycle cs n → M < cs.length
+"""
 prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -123,66 +183,87 @@ prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet
 id = "PROVE-C1"
 direction = "STRUCT"
 track = "Prove"
-status = "IN_PROGRESS"
-title = "Track A (Automata/Sieve): verified modular covering & residue-class descent certificates"
-lean_file = "Collatz/Prove/Automata/ModularDescent.lean, Collatz/Prove/Automata/SieveObstruction.lean, Collatz/Prove/Automata/Mod65536Sieve.lean"
+status = "BARRIER_BLOCKED"
+title = "Modular covering and residue-class descent certificates (covers 97.14% of classes mod 2^18)"
+lean_file = "Collatz/Prove/Automata/Mod65536Sieve.lean"
 target_file = "Collatz/Prove/Automata/"
 needs = ["CORE-003", "CORE-004"]
-barrier_notes = "Phase 1 (ModularDescent.lean): 3/4 mod 4, 13/16 mod 16, 237/256 mod 256. Phase 2 (SieveObstruction.lean): 960/1024 mod 1024, 3870/4096 mod 4096, unconditional n>=2 covered descent, density monotonicity, exponential survival 2^m <= u(3m+1), Z_2 projective towers from -5 & -19/11, Barrier 2 5n+1 contrast. Phase 3 (Mod65536Sieve.lean, pure Lean 4 core, zero native_decide): recursive dyadic affine covering tree (dyadicUncovered, dyadicStrongCheck) with exact counting soundness bridged to EliahouLifted (< 2^20) certifying 63,422/65,536 (96.7743%) mod 2^16 and 254,649/262,144 (97.1409%, matching REF-008 glide_hunter) mod 2^18 unconditionally for all n >= 2; supermultiplicative survivor law (uncoveredCount K * uncoveredCount B <= uncoveredCount (K + B)) yielding 7495^m <= uncoveredCount (18*m) and 2^(12*m) <= uncoveredCount (18*m); Z_2 projective tower from -65/49; and explicit Barrier 1-5 separations (incl. 5n+1 mod-65,536 collapse 50,216 vs 63,422). Cannot reach 100% finite-depth covering without a non-local invariant (REF-002)."
+barrier_notes = "Proved: 254,649 of 262,144 classes mod 2^18 drop, and at least 2^(12m) classes mod 2^(18m) do not (the survivor law in Mod65536Sieve.lean). No finite modulus covers every class (REF-002), so larger moduli only add percentage points."
 
 [[node]]
 id = "DISPROVE-002"
 direction = "SEARCH"
 track = "Disprove"
-status = "IN_PROGRESS"
-title = "Track B (Diophantine Cycle Hunter): continued-fraction / lattice-LLL search for near-integer rational cycles (2^S - 3^k) | C(v)"
+status = "BARRIER_BLOCKED"
+title = "Track B m-circuit hunter: exact search for (2^S - 3^k) | C(v) on structured parity vectors"
 target_file = "search/mcircuit_hunter/"
 needs = ["DISPROVE-001"]
-barrier_notes = "Targets exact divisibility (2^S - 3^k) | C(v) for structured parity vectors v; any hit emits Lean NontrivialCycleCert. Phase 1 (REF-004, cycle_hunter.py) refuted 1-circuits k<=5000, CF convergents k<=100000, 2-circuits k<=40, 3-circuits k<=24. Phase 2 (REF-007) refuted 641,049,809 canonical m-circuits up to K<=80 (m=2..4). Phase 3 (REF-009) upgraded to u256_t (K<=160, S<=255) + m=5, refuting 1,769,092,326 canonical m-circuits (m=2 K<=160, m=3 K<=100, m=4 K<=60, m=5 K<=38). Phase 4 (REF-011, search/mcircuit_hunter/mcircuit_hunter.c) upgrades to 3-tier u128/u256_t/u512_t (K<=256, S<=511) + u1024_t exact verification + canonical m=6 circuits (729*2^S < 4096*3^K), exhaustively refuting 9,225,929,078 canonical m-circuits in the Simons-de Weger band (m=2 K<=240, m=3 K<=120, m=4 K<=70, m=5 K<=44, m=6 K<=32; 0 hits, 0 skips; reproducible log search/logs/mcircuit_sweep_ref011.json). Phase 5 (REF-013) upgrades to 4-tier u128/u256_t/u512_t/u1024_t (K<=512, S<=1023) + u2048_t exact verification + canonical m=7 circuits (2187*2^S < 16384*3^K), plus Mode 2 exact CF convergent-window hunter (1-circuits K<=15601, all 2-circuits K in {5,12,41,53,306,665}, all 3-circuits K in {41,53,306}), refuting 16,787,630,141 total candidates (16,297,506,017 Mode 1 m=2..7 + 490,124,124 Mode 2; 0 hits, 0 skips; reproducible log search/logs/mcircuit_sweep_ref013.json). General higher-m / LLL search remains open."
+barrier_notes = "No hit among 16.8 billion candidates with m = 2..7 (REF-013, log search/logs/mcircuit_sweep_ref013.json). The Lean bounds of PROVE-B1 exclude far larger K for every m <= 500, so exhaustive runs at the sizes this engine reaches cannot find a cycle those bounds allow."
 
 [[node]]
 id = "DISPROVE-003"
 direction = "SEARCH"
 track = "Disprove"
-status = "IN_PROGRESS"
-title = "Track B (Divergent / Glide Hunter): high-throughput C11/sieve search for extreme stopping-time & glide anomalies + reproducible logs"
+status = "BARRIER_BLOCKED"
+title = "Track B glide hunter: stopping-time and glide sweeps with reproducible logs"
 target_file = "search/glide_hunter/"
 needs = ["DISPROVE-001"]
-barrier_notes = "Produces verifiable computational certificates & stress-test orbits for barrier_redteam.py. Phase 1 (REF-005): 1<=n<=10^8 + 2^k*{1,3,27}-1 (k<=120). Phase 2 (REF-006): 1<=n<=5e8 + k<=500. Phase 3 (REF-008): upgraded mod-2^18 affine sieve (97.1409% coverage, 32 KiB L1 bitset, 794M seeds/s on 8 cores), verified 1<=n<=10^9 + 7,000 structured seeds across 2^k*{1,3,27}-1 and Terras/Roosendaal lifts 2^k*{703,9663,77671,319804831}-1 up to k<=1000 (1,617-bit peaks, 0 overflows, explicit --max-steps Lean NontrivialCycleCert/divergence diagnostics). Phase 4 (REF-010): adopted scripts/native_cache.py in both C11 wrappers, upgraded to mod-2^20 affine sieve with u128 construction (1,021,248 / 1,048,576 = 97.3938% coverage, 128 KiB L2 bitset, 1.228B seeds/s on 8 pinned cores), and verified 1<=n<=5e9 + 10,500 structured seeds up to k<=1500 (2,408-bit peaks, 0 overflows; reproducible log search/logs/glide_sweep_5e9_ref010.json). Phase 5 (REF-012): upgraded to 3-tier u64/u128/bigint_t exact arithmetic + mod-2^24 affine sieve (16,490,635 / 16,777,216 = 98.2918% coverage) with uncovered-residue jump traversal (2.199B seeds/s on 4 pinned cores) + parallel Mode 2, exhaustively verifying 1<=n<=10^10 + 23,999 structured seeds across 12 families (2^k*{1,3,5,7,9,27,703,9663,77671,319804831}-1, 2^k+1, 2^k-3) up to k<=2000 (3,201-bit peaks, 0 overflows; reproducible log search/logs/glide_sweep_1e10_ref012.json)."
+barrier_notes = "Every n <= 10^10 and 23,999 structured seeds such as 2^k * c - 1 with k <= 2000 reach 1 (REF-012, log search/logs/glide_sweep_1e10_ref012.json). Barina's 2^71 covers every exhaustive range this engine can reach, so further sweeps add nothing."
 
 [[node]]
 id = "CLEAN-001"
 direction = "TRUST"
+kind = "prove"
+size = "repo"
 track = "Core"
 status = "OPEN_SUBGOAL"
 title = "Relabel or remove the 48 barrier* theorems (they combine other-map cycles with numeric facts and separate no argument)"
 needs = []
+context = ["frontier/BARRIERS.md", "Collatz/Core/GeneralMaps.lean"]
+goal = """There are 48 theorems named barrier* in 12 files (grep -rn 'theorem barrier' Collatz). Each
+pairs a cycle of another map (3n-1, 5n+1, negative integers) with a numeric fact; none shows that a
+step of an argument fails on that map, though their docstrings say they separate one. For each, delete
+it if nothing uses it, otherwise rename it for what it states and rewrite its docstring without the
+separation claim. Done: no barrier* theorem claims a separation, CI is green, and every deletion is
+listed in the PR. A real no-go has the shape in frontier/BARRIERS.md; none of these has it."""
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
 
 [[node]]
 id = "CLEAN-002"
 direction = "TRUST"
+kind = "scout"
+size = "chat"
 track = "Core"
 status = "OPEN_SUBGOAL"
 title = "Check every dagger-marked figure in docs/MAP.md against the original paper and cite page or theorem number"
 needs = []
+context = ["docs/MAP.md", "frontier/PRIOR_WORK.toml"]
+goal = """docs/MAP.md marks with a dagger the figures taken from memory in the first survey. For each one,
+find the original paper and either confirm the figure with a page or theorem number or give the
+correct value with its source. Done: a list (one line per dagger) that a maintainer can apply to
+MAP.md, or a PR that replaces each dagger with the citation. Some papers (Steiner 1977, Conway 1972)
+are hard to find online; say so rather than guess."""
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
 
 [[node]]
 id = "RANGE-001"
 direction = "RANGE"
 track = "Known"
-status = "BARRIER_BLOCKED"
-title = "D1.1 Stopping-time certificate format and kernel checker; reproduce the 2^22 range from a certificate"
-needs = ["KNOWN-003", "PROVE-C1"]
+status = "PROVED"
+title = "D1.1 Kernel range checker for any dyadic shell, one decide bucket per module"
+lean_file = "Collatz/Known/RangeCheck.lean"
+needs = ["CORE-003"]
+barrier_notes = "search/range_cert/gen_shells.py generates the bucket modules; the cost is about 0.7 ms of kernel time per sieve survivor."
 
 [[node]]
 id = "RANGE-002"
 direction = "RANGE"
 track = "Known"
-status = "BARRIER_BLOCKED"
-title = "D1.2 Kernel-checked verified range 2^28, then 2^32, via RANGE-001 certificates"
+status = "PROVED"
+title = "D1.2 Kernel-checked verified range: every 2 <= n < 2^28 has finite stopping time"
+lean_file = "Collatz/Known/Range.lean"
 needs = ["RANGE-001"]
+barrier_notes = "finiteStoppingTime_lt_two_pow_28. Going past 2^28 was dropped when the RANGE direction was retired."
 
 [[node]]
 id = "RANGE-003"
@@ -192,7 +273,7 @@ status = "PROVED"
 title = "D1.3 Generic theorem: verified range B implies cycle-length bound L(B) via log2(3) convergents"
 lean_file = "Collatz/Known/BarinaCycleBounds.lean"
 needs = ["KNOWN-003"]
-barrier_notes = "syracuseCycle_bounds_of_ratios takes any range M and kernel-checkable bounds on 2^p / 3^q at Farey neighbours; ratio_ge_i / ratio_le_i bound convergents 11..22 of log2 3 by a rounded CF recurrence (no power above 2^50508 is evaluated; search/range_cert/ratio_chain.py generates them and --best BITS picks the pair for a range). Instances with the range as a named hypothesis: 2^60 gives k >= 397573379, length >= 1027712276; 2^68 (hence Barina 2^71, collatzCycle_length_ge_of_barina) gives k >= 72057431991, S >= 114208327604, length >= 186265759595. 2^71 gives nothing more with consecutive convergents. Same barrier separation as KNOWN-003 (integrality + 1 < n_min)."
+barrier_notes = "syracuseCycle_bounds_of_ratios turns a range and bounds on 2^p / 3^q at Farey neighbours into cycle bounds without evaluating any power above 2^50508. With 2^68 (so Barina's 2^71) as a hypothesis, every non-trivial cycle has at least 186,265,759,595 Collatz steps, which is 114,208,327,604 steps of (3n+1)/2, n/2 (collatzCycle_length_ge_of_barina)."
 prior_work = ["LIB-VISVIRIAL", "ELIAHOU-TANGENTSTORM", "BARINA-2-71"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -203,6 +284,7 @@ track = "Known"
 status = "BARRIER_BLOCKED"
 title = "D1.3 Eliahou (1993): with range 2^40, every non-trivial cycle has length >= 17,087,915"
 needs = ["RANGE-002", "RANGE-003"]
+barrier_notes = "A kernel-checked range 2^40 is out of reach. With a cited range as a hypothesis, RANGE-003 already gives more."
 
 [[node]]
 id = "RANGE-005"
@@ -211,34 +293,64 @@ track = "Search"
 status = "BARRIER_BLOCKED"
 title = "D1.4 Measure whether Angeltveit (arXiv:2602.10466) yields smaller range certificates"
 needs = ["RANGE-001"]
+barrier_notes = "Only relevant if kernel range checking is revived; the RANGE direction is retired."
 
 [[node]]
 id = "DIOPH-001"
 direction = "CYCLES"
+kind = "prove"
+size = "repo"
 track = "Prove"
 status = "OPEN_SUBGOAL"
 title = "D2.1 Weakest hBaker-shaped bound that closes Steiner 1-cycles given the current range; state as one named hypothesis"
-needs = ["KNOWN-002"]
+needs = []
+context = ["Collatz/Known/SteinerCircuit.lean", "Collatz/Known/SteinerConvergents.lean", "Collatz/Known/RangeCycleBounds.lean"]
+goal = """State, as one named Prop, the weakest lower bound on 2^S - 3^k (for k > 10781273 and
+3^k < 2^S) that, with the proved cases, rules out every non-trivial 1-circuit, and prove that
+reduction. The current hypothesis hBaker, 2^S <= 2^k * (2^S - 3^k), is stronger than the proof of
+no_nontrivial_oneCircuit_of_diophantine_bound (SteinerCircuit.lean) uses, and the smallest cycle
+element is also at least 2^28 (syracuseCycle_min_ge_two_pow_28). Done: a def for the bound, a theorem
+that it implies no 1-circuits, and a comment saying what an irrationality measure
+|S - k log2 3| > c * k^(-mu) gives in this form. Read IsOneCircuitCycle and its cycle equation first."""
 prior_work = ["MCYCLES-MARSHALL", "LIB-MMUSSON"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "DIOPH-002"
 direction = "CYCLES"
+kind = "scout"
+size = "chat"
 track = "Prove"
 status = "OPEN_SUBGOAL"
 title = "D2.2 Pick the most formalizable effective irrationality measure of log 3 / log 2 and write its exact statement and proof outline"
-needs = ["DIOPH-001"]
+needs = []
+context = ["docs/MAP.md", "Collatz/Known/SteinerCircuit.lean"]
+goal = """Compare the published effective irrationality measures for log 3 / log 2 (Rhin 1987, Wu and
+Wang 2014, anything later) and pick the one easiest to formalize. For it, give the exact statement
+with constants, the paper and theorem number, and a proof outline naming the analytic tools it needs
+(Pade approximants, integral estimates) and the Mathlib parts they correspond to. Say whether the
+bound, rewritten as a lower bound on 2^S - 3^k, implies the hypothesis DIOPH-001 asks for, and from
+which k. The useful output is an honest size estimate, not a proof."""
 prior_work = ["LIB-MMUSSON", "MCYCLES-MARSHALL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "DIOPH-003"
 direction = "CYCLES"
+kind = "prove"
+size = "repo"
 track = "Prove"
 status = "OPEN_SUBGOAL"
 title = "D2.3 Formalize that irrationality measure (needs Mathlib); makes Steiner and Simons unconditional"
 needs = ["DIOPH-002"]
+context = ["Collatz/Known/SteinerCircuit.lean", "Collatz/Prove/Diophantine/TwoCircuit.lean"]
+goal = """Formalize the irrationality measure chosen in DIOPH-002 and derive from it the hypothesis
+DIOPH-001 needs, which closes Steiner (KNOWN-002) and, in its 2-circuit form
+(no_nontrivial_twoCircuit_of_diophantine_bound), Simons' 2-cycle theorem. The proof needs real
+analysis, so it is written in a Mathlib project; it enters this repo as a core-Lean statement of the
+2^S - 3^k bound plus a reference to the checked Mathlib proof (the pattern of StatementBridge.lean).
+Done: the bound proved with no hypotheses and the bridge statement. Expect months of work; check
+MCYCLES-MARSHALL first, which claims a Gelfond-type bound proved in Lean."""
 prior_work = ["MCYCLES-MARSHALL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
@@ -250,60 +362,142 @@ status = "PROVED"
 title = "D3.1 Prove CollatzConjecture equivalent to the google-deepmind/formal-conjectures statement"
 lean_file = "Collatz/Core/StatementBridge.lean"
 needs = ["CORE-001"]
-barrier_notes = "Statement bridge only, no mathematics. formal-conjectures uses Mathlib (Even, Nat.iterate) and we do not, so the file copies both definitions word for word and proves collatzConjecture_iff_formalConjectures (any Decidable instance) plus the generic collatzConjecture_iff_of_iterate, which a Mathlib project closes with Nat.even_iff, Function.iterate_zero_apply and Function.iterate_succ_apply (that Mathlib-side step is not compiled here)."
+barrier_notes = "Proved against word-for-word copies of Mathlib's Even and Nat.iterate, since we have no Mathlib (collatzConjecture_iff_formalConjectures). A Mathlib project uses collatzConjecture_iff_of_iterate."
 prior_work = ["STMT-DEEPMIND"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "STRUCT-002"
 direction = "IMPORT"
+kind = "import"
+size = "chat"
 track = "Core"
 status = "OPEN_SUBGOAL"
-title = "D3.2 Port besimelagh/collatz-lean (MIT) residue-class descent lemmas"
+title = "D3.2 Compare besimelagh/collatz-lean (MIT) with our residue-class lemmas; port what is missing"
 needs = ["CORE-001"]
-prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
+context = ["Collatz/Prove/Automata/ModularDescent.lean", "Collatz/Known/TerrasParity.lean"]
+goal = """besimelagh/collatz-lean (MIT, core Lean 4.36, one file Collatz.lean) proves small facts:
+descent for n = 4m + 1 and n = 16m + 3, the Terras map T, and that 2^j * b - 1 rises for j odd
+steps. For each of its theorems, name the theorem in our library that covers it
+(ModularDescent.lean, TerrasParity.lean, SieveObstruction.lean) or say none does. Port only what is
+missing, stated with our definitions. Done: that table, plus a PR for anything missing; if everything
+is covered, the node closes as PROVED with the table in the PR."""
+prior_work = ["LIB-BESIMELAGH"]
+prior_work_checked = "2026-11-29: repo found, file list read, not built"
 
 [[node]]
 id = "STRUCT-003"
 direction = "STRUCT"
+kind = "prove"
+size = "repo"
 track = "Known"
-status = "IN_PROGRESS"
+status = "PARTIAL"
 title = "D3.3 Monks (2006): the conjecture holds iff it holds on any fixed arithmetic progression"
 lean_file = "Collatz/Known/MonksProgression.lean"
+context = ["Collatz/Known/TerrasParity.lean"]
 needs = ["CORE-001"]
-barrier_notes = "An equivalence, not a proof route: it transfers truth and falsity alike, so it does not have to fail on the barrier maps. Phase 1 (MonksProgression.lean, Lean core, no Mathlib): collatzConjecture_iff_progression for every difference d = 2^e * 3^f, from exists_ancestor_in_class (if 3 does not divide m > 0, every class mod 2^e and mod 3^f has arbitrarily large y reaching m), two_pow_hits (2 is a primitive root mod 3^N) and the Terras shift law. Open: differences with a prime factor p >= 5. Needs Monks' block P0^f P1 P0^f P1^f P0^2, which acts as x -> x + 1 mod b when 2^(f+1) = 3^(f+1) = 1 mod b, so an order-of-2-and-3-mod-b lemma (pigeonhole, absent from core) and 3-adic admissibility of the block (visvirial adm_class)."
+barrier_notes = "Proved for every difference 2^e * 3^f (collatzConjecture_iff_progression). It is an equivalence, so it does not have to fail on the barrier maps."
+goal = """Extend collatzConjecture_iff_progression from differences 2^e * 3^f to every positive
+difference d; what remains are differences with a prime factor p >= 5. Monks handles them with the
+parity block P0^f P1 P0^f P1^f P0^2, which acts as x -> x + 1 mod b when 2^(f+1) and 3^(f+1) are both
+1 mod b. Two lemmas are missing: for b coprime to 6 some f has 2^(f+1) = 3^(f+1) = 1 mod b
+(pigeonhole, not in core Lean), and every class contains an integer realising the block (3-adic
+admissibility; visvirial's adm_class does this with Mathlib). Done: the statement below."""
+statement = """
+theorem collatzConjecture_iff_progression_of_pos (a d : Nat) (hd : 0 < d) :
+    CollatzConjecture ↔ ∀ n, 0 < a + d * n → ∃ k, collatzIter k (a + d * n) = 1
+"""
 prior_work = ["LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "STRUCT-004"
 direction = "STRUCT"
+kind = "prove"
+size = "repo"
 track = "Known"
 status = "OPEN_SUBGOAL"
 title = "D3.4 Lagarias conjugacy to the shift and Bernstein inverse on Z_2 (needs Mathlib)"
 needs = ["CORE-004"]
+context = ["Collatz/Known/TerrasParity.lean", "Collatz/Core/TwoAdic.lean"]
+goal = """Lagarias (1985) showed that sending x in Z_2 to its parity sequence conjugates the 2-adic
+Terras map to the shift, and Bernstein (1994) gave the inverse explicitly. The Z_2 statement needs
+Mathlib, which this library does not have; its finite form does not. TerrasParity.lean already proves
+that n mod 2^k determines, and is determined by, its first k parities. Done: Bernstein's formula at
+level k (the residue mod 2^k with a given parity vector, written with powers of 2 and the inverse of 3
+mod 2^k) proved to invert terrasParityVec. Check LIB-MARSGWAR and LIB-VISVIRIAL first; both claim the
+Z_2 version with Mathlib."""
 prior_work = ["LIB-MARSGWAR", "LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "STRUCT-005"
 direction = "STRUCT"
+kind = "import"
+size = "repo"
 track = "Known"
 status = "OPEN_SUBGOAL"
 title = "D3.5 Yolcu-Aaronson-Heule string-rewriting equivalence and their certificates for weakened systems"
 needs = ["CORE-001"]
+context = ["Collatz/Core/Basic.lean"]
+goal = """Yolcu, Aaronson and Heule (CADE-28, 2021) encode the conjecture as termination of a string
+rewriting system on mixed binary and ternary digits, and prove weakened systems terminate with
+SAT-found matrix interpretations. YAH-DAMBROSIO has a Lean proof of the equivalence, with Mathlib, so
+it cannot be imported. First read it and say whether its statement matches CollatzConjecture. Then
+either state the rewriting system in core Lean and prove that its termination implies
+CollatzConjecture, or check one published weakened-system certificate in the kernel. Done: the
+verdict in PRIOR_WORK.toml and one of those two Lean results."""
 prior_work = ["YAH-DAMBROSIO"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
 
 [[node]]
 id = "DENS-001"
 direction = "DENSITY"
+kind = "prove"
+size = "repo"
+board = "REACH-DENSITY"
 track = "Known"
 status = "OPEN_SUBGOAL"
 title = "D4.1 Krasikov-style lower bound #{n <= x : n reaches 1} >= x^c (start with c = 3/7, aim for 0.84)"
 needs = ["KNOWN-001"]
+context = ["Collatz/Core/Basic.lean"]
+goal = """Prove #{n <= x : n reaches 1} >= x^c for large x, starting with Krasikov's c = 3/7 (MAP.md
+marks this figure unchecked), which needs a small system of difference inequalities on predecessor
+counts in classes mod 3^k, before the Krasikov-Lagarias LP (c = 0.84). Check IMPORT-005 first: if the
+AxiomMath positive-density result holds up, this node is superseded. Done: the statement below with
+p/q = 3/7 or better. Core Lean has no reals, so the inequalities have to be written in Nat or with
+explicit fractions."""
+statement = """
+theorem reach_density_3_7 : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup ∧
+    (∀ n ∈ S, n ≤ x ∧ ∃ t, collatzIter t n = 1) ∧ x ^ 3 ≤ S.length ^ 7
+"""
 prior_work = ["KL-MSHARPE", "LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+
+[[node]]
+id = "DENS-002"
+direction = "DENSITY"
+kind = "prove"
+size = "repo"
+board = "TERRAS-EXP"
+track = "Prove"
+status = "OPEN_SUBGOAL"
+title = "Re-run SharperChernoff with the tighter margin to get an exponent below 19/20"
+target_file = "Collatz/Prove/Ergodic/SharperChernoff.lean"
+context = ["Collatz/Prove/Ergodic/SharperChernoff.lean", "Collatz/Prove/Ergodic/ExceptionalDensity.lean", "Collatz/Known/RangeCycleBounds.lean"]
+needs = ["KNOWN-001"]
+goal = """sharper_power_saving_density_19_20 applies sharper_powerSaving_general with the Pell pair
+(a, b) = (780, 1351), whose weight decays at 2^(-0.0500154) per bit, so this pair gives exponents
+down to about 0.949985 and 19/20 leaves part of that unused. The condition to prove is
+4^(q-p) * 4541161^q < 4867200^q, which holds when 2(q - p) < 0.1000308 q, for example
+p/q = 3799/3999 (0.9499875) or 3096/3259 (0.9499847). Done: the statement below, or a lower p/q, and
+the TERRAS-EXP board updated. The powers have about 89,000 bits, so decide on ^ hits the
+exponentiation threshold: use fastPow with fastPow_eq as in cf_witness_two_pow_28."""
+statement = """
+theorem sharper_power_saving_density_3799_3999 :
+    HasPowerSavingDensityOne HasFiniteStoppingTime 3799 3999
+"""
+prior_work_checked = "2026-11-29: refinement of our own proof; no outside work applies"
 
 [[node]]
 id = "DISPROVE-004"
@@ -313,27 +507,67 @@ status = "PROVED"
 title = "D5.1 Fast NontrivialCycleCert.returns checker via composed parity-vector affine maps"
 lean_file = "Collatz/Disprove/FastCert.lean"
 needs = ["DISPROVE-001", "CORE-003"]
-barrier_notes = "Track B tooling, no barrier content. The old returns field fails by evaluation: decide at 111 steps, decide +kernel near 10^4 (deep recursion), avoidsOneLoop near 4*10^5 (memory). FastCert: a cycle through n > 4 avoids 1 for free (collatzIter_ne_one_of_cycle); orbits run in blocks of K Terras steps via terrasIter_mod_eq with a kernel-built, kernel-checked 2^K table; long cycles split into per-declaration segments (terrasIter_trans_eq). Measured on 2^10000-1 (134,404 Collatz steps): single forced steps 4.5 s CPU, K = 8 blocks 0.9 s. cycle_hunter.emit_lean_cert and run_mcircuit_hunter emit this form. Open: a reusable proved table so segments skip tableOK; no counterexample exists to test the cycle path end to end, only orbits and rejected non-cycles."
+barrier_notes = "Checks a cycle in blocks of K Terras steps against a kernel-checked 2^K table, split into per-declaration segments; 134,404 Collatz steps take 0.9 s with K = 8. No real cycle exists, so the cycle path is tested only on orbits and rejected non-cycles."
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
 
 [[node]]
 id = "DISPROVE-005"
 direction = "TRUST"
+kind = "tooling"
+size = "repo"
 track = "Disprove"
 status = "OPEN_SUBGOAL"
 title = "D5.2 CI job running an independent checker (lean4lean or nanoda) over the Disprove tree"
 needs = ["DISPROVE-001"]
+context = ["Collatz/Disprove/Cert.lean", "Collatz/Disprove/FastCert.lean"]
+goal = """Check the Collatz.Disprove declarations and their dependencies with a second kernel (lean4lean
+or nanoda), so a disproof does not rest on the Lean kernel alone; the July 2026 fake disproof used
+kernel bug lean4#14576. Deliver a script with a --self-test that exports the declarations
+(lean4export) and runs the checker, and a green run on the current tree. Workflow files are frozen,
+so include the workflow as a proposal in the PR for a maintainer to add; if the script is not
+specific to Collatz, open it against solve-anything. The main obstacle is checker support for the
+toolchain in lean-toolchain; say which versions each checker supports."""
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
 
 [[node]]
 id = "DISPROVE-006"
 direction = "CYCLES"
+kind = "search"
+size = "compute"
 track = "Search"
 status = "OPEN_SUBGOAL"
 title = "D5.3 Rerun Hercher (2023) with Barina's 2^71 range: does m <= 92 or more follow?"
 needs = []
+context = ["docs/MAP.md", "Collatz/Prove/Diophantine/MCircuit.lean"]
+goal = """Hercher (2023) proved there are no m-cycles for m <= 91 from the verified range 2^68 and a
+computation over continued-fraction data of log2 3. Barina has since verified 2^71. Rerun the
+computation with 2^71 and report the largest m it gives. Read the June 2026 corrigendum (the flaw in
+Thm 21) and HERCHER-NORFLEET first; the corrected argument is what to rerun. Done: a reproducible
+script under search/ with its parameters, output and the resulting m. This is computation, not Lean,
+so the result is a cited claim until someone formalizes it."""
 prior_work = ["HERCHER-NORFLEET", "MCYCLES-HAMSADE", "HERCHER-2023", "BARINA-2-71"]
 prior_work_checked = "2026-11-29 sweep: outside work exists, see prior_work; vet and import before writing anything new"
+
+[[node]]
+id = "DISPROVE-007"
+direction = "TRUST"
+kind = "prove"
+size = "repo"
+track = "Disprove"
+status = "OPEN_SUBGOAL"
+title = "Add run-length blocks and a halving-vector divisibility check to FastCert.lean"
+target_file = "Collatz/Disprove/FastCert.lean"
+context = ["Collatz/Disprove/FastCert.lean", "Collatz/Core/Syracuse.lean", "Collatz/Prove/Diophantine/MCircuit.lean"]
+needs = ["DISPROVE-004"]
+goal = """Two cycle-certificate ideas from contributors, to merge into FastCert.lean or a sibling file.
+(a) Parity vectors made of a repeated block (m-circuits): compose the block's affine map once and
+apply it r times by repeated squaring, so r repetitions cost O(log r) kernel steps instead of r.
+(b) For a halving-exponent vector v with k odd steps and S halvings, a cycle start must be
+n = parityOffset v / (2^S - 3^k) (Syracuse.lean): check that 2^S - 3^k divides parityOffset v and
+that n's orbit follows v. Prove soundness (ending in CollatzDisproof) for both, and completeness for
+(b): every real cycle's vector passes. Done: both checkers proved and search/cycle_hunter.py able to
+emit them."""
+prior_work_checked = "2026-11-29: ideas from blind-agent round 2; no outside implementation found"
 
 [[node]]
 id = "IMPORT-001"
@@ -349,6 +583,7 @@ statement and its definitions of the Collatz/Syracuse maps and log density, and 
 Tao's Theorem 1.3 says. Record the result in frontier/PRIOR_WORK.toml (status BUILDS_AUDITED, then
 STATEMENT_MATCHED). Report differences from our Challenge.lean definitions; bridging is IMPORT-004."""
 needs = []
+context = ["Collatz/Known/TaoBridge.lean"]
 prior_work = ["TAO-GOTREVOR", "TAO-PROOFATLAS"]
 prior_work_checked = "2026-11-29: scan clean"
 
@@ -366,6 +601,7 @@ goal = """Four unreviewed Lean repos claim no m-cycles up to m = 91, 101, 111 or
 hypotheses exactly, and check the Baker/Gelfond-type step: is it proved, assumed, or smuggled in? One
 row per repo in PRIOR_WORK.toml with the verdict. This decides what CYCLES still has to do."""
 needs = []
+context = ["Collatz/Prove/Diophantine/MCircuit.lean"]
 prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK", "HERCHER-NORFLEET"]
 prior_work_checked = "2026-11-29: listed, none built"
 
@@ -378,10 +614,12 @@ priority = 2
 track = "Known"
 status = "OPEN_SUBGOAL"
 title = "Map visvirial/collatz-conjecture-lean onto our frontier and close what it already covers"
-goal = """visvirial's MIT library (Lean 4.36, no Mathlib?) claims Terras/Everett, Korec, a N^0.4848 bound,
-cycle length >= 492,531, bounded Steiner and Simons-de Weger, Monks and Bernstein-Lagarias. Vet it,
-then for each of our nodes say covered / partly / not, and propose bridge theorems."""
+goal = """visvirial's MIT library (Lean 4.36 with Mathlib, so it cannot be imported here) claims
+Terras/Everett, Korec, a N^0.4848 bound, cycle length >= 492,531, bounded Steiner and Simons-de Weger,
+Monks and Bernstein-Lagarias. Vet it, then for each of our open nodes say covered, partly or not.
+Done: that table in PRIOR_WORK.toml notes, plus which results we should cite instead of proving."""
 needs = []
+context = ["docs/MAP.md", "frontier/PRIOR_WORK.toml"]
 prior_work = ["LIB-VISVIRIAL"]
 prior_work_checked = "2026-11-29: README read"
 
@@ -389,10 +627,18 @@ prior_work_checked = "2026-11-29: README read"
 id = "IMPORT-004"
 direction = "IMPORT"
 kind = "import"
+size = "repo"
 track = "Known"
 status = "OPEN_SUBGOAL"
 title = "Bridge an imported Tao proof to our Challenge definitions (closes KNOWN-004 unconditionally)"
 needs = ["IMPORT-001"]
+context = ["Collatz/Known/TaoBridge.lean", "Collatz/Core/StatementBridge.lean"]
+goal = """Once IMPORT-001 confirms gotrevor/tao-collatz builds and states Tao's theorem, prove that its
+statement implies TaoAlmostBoundedConjecture (TaoBridge.lean). The outside proof uses Mathlib and this
+library has none, so the bridge is built in a Mathlib project that depends on tao-collatz and holds
+word-for-word copies of our definitions; StatementBridge.lean shows the pattern used for the DeepMind
+statement. Done: the bridge theorem built with axioms audited, and its location recorded here and in
+PRIOR_WORK.toml."""
 prior_work = ["TAO-GOTREVOR"]
 prior_work_checked = "2026-11-29"
 
@@ -427,5 +673,6 @@ statement in Challenge/Basic.lean: is `collatz` the standard map, is ReachWithin
 does the theorem in Solution match the challenge exactly (the repo uses a comparator for this; rerun
 it). Record the verdict in PRIOR_WORK.toml and on the REACH-DENSITY board."""
 needs = []
+context = ["Challenge.lean"]
 prior_work = ["POSDENS-AXIOM"]
 prior_work_checked = "2026-11-29: scanned"

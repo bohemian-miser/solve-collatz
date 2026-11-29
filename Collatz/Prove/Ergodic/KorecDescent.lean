@@ -396,7 +396,7 @@ theorem korec_powerSaving_of_witness {a b u w p_num p_den n d p q : Nat}
     _ < N ^ p * B ^ (q * M) := Nat.mul_lt_mul_of_pos_left hdomM (Nat.pow_pos hNpos)
   exact Nat.lt_of_mul_lt_mul_right hfin
 
-/-! ### 4. General Korec Theorem (`3^b < 4^a`) & Concrete Flagship Bounds -/
+/-! ### 4. General Korec Theorem (`3^b < 4^a`) & Concrete Bounds -/
 
 private theorem bernoulli_lower (t x k : Nat) : t ^ k + k * t ^ (k - 1) * x ≤ (t + x) ^ k := by
   induction k with
@@ -637,7 +637,7 @@ theorem korec_general_density_one {a b : Nat} (ha : 0 < a) (hb : 0 < b) (h34 : 3
 private theorem pow_49_3_4_5 : 3 * 50000 ^ 49 ≤ 51134 ^ 49 := by decide
 private theorem pow_245_2_4_5 : 50569 ^ (5 * 49) ≤ 50000 ^ (5 * 49) * 2 ^ (4 * 1) := by decide
 
-/-- **Flagship Korec Bound (`n^(4/5) = n^0.80`):** almost all `n` drop below `n^(4/5)` with
+/-- **Korec Bound (`n^(4/5) = n^0.80`):** almost all `n` drop below `n^(4/5)` with
 explicit unconditional power saving `O(N^(25283/25284))` (within `0.0075` of `log_4(3)`!). -/
 theorem korec_drop_4_5 : HasPowerSavingDensityOne (HasPolynomialDrop 4 5) 25283 25284 := by
   have hratio : 2 ^ (25284 - 25283) * (50000 * (50000 + 51134)) ^ 25284 <
@@ -917,7 +917,7 @@ private theorem pow_84_53_23 : 2 ^ 84 ≤ 3 ^ 53 := by decide
 private theorem pow_84_17_tight : (53 ^ 53 * 31 ^ 31) ^ 17 * (2 ^ 113) ^ 12 ≤ (84 ^ 84) ^ 17 := by
   decide
 
-/-- **Terras-Chernoff Tightness Ceiling (`H_2(log_3 2) ≈ 0.94992`):**
+/-- **Terras-Chernoff Tightness Ceiling (`H_2(log_3 2) ≈ 0.94996`):**
 for all `m : Nat`, `badCount (84 * m)` satisfies
 `2^(113 * 12 * m) ≤ (84 * m + 1)^17 * (badCount (84 * m))^17` (`113/119 = 0.94958`), proving
 `SharperChernoff`'s `19/20 = 0.95` sits within `0.0005` of the single-horizon ceiling. -/

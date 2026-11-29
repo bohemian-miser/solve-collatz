@@ -14,6 +14,14 @@ Every proposed proof strategy or intermediate conjecture on Track A (`Collatz/Pr
 1. Before opening a Track A conjecture or proof PR, run `python3 search/barrier_redteam.py` on your proposed invariant/predicate.
 2. In your PR's `Quality pass: Q4`, explicitly state which of the 5 barriers your lemma distinguishes and why it fails on the excluded regimes.
 
+## Kernel limits
+
+Not a mathematical barrier, but it stops proofs by evaluation: `decide` fails at about 111 Collatz
+steps (maximum recursion depth), `decide +kernel` on `collatzIter` at 4,000 to 10,000 steps (deep
+recursion), and stepping costs about 0.1 ms of kernel time per step. A cycle allowed by Barina's
+range has at least 186,265,759,595 Collatz steps. Measurements and workarounds are in
+`docs/KERNEL_LIMITS.md`.
+
 ## No-go proofs and ceilings
 
 A **no-go** for a method is a Lean theorem that the property the method relies on also holds for

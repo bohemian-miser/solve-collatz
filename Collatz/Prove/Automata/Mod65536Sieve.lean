@@ -467,7 +467,7 @@ theorem dyadic_sieve_soundness (K U : Nat) (hK : K ≤ 20)
         (n % 2 ^ K) (Nat.mod_one _) (by simpa using hdrop)
     exact dropsWithinStrong_sound hbr rfl (Nat.le_of_not_lt hlt)
 
-/-! ### 2. Flagship Kernel-Verified Covering Density (`mod 2^16` & `mod 2^18`) -/
+/-! ### 2. Kernel-Verified Covering Density (`mod 2^16` & `mod 2^18`) -/
 private theorem mod65536_bundle : coveredCount 16 = 63422 ∧ uncoveredCount 16 = 2114 ∧
     ∀ n : Nat, 2 ≤ n → dropsWithin 16 (n % 65536) = true → HasFiniteStoppingTime n := by
   simpa using dyadic_sieve_soundness 16 2114 (by decide) (by decide) (by decide)
@@ -485,11 +485,11 @@ theorem mod65536_covered_finiteStoppingTime {n : Nat} (hn : 2 ≤ n)
   mod65536_bundle.2.2 n hn (by simpa using hdrop)
 /-- **Mod-262,144 (`2^18`) Uncovered Certificate:** `7,495 / 262,144` residues survive. -/
 theorem sieve_mod262144_uncovered : uncoveredCount 18 = 7495 := mod262144_bundle.2.1
-/-- **Flagship Mod-262,144 (`2^18`) Covered Certificate:** `254,649 / 262,144` (`97.1409%`)
+/-- **Mod-262,144 (`2^18`) Covered Certificate:** `254,649 / 262,144` (`97.1409%`)
 covered in Lean 4's kernel (`by decide`, zero `native_decide`), matching `REF-008`
 `glide_hunter`. -/
 theorem sieve_mod262144_covered : coveredCount 18 = 254649 := by simpa using mod262144_bundle.1
-/-- **Flagship Unconditional `mod 262,144` Covered Descent:** every `n >= 2` with
+/-- **Unconditional `mod 262,144` Covered Descent:** every `n >= 2` with
 `dropsWithin 18 (n % 262144) = true` has finite Collatz stopping time. -/
 theorem mod262144_covered_finiteStoppingTime {n : Nat} (hn : 2 ≤ n)
     (hdrop : dropsWithin 18 (n % 262144) = true) : HasFiniteStoppingTime n :=

@@ -7,14 +7,15 @@ Everything in this directory works toward proving `SolveCollatz.CollatzDisproof`
 
 ## Two Routes to a Disproof
 
-1. **Concrete Nontrivial Cycle Certificate (`Cert.lean`, `DISPROVE-CYCLE-*`)**
-   - `Collatz/Disprove/Cert.lean` already provides `NontrivialCycleCert` and a **kernel-verified** theorem:
+1. **Concrete Nontrivial Cycle Certificate (`Cert.lean`, `FastCert.lean`)**
+   - `Collatz/Disprove/Cert.lean` provides `NontrivialCycleCert` and the theorem:
      ```lean
      theorem NontrivialCycleCert.disproves_collatz (cert : NontrivialCycleCert) :
          SolveCollatz.CollatzDisproof
      ```
-   - Any external high-speed search engine (Python, Rust, C++, GPU, SMT/SAT, LLL/lattice reduction) in `search/` can hunt for rational/integer cycles or near-cycles without touching Lean. If it ever finds a genuine integer cycle, it emits a single tiny Lean certificate file — and Lean's kernel verifies `CollatzDisproof` automatically!
-   - **Important:** Do NOT use `native_decide` or `Lean.ofReduceBool` to verify certificates. For huge cycles, provide structured step-by-step arithmetic certificates (e.g., Syracuse compressed blocks or modular/affine composition proofs) verified strictly by the Lean kernel.
+   - Its `returns` field cannot be proved by evaluation for a real cycle: `decide` fails at about 111 steps and `decide +kernel` at 4,000 to 10,000, while every non-trivial cycle has more than 40,328 Collatz steps (186,265,759,595 given Barina's range). See `docs/KERNEL_LIMITS.md`.
+   - `Collatz/Disprove/FastCert.lean` is the format search tools emit (`search/cycle_hunter.py`, `emit_lean_cert`): the orbit runs in blocks of Terras steps against a kernel-checked table, split into one declaration per segment. It has been run on long orbits and on rejected non-cycles; no real cycle exists to test it end to end. At its measured speed a cycle of the length Barina's range forces would take about two weeks of kernel time. DISPROVE-007 adds faster checks for repeated blocks and a divisibility check on the halving vector.
+   - Do not use `native_decide` or `Lean.ofReduceBool` to verify certificates.
 
 2. **Certified Divergent Orbit (`DISPROVE-DIV-*`)**
    - Prove the existence of an `n > 0` whose orbit never hits `1` — e.g., via an invariant inductive set `S ⊆ ℕ⁺` with `1 ∉ S`, `n ∈ S`, and `∀ x ∈ S, collatzStep x ∈ S`, or a strictly increasing subsequence on a structured family of residues.
@@ -22,4 +23,4 @@ Everything in this directory works toward proving `SolveCollatz.CollatzDisproof`
 
 ## Grounding in Computational Bounds
 
-Any serious Track B search should build on known computational lower bounds (convergence verified past $2^{71}$; nontrivial cycle length $> 10^{11}$ under Baker/Eliahou/Hercher bounds). Searches in `search/` should therefore target **structured algebraic families** (Syracuse parity patterns, continued-fraction convergents of $\log_2 3$, LLL / lattice-reduction cycle equations, inductive invariant search) rather than naive brute force from $n = 1$.
+Track B searches start from what is already known: convergence is verified below $2^{71}$ (Barina), so a non-trivial cycle has at least 186,265,759,595 Collatz steps (`collatzCycle_length_ge_of_barina`, with Barina's range as a hypothesis), and the Lean m-circuit bounds (`Collatz/Prove/Diophantine/MCircuitLifted.lean`) exclude small cycles of each shape. Searches in `search/` should therefore target **structured algebraic families** (Syracuse parity patterns, continued-fraction convergents of $\log_2 3$, LLL / lattice-reduction cycle equations, inductive invariant search) rather than naive brute force from $n = 1$.

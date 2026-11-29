@@ -10,8 +10,8 @@ public import Collatz.Known.EliahouLifted
 # Kernel-fast cycle certificates (`DISPROVE-004`)
 
 `NontrivialCycleCert` in `Collatz.Disprove.Cert` asks for a proof of
-`collatzIter period start = start`. The kernel evaluates `collatzIter` lazily, so `decide +kernel`
-on it fails with deep recursion near `10^4` steps, and plain `decide` fails at `111` steps. Every
+`collatzIter period start = start`. `decide +kernel` on it fails with deep recursion at about
+`4000` to `10000` steps, and plain `decide` fails at about `111` steps. Every
 non-trivial cycle has more than `40328` steps (`collatzCycle_length_ge_40328`), so that field can
 never be filled for a real cycle. This file gives a checker that can.
 

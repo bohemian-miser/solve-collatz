@@ -17,7 +17,7 @@ Formalization in pure Lean 4 core (zero Mathlib, zero `sorry`, zero `native_deci
 2. Exact continued-fraction convergents & semiconvergents of `log₂(3)` in pure `Nat`, Farey
    adjacency determinant `p_{i+1} q_i - p_i q_{i+1} = ±1`, best rational approximation bounds,
    and an `O(1)` parametric Eliahou continued-fraction elimination theorem.
-3. **Unconditional Flagship Bounds (ZERO external hypotheses):** every non-trivial positive
+3. **Unconditional Bounds (ZERO external hypotheses):** every non-trivial positive
    `SyracuseCycle` satisfies `32768 ≤ n_min`, `306 ≤ C.k`, `485 ≤ C.totalVal`, and
    `791 ≤ C.collatzLen`, bridged directly to frozen `Challenge.HasNontrivialCycle`.
 4. Sharp conditional CF lifting for `M = 10^6` (`K ≥ 2966`, `S ≥ 4701`, `L ≥ 7667`),
@@ -378,36 +378,36 @@ theorem totalVal_ge_of_k_ge (C : SyracuseCycle) (k₀ s₀ : Nat)
   · have := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : C.totalVal ≤ s₀)
     omega
 
-/-! ### 3. Flagship Unconditional Eliahou Cycle-Length Bounds (`K ≥ 306`, `S ≥ 485`, `L ≥ 791`) -/
+/-! ### 3. Unconditional Eliahou Cycle-Length Bounds (`K ≥ 306`, `S ≥ 485`, `L ≥ 791`) -/
 
 /-- Certified `fastPow` witness for `M = 32768`, `2 ^ 484 ≤ 3 ^ 306`, and Farey gap. -/
-private theorem cf_witness_32768 :
+theorem cf_witness_32768 :
     253 * 2 ^ 401 ≤ (3 * 32768 - (253 + 53)) * (2 ^ 401 - 3 ^ 253) ∧ 2 ^ 484 ≤ 3 ^ 306 := by
   have h : 253 * fastPow 2 401 ≤ (3 * 32768 - (253 + 53)) * (fastPow 2 401 - fastPow 3 253) ∧
       fastPow 2 484 ≤ fastPow 3 306 := by decide
   rwa [fastPow_eq 2 401 (by decide), fastPow_eq 3 253 (by decide),
     fastPow_eq 2 484 (by decide), fastPow_eq 3 306 (by decide)] at h
 
-/-- **Flagship Unconditional Odd-Step Bound (`K ≥ 306`, ZERO hypotheses):**
+/-- **Unconditional Odd-Step Bound (`K ≥ 306`, ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` has odd length `306 ≤ C.k`. -/
 theorem unconditional_syracuseCycle_odd_length_ge_306 (C : SyracuseCycle) : 306 ≤ C.k :=
   eliahou_cf_elimination 32768 84 53 401 253 (by decide) (by decide)
     log2ThreeCF_lower_exps.2.2.2.1 log2ThreeCF_upper_exps.2.2.2.1 (by decide) (by decide)
     cf_witness_32768.1 C (no_nontrivial_syracuseCycle_min_lt_32768 C)
 
-/-- **Flagship Unconditional Halving Bound (`S ≥ 485`, ZERO hypotheses):**
+/-- **Unconditional Halving Bound (`S ≥ 485`, ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` has total halvings `485 ≤ C.totalVal`. -/
 theorem unconditional_syracuseCycle_halvings_ge_485 (C : SyracuseCycle) : 485 ≤ C.totalVal :=
   totalVal_ge_of_k_ge C 306 484 (unconditional_syracuseCycle_odd_length_ge_306 C)
     cf_witness_32768.2
 
-/-- **Flagship Unconditional Total-Length Bound (`L ≥ 791`, ZERO hypotheses):**
+/-- **Unconditional Total-Length Bound (`L ≥ 791`, ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` has Collatz length `791 ≤ C.collatzLen`. -/
 theorem unconditional_syracuseCycle_collatzLen_ge_791 (C : SyracuseCycle) : 791 ≤ C.collatzLen :=
   collatzLen_ge_of_k_ge C 306 484 (unconditional_syracuseCycle_odd_length_ge_306 C)
     cf_witness_32768.2
 
-/-- **Flagship Unconditional Bridge to Frozen `Challenge.lean` (`L ≥ 791`):**
+/-- **Unconditional Bridge to Frozen `Challenge.lean` (`L ≥ 791`):**
 every non-trivial positive Collatz cycle `(n, L)` has total length `791 ≤ L`
 (with `306 ≤ K`, `485 ≤ S`, `K + S = L`, and `32768 ≤ n`). -/
 theorem unconditional_collatzCycle_length_ge_791 {n L : Nat} (hn : 0 < n) (hL : 0 < L)
@@ -437,7 +437,7 @@ theorem unconditional_hasNontrivialCycle_bounds (h : HasNontrivialCycle) :
 /-! ### 4. Sharp Conditional Eliahou (1993) Lifting (`M = 10^6, 10^7, 3 * 10^8`) -/
 
 /-- Certified `fastPow` witnesses for `M = 10^6` (`K ≥ 2966`) and `M = 10^7` (`K ≥ 10946`). -/
-private theorem cf_witness_1e6_1e7 :
+theorem cf_witness_1e6_1e7 :
     (2301 * 2 ^ 3647 ≤ (3 * 1000000 - (2301 + 665)) * (2 ^ 3647 - 3 ^ 2301) ∧
       2 ^ 4700 ≤ 3 ^ 2966) ∧
     (10281 * 2 ^ 16295 ≤ (3 * 10000000 - (10281 + 665)) * (2 ^ 16295 - 3 ^ 10281) ∧
@@ -455,7 +455,7 @@ private theorem cf_witness_1e6_1e7 :
     fastPow_eq 2 17348 (by decide), fastPow_eq 3 10946 (by decide)] at h
 
 /-- Certified `fastPow` witness for `M = 3 * 10^8` (`K ≥ 16266`). -/
-private theorem cf_witness_3e8 :
+theorem cf_witness_3e8 :
     15601 * 2 ^ 24727 ≤ (3 * 300000000 - (15601 + 665)) * (2 ^ 24727 - 3 ^ 15601) ∧
       2 ^ 25781 ≤ 3 ^ 16266 := by
   have h :

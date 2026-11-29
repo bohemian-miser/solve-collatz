@@ -18,7 +18,7 @@ Formalization in pure Lean 4 core (zero Mathlib, zero `sorry`, zero `native_deci
 3. **Unconditional Small-`n` Completion up to `2^20 = 1,048,576`:** 8 balanced `mod 256` bucket
    certificates verified purely in Lean's kernel (`by decide`), proving `HasFiniteStoppingTime n`
    for all `2 ≤ n < 1048576` (`32x` beyond `32768`) and `1048576 ≤ C.n_min`.
-4. **Flagship Unconditional Cycle-Length Lower Bounds (ZERO external hypotheses):**
+4. **Unconditional Cycle-Length Lower Bounds (ZERO external hypotheses):**
    every non-trivial positive `SyracuseCycle` satisfies `1048576 ≤ C.n_min`, `2966 ≤ C.k`,
    `4701 ≤ C.totalVal`, and `7667 ≤ C.collatzLen` (`~9.7x` jump over `K ≥ 306`, `L ≥ 791`),
    bridged directly to frozen `Challenge.HasNontrivialCycle`.
@@ -528,9 +528,9 @@ theorem no_nontrivial_collatzCycle_min_lt_1048576 {n L : Nat} (hn : 0 < n) (hL :
   collatz_cycle_elem_ge_of_stopping 1048576
     (fun _ hn2 hlt => small_lt_1048576_finiteStoppingTime hn2 hlt) hn hL hcyc hne
 
-/-! ### 4. Flagship Unconditional Lifted Eliahou Cycle-Length Lower Bounds -/
+/-! ### 4. Unconditional Lifted Eliahou Cycle-Length Lower Bounds -/
 
-/-- **Flagship Unconditional Combined Cycle-Length Bounds (ZERO hypotheses):**
+/-- **Unconditional Combined Cycle-Length Bounds (ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` satisfies `1048576 ≤ C.n_min`, `2966 ≤ C.k`,
 `4701 ≤ C.totalVal`, and `7667 ≤ C.collatzLen`. -/
 theorem unconditional_syracuseCycle_lifted_bounds (C : SyracuseCycle) :
@@ -539,23 +539,23 @@ theorem unconditional_syracuseCycle_lifted_bounds (C : SyracuseCycle) :
   have hcf := eliahou_cf_bounds_of_ge_1e6 C (by omega)
   exact ⟨hM, hcf.1, hcf.2.1, hcf.2.2⟩
 
-/-- **Flagship Unconditional Odd-Step Bound (`K ≥ 2966`, ZERO hypotheses):**
+/-- **Unconditional Odd-Step Bound (`K ≥ 2966`, ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` has odd length `2966 ≤ C.k`. -/
 theorem unconditional_syracuseCycle_odd_length_ge_2966 (C : SyracuseCycle) : 2966 ≤ C.k :=
   (unconditional_syracuseCycle_lifted_bounds C).2.1
 
-/-- **Flagship Unconditional Halving Bound (`S ≥ 4701`, ZERO hypotheses):**
+/-- **Unconditional Halving Bound (`S ≥ 4701`, ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` has total halvings `4701 ≤ C.totalVal`. -/
 theorem unconditional_syracuseCycle_halvings_ge_4701 (C : SyracuseCycle) : 4701 ≤ C.totalVal :=
   (unconditional_syracuseCycle_lifted_bounds C).2.2.1
 
-/-- **Flagship Unconditional Total-Length Bound (`L ≥ 7667`, ZERO hypotheses):**
+/-- **Unconditional Total-Length Bound (`L ≥ 7667`, ZERO hypotheses):**
 every non-trivial positive `SyracuseCycle` has Collatz length `7667 ≤ C.collatzLen`. -/
 theorem unconditional_syracuseCycle_collatzLen_ge_7667 (C : SyracuseCycle) :
     7667 ≤ C.collatzLen :=
   (unconditional_syracuseCycle_lifted_bounds C).2.2.2
 
-/-- **Flagship Unconditional Bridge to Frozen `Challenge.lean` (`L ≥ 7667`):**
+/-- **Unconditional Bridge to Frozen `Challenge.lean` (`L ≥ 7667`):**
 every non-trivial positive Collatz cycle `(n, L)` has total length `7667 ≤ L`
 (with `2966 ≤ K`, `4701 ≤ S`, `K + S = L`, and `1048576 ≤ n`). -/
 theorem unconditional_collatzCycle_length_ge_7667 {n L : Nat} (hn : 0 < n) (hL : 0 < L)

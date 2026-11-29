@@ -13,9 +13,16 @@ public import Collatz.Core.Basic
 `NontrivialCycleCert.disproves_collatz` turns it into `SolveCollatz.CollatzDisproof`.
 
 It is not a practical certificate format. The `returns` field cannot be proved by evaluation for
-a real cycle: `decide` fails at about `100` steps and `decide +kernel` at about `10^4` (the kernel
-evaluates `collatzIter` lazily), while every non-trivial cycle is longer than `40328` steps.
-Search tools emit certificates for `Collatz.Disprove.FastCert` instead.
+a real cycle, while every non-trivial cycle has more than `40328` Collatz steps
+(`collatzCycle_length_ge_40328`). Search tools emit certificates for `Collatz.Disprove.FastCert`.
+
+Kernel limits for proofs by evaluation (measured; details in `docs/KERNEL_LIMITS.md`):
+
+* `decide` on a `collatzIter` equation fails at about `111` steps (maximum recursion depth);
+* `decide +kernel` on `collatzIter` fails at about `4000` to `10000` steps (deep recursion);
+* `avoidsOneLoop` runs out of memory near `4 * 10^5` steps;
+* stepping one Collatz step at a time costs about `0.1` ms of kernel time per step, so a cycle
+  of the length Barina's range forces (`186265759595` steps) is out of reach that way.
 -/
 
 @[expose] public section

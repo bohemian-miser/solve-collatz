@@ -18,7 +18,7 @@ Formalization in pure Lean 4 core (zero Mathlib, zero `sorry`, zero `native_deci
    `[2^20, 2^22)` across 8 balanced mod-`4096` buckets purely in Lean's kernel (`by decide`).
 3. **Unconditional Small-`n` Completion up to `2^22 = 4,194,304`:**
    `HasFiniteStoppingTime n` for all `2 ≤ n < 4194304`, lifting `4194304 ≤ C.n_min`.
-4. **Flagship Unconditional Cycle-Length Lower Bounds (ZERO external hypotheses):**
+4. **Unconditional Cycle-Length Lower Bounds (ZERO external hypotheses):**
    every non-trivial positive `SyracuseCycle` (`m` arbitrary) satisfies `4194304 ≤ C.n_min`,
    `7621 ≤ C.k`, `12079 ≤ C.totalVal`, and `19700 ≤ C.k + C.totalVal` (`2.57x` leap over `2^20`),
    proved via Eliahou's continued-fraction semiconvergent chain (`c = 4..10`, `11025 / 6956`)
@@ -550,10 +550,10 @@ theorem no_nontrivial_collatzCycle_min_lt_4194304 {n L : Nat} (hn : 0 < n) (hL :
   collatz_cycle_elem_ge_of_stopping 4194304
     (fun _ hn2 hlt => small_lt_4194304_finiteStoppingTime hn2 hlt) hn hL hcyc hne
 
-/-! ### 4. Eliahou CF Semiconvergent Chain (`c = 4..10`) & Flagship Unconditional Bounds -/
+/-! ### 4. Eliahou CF Semiconvergent Chain (`c = 4..10`) & Unconditional Bounds -/
 
 /-- Certified `fastPow` witness for `M = 4194304` (`c = 10`, `pU/qU = 11025 / 6956`, `K ≥ 7621`). -/
-private theorem cf_witness_4194304 :
+theorem cf_witness_4194304 :
     3 ^ 6956 < 2 ^ 11025 ∧
     6956 * 2 ^ 11025 ≤ (3 * 4194304 - (6956 + 665)) * (2 ^ 11025 - 3 ^ 6956) ∧
     2 ^ 12078 ≤ 3 ^ 7621 := by
@@ -576,7 +576,7 @@ theorem eliahou_cf_bounds_of_ge_4194304 (C : SyracuseCycle) (hM : 4194304 ≤ C.
   have hl := collatzLen_ge_of_k_ge C 7621 12078 hk cf_witness_4194304.2.2
   exact ⟨hk, hs, by simpa [SyracuseCycle.collatzLen, Nat.add_comm] using hl⟩
 
-/-- **Flagship Unconditional Combined Cycle-Length Bounds (ZERO hypotheses, `M = 2^22`):**
+/-- **Unconditional Combined Cycle-Length Bounds (ZERO hypotheses, `M = 2^22`):**
 every non-trivial positive `SyracuseCycle` (`m` arbitrary) satisfies `4194304 ≤ C.n_min`,
 `7621 ≤ C.k`, `12079 ≤ C.totalVal`, and `19700 ≤ C.k + C.totalVal`. -/
 theorem unconditional_syracuseCycle_bounds_lifted22 (C : SyracuseCycle) :
@@ -596,21 +596,21 @@ theorem eliahou_semiconvergent_chain_lifted22 (C : SyracuseCycle) :
   refine ⟨fun c => cf_semiconvergent_det (prev := (485, 306)) (cur := (1054, 665)) c (by decide),
     by omega, by omega, by omega, by omega, by omega, by omega, hk⟩
 
-/-- **Flagship Unconditional Odd-Step Bound (`K ≥ 7621`, ZERO hypotheses):** -/
+/-- **Unconditional Odd-Step Bound (`K ≥ 7621`, ZERO hypotheses):** -/
 theorem unconditional_syracuseCycle_odd_length_ge_7621 (C : SyracuseCycle) : 7621 ≤ C.k :=
   (unconditional_syracuseCycle_bounds_lifted22 C).2.1
 
-/-- **Flagship Unconditional Halving Bound (`S ≥ 12079`, ZERO hypotheses):** -/
+/-- **Unconditional Halving Bound (`S ≥ 12079`, ZERO hypotheses):** -/
 theorem unconditional_syracuseCycle_halvings_ge_12079 (C : SyracuseCycle) : 12079 ≤ C.totalVal :=
   (unconditional_syracuseCycle_bounds_lifted22 C).2.2.1
 
-/-- **Flagship Unconditional Total-Length Bound (`L ≥ 19700`, ZERO hypotheses):** -/
+/-- **Unconditional Total-Length Bound (`L ≥ 19700`, ZERO hypotheses):** -/
 theorem unconditional_syracuseCycle_collatzLen_ge_19700 (C : SyracuseCycle) :
     19700 ≤ C.collatzLen := by
   have h := (unconditional_syracuseCycle_bounds_lifted22 C).2.2.2
   simpa [SyracuseCycle.collatzLen, Nat.add_comm] using h
 
-/-- **Flagship Unconditional Bridge to Frozen `Challenge.lean` (`L ≥ 19700`):** -/
+/-- **Unconditional Bridge to Frozen `Challenge.lean` (`L ≥ 19700`):** -/
 theorem unconditional_collatzCycle_length_ge_19700 {n L : Nat} (hn : 0 < n) (hL : 0 < L)
     (hcyc : collatzIter L n = n) (hne : ∀ j : Nat, j < L → collatzIter j n ≠ 1) :
     19700 ≤ L := by
