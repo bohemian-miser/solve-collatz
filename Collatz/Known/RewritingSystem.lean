@@ -29,10 +29,10 @@ in both the constructive (`Acc`) and the classical (no infinite rewrite sequence
 * `collatzConjecture_iff_terminates` and `collatzConjecture_iff_noInfiniteRewrite`.
 
 The paper's Theorem 3.17 is stated for all strings, with markers anywhere; its Lemma 3.16
-reduces that to the words above and is not formalized here. For the direction
-termination implies the conjecture, the form here is the stronger one (termination on
-fewer words is assumed). Checking a published termination certificate for a weakened
-system would need the all-strings form.
+reduces that to the words above. `RewritingCert.lean` states the all-strings system, proves
+that its termination implies termination here (the easy half of Lemma 3.16), and checks
+termination certificates for weakened systems. For the direction termination implies the
+conjecture, the form here is the stronger one (termination on fewer words is assumed).
 
 The proof follows A. D'Ambrosio's Mathlib formalization (`Collatz/Rewriting.lean` in
 github.com/andresdambrosio/Collatz, Apache-2.0; PRIOR_WORK id `YAH-DAMBROSIO`), whose
