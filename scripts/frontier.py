@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
 """Pick work from the frontier and turn a node into a prompt any chatbot can work from.
 
-Reads `frontier/FRONTIER.toml`, `frontier/DIRECTIONS.toml` and `frontier/PRIOR_WORK.toml`.
+Reads `frontier/FRONTIER.toml`, `frontier/DIRECTIONS.toml`, `frontier/PRIOR_WORK.toml`,
+`frontier/SCOREBOARDS.toml` and `frontier/attempts/<BOARD_ID>.toml`.
 
-  validate        check node fields, directions and prior-work links; exit 1 on errors
-  next            suggest one open node, sampling directions by their `share` (explore vs exploit)
+  validate        check nodes, directions, prior-work links, boards and attempts; exit 1 on errors
+  next            suggest one open node or active board, sampling directions by their `share`
   packet NODE     print a self-contained task prompt for NODE: goal, Lean statement, the context
                   files inlined, the rules, and what to send back. Paste it into any chat model.
+  board BOARD     the same for a scoreboard: current best, the statement to beat, and the
+                  attempts log with proved limits first
 
 Usage:
   python3 scripts/frontier.py validate
   python3 scripts/frontier.py next [--mode explore|exploit] [--size chat] [--seed N]
   python3 scripts/frontier.py packet KNOWN-001 > task.md
+  python3 scripts/frontier.py board EXAMPLE-BOUND > task.md
   python3 scripts/frontier.py --self-test
 """
 
 from __future__ import annotations
 
 import argparse
+import fractions
 import pathlib
 import random
+import re
 import sys
 import tempfile
 import tomllib
@@ -29,6 +35,12 @@ STATUSES = {"PROVED", "OPEN_SUBGOAL", "IN_PROGRESS", "REFUTED", "BARRIER_BLOCKED
 KINDS = {"prove", "import", "scout", "tooling", "search"}
 SIZES = {"chat", "repo", "compute"}
 MODES = {"exploit", "explore"}
+BETTER = {"higher", "lower"}
+# Evidence for a board's best value or a history entry.
+BEST_EVIDENCE = {"lean": "lean_decl", "cited": "prior_work", "claimed": "prior_work"}
+# Evidence for a kept attempt. All but `note` are Lean theorems and need `lean_decl`.
+ATTEMPT_EVIDENCE = {"note", "counterexample", "nogo", "ceiling"}
+PROVED_EVIDENCE = ATTEMPT_EVIDENCE - {"note"}
 CONTEXT_CHAR_LIMIT = 12000
 
 
@@ -38,16 +50,107 @@ def load(root: pathlib.Path) -> dict:
         return tomllib.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
     cfg_path = root / "problem.toml"
+    attempts = {}
+    for p in sorted((root / "frontier" / "attempts").glob("*.toml")):
+        attempts[p.stem] = tomllib.loads(p.read_text(encoding="utf-8")).get("attempt", [])
     return {
         "problem": tomllib.loads(cfg_path.read_text(encoding="utf-8")).get("problem", {})
         if cfg_path.exists() else {},
         "nodes": read("FRONTIER.toml").get("node", []),
         "directions": read("DIRECTIONS.toml").get("direction", []),
         "prior": read("PRIOR_WORK.toml").get("work", []),
+        "boards": read("SCOREBOARDS.toml").get("board", []),
+        "attempts": attempts,
     }
 
 
-def validate(data: dict) -> tuple[list[str], list[str]]:
+def is_value(text) -> bool:
+    """True for a number or fraction written as a string, such as `0.84` or `3/4`."""
+    try:
+        fractions.Fraction(str(text).strip())
+        return True
+    except (ValueError, ZeroDivisionError):
+        return False
+
+
+def lean_decls(root: pathlib.Path, lean_root: str) -> set[str]:
+    """Short names of `theorem`/`lemma`/`def` declarations under the Lean library."""
+    decl = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable)\s+)*"
+                      r"(?:theorem|lemma|def)\s+(\S+)", re.M)
+    names: set[str] = set()
+    for p in (root / lean_root).rglob("*.lean"):
+        if ".lake" not in p.parts:
+            names.update(decl.findall(p.read_text(encoding="utf-8")))
+    return names
+
+
+def validate_boards(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], list[str]]:
+    """Check SCOREBOARDS.toml and frontier/attempts/*.toml."""
+    errors, warnings = [], []
+    dirs = {d["id"] for d in data["directions"]}
+    prior = {w["id"] for w in data["prior"]}
+    known = lean_decls(root, data["problem"].get("lean_root", "Problem"))
+
+    def check_decl(where: str, name: str) -> None:
+        if name.split(".")[-1] not in known:
+            warnings.append(f"{where}: lean_decl {name} not found in the Lean library")
+
+    def check_evidence(where: str, entry: dict, key: str = "evidence") -> None:
+        ev = entry.get(key)
+        if ev not in BEST_EVIDENCE:
+            errors.append(f"{where}: {key} must be one of {sorted(BEST_EVIDENCE)}")
+            return
+        field = BEST_EVIDENCE[ev]
+        if field not in entry:
+            errors.append(f"{where}: {key} = {ev!r} needs `{field}`")
+        elif field == "prior_work" and entry[field] not in prior:
+            errors.append(f"{where}: prior_work {entry[field]!r} not in PRIOR_WORK.toml")
+        elif field == "lean_decl":
+            check_decl(where, entry[field])
+
+    ids = [b.get("id") for b in data["boards"]]
+    for b in data["boards"]:
+        bid = b.get("id")
+        for key in ("id", "title", "direction", "better", "statement", "best", "best_evidence"):
+            if key not in b:
+                errors.append(f"board {bid}: missing `{key}`")
+        if ids.count(bid) > 1:
+            errors.append(f"board {bid}: duplicate id")
+        if "direction" in b and b["direction"] not in dirs:
+            errors.append(f"board {bid}: unknown direction {b['direction']!r}")
+        if "better" in b and b["better"] not in BETTER:
+            errors.append(f"board {bid}: better must be one of {sorted(BETTER)}")
+        if "best" in b and not is_value(b["best"]):
+            errors.append(f"board {bid}: best {b['best']!r} is not a number or fraction")
+        if "best_evidence" in b:
+            check_evidence(f"board {bid}", b, "best_evidence")
+        for i, h in enumerate(b.get("history", [])):
+            where = f"board {bid} history[{i}]"
+            if not is_value(h.get("value")):
+                errors.append(f"{where}: value {h.get('value')!r} is not a number or fraction")
+            check_evidence(where, h)
+    for bid, attempts in data["attempts"].items():
+        if attempts and bid not in ids:
+            errors.append(f"attempts/{bid}.toml: no board {bid} in SCOREBOARDS.toml")
+        for i, a in enumerate(attempts):
+            where = f"attempts/{bid}.toml attempt[{i}]"
+            for key in ("approach", "stopped_at", "evidence", "date", "by"):
+                if key not in a:
+                    errors.append(f"{where}: missing `{key}`")
+            ev = a.get("evidence")
+            if ev is not None and ev not in ATTEMPT_EVIDENCE:
+                errors.append(f"{where}: evidence must be one of {sorted(ATTEMPT_EVIDENCE)}")
+            if ev in PROVED_EVIDENCE:
+                if "lean_decl" not in a:
+                    errors.append(f"{where}: evidence = {ev!r} needs `lean_decl`")
+                else:
+                    check_decl(where, a["lean_decl"])
+            if a.get("value_reached") not in (None, "") and not is_value(a["value_reached"]):
+                errors.append(f"{where}: value_reached {a['value_reached']!r} is not a number")
+    return errors, warnings
+
+
+def validate(data: dict, root: pathlib.Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
     dirs = {d["id"]: d for d in data["directions"]}
     prior = {w["id"] for w in data["prior"]}
@@ -70,6 +173,8 @@ def validate(data: dict) -> tuple[list[str], list[str]]:
                 errors.append(f"{nid}: needs unknown node {dep}")
         if "direction" in n and n["direction"] not in dirs:
             errors.append(f"{nid}: unknown direction {n['direction']!r}")
+        if "board" in n and n["board"] not in {b.get("id") for b in data["boards"]}:
+            errors.append(f"{nid}: unknown board {n['board']!r}")
         if "kind" in n and n["kind"] not in KINDS:
             errors.append(f"{nid}: kind must be one of {sorted(KINDS)}")
         if "size" in n and n["size"] not in SIZES:
@@ -87,17 +192,22 @@ def validate(data: dict) -> tuple[list[str], list[str]]:
                 warnings.append(f"{nid}: open node in retired direction {n['direction']}")
             if data["directions"] and "direction" not in n:
                 warnings.append(f"{nid}: open node has no `direction`")
-    return errors, warnings
+    board_errors, board_warnings = validate_boards(data, root)
+    return errors + board_errors, warnings + board_warnings
 
 
 def open_nodes(data: dict) -> list[dict]:
+    """Ready open nodes, plus each active board as a node in its direction."""
     done = {n["id"] for n in data["nodes"] if n.get("status") == "PROVED"}
-    return [n for n in data["nodes"] if n.get("status") == "OPEN_SUBGOAL"
-            and all(dep in done for dep in n.get("needs", []))]
+    ready = [n for n in data["nodes"] if n.get("status") == "OPEN_SUBGOAL"
+             and all(dep in done for dep in n.get("needs", []))]
+    ready += [dict(b, board=b["id"]) for b in data["boards"]
+              if b.get("status", "active") == "active"]
+    return ready
 
 
 def suggest(data: dict, mode: str | None, size: str | None, rng: random.Random) -> dict | None:
-    """Pick a direction with probability proportional to `share`, then a ready node in it.
+    """Pick a direction with probability proportional to `share`, then a ready node or board in it.
 
     Directions marked `explore` keep getting work even when an `exploit` direction is ahead,
     so new approaches are tried. Nodes without a direction go in a pool weighted like the
@@ -123,27 +233,29 @@ def suggest(data: dict, mode: str | None, size: str | None, rng: random.Random) 
     return rng.choice(top)
 
 
-def packet(data: dict, nid: str, root: pathlib.Path) -> str:
-    node = next((n for n in data["nodes"] if n["id"] == nid), None)
-    if node is None:
-        raise SystemExit(f"no node {nid}")
+def intro(data: dict, task_id: str, title: str) -> list[str]:
     prob = data["problem"]
-    prior = {w["id"]: w for w in data["prior"]}
-    out = [f"# Task {nid}: {node['title']}", ""]
-    out += [f"You are helping a public Lean 4 project ({prob.get('title', 'an open problem')}). "
+    return [f"# Task {task_id}: {title}", "",
+            f"You are helping a public Lean 4 project ({prob.get('title', 'an open problem')}). "
             "Everything you need is in this message; you do not need repository access.", ""]
-    if node.get("goal"):
-        out += ["## Goal", "", node["goal"].strip(), ""]
-    if node.get("statement"):
-        out += ["## Lean statement to prove", "", "```lean", node["statement"].strip(), "```", ""]
-    if node.get("prior_work"):
-        out += ["## Existing work to use, not redo", ""]
-        out += [f"- {prior[r]['url']}: {prior[r]['claims']} (status: {prior[r]['status']})"
-                for r in node["prior_work"]]
-        out.append("")
-    challenge = root / prob.get("challenge_file", "Challenge.lean")
+
+
+def prior_lines(data: dict, refs: list[str]) -> list[str]:
+    prior = {w["id"]: w for w in data["prior"]}
+    if not refs:
+        return []
+    out = ["## Existing work to use, not redo", ""]
+    out += [f"- {prior[r]['url']}: {prior[r]['claims']} (status: {prior[r]['status']})"
+            for r in refs if r in prior]
+    return out + [""]
+
+
+def context_lines(data: dict, paths: list[str], root: pathlib.Path) -> list[str]:
+    """`Challenge.lean` and the listed files, inlined up to CONTEXT_CHAR_LIMIT characters."""
+    challenge = root / data["problem"].get("challenge_file", "Challenge.lean")
     files = ([challenge.relative_to(root).as_posix()] if challenge.exists() else [])
-    files += [p for p in node.get("context", []) if p not in files]
+    files += [p for p in paths if p not in files]
+    out: list[str] = []
     if files:
         out += ["## Context files", ""]
     budget = CONTEXT_CHAR_LIMIT
@@ -154,19 +266,118 @@ def packet(data: dict, nid: str, root: pathlib.Path) -> str:
         budget = max(0, budget - len(text))
         out += [f"### `{rel}`", "", "```lean" if rel.endswith(".lean") else "```", text.rstrip(),
                 "```", ""]
-    out += ["## Rules", "",
+    return out
+
+
+def rules_lines(data: dict) -> list[str]:
+    return ["## Rules", "",
             f"- Lean 4, toolchain in `lean-toolchain`. Put declarations in namespace "
-            f"`{prob.get('namespace', 'Problem')}`.",
+            f"`{data['problem'].get('namespace', 'Problem')}`.",
             "- No `sorry`, `admit`, `native_decide`, `set_option` or new axioms.",
             "- Proofs at most 50 lines, lines at most 100 characters, a `/-- -/` docstring on "
             "every public declaration.",
             "- If you cannot finish, say exactly which step fails and why. A precise dead end is "
-            "useful; a confident wrong proof is not.", "",
-            "## What to send back", "",
+            "useful; a confident wrong proof is not.", ""]
+
+
+def evidence_text(data: dict, entry: dict, key: str = "evidence") -> str:
+    ev = entry.get(key, "?")
+    prior = {w["id"]: w for w in data["prior"]}
+    if ev == "lean":
+        return f"proved in Lean: `{entry.get('lean_decl')}`"
+    ref = prior.get(entry.get("prior_work"), {})
+    return f"{ev}: {entry.get('prior_work')} {ref.get('url', '')}".rstrip()
+
+
+def attempt_lines(data: dict, bid: str) -> list[str]:
+    """The attempts log for a board, grouped by approach; groups with a proved limit first."""
+    attempts = data["attempts"].get(bid, [])
+    if not attempts:
+        return ["## Attempts so far", "", "None recorded.", ""]
+    groups: dict[str, list[dict]] = {}
+    for a in attempts:
+        groups.setdefault(a.get("approach", "?"), []).append(a)
+
+    def proved(a: dict) -> bool:
+        return a.get("evidence") in PROVED_EVIDENCE
+
+    order = sorted(groups, key=lambda k: (not any(proved(a) for a in groups[k]), k))
+    out = ["## Attempts so far", "",
+           "Proved limits (`nogo`, `ceiling`, `counterexample`) are Lean theorems in the library: "
+           "a new attempt must say how it gets around them.", ""]
+    for k in order:
+        out += [f"### `{k}` ({len(groups[k])})", ""]
+        for a in sorted(groups[k], key=lambda a: not proved(a)):
+            reached = f", reached {a['value_reached']}" if a.get("value_reached") else ""
+            decl = f" `{a['lean_decl']}`" if a.get("lean_decl") else ""
+            out.append(f"- {a.get('evidence')}{decl}{reached} ({a.get('date')}, {a.get('by')}): "
+                       f"{a.get('stopped_at', '').strip()}")
+        out.append("")
+    return out
+
+
+def best_lines(data: dict, board: dict) -> list[str]:
+    unit = f" {board['unit']}" if board.get("unit") else ""
+    return [f"Current best: {board['best']}{unit} ({board['better']} is better), "
+            f"{evidence_text(data, board, 'best_evidence')}.", ""]
+
+
+def packet(data: dict, nid: str, root: pathlib.Path) -> str:
+    node = next((n for n in data["nodes"] if n["id"] == nid), None)
+    if node is None:
+        raise SystemExit(f"no node {nid}")
+    out = intro(data, nid, node["title"])
+    if node.get("goal"):
+        out += ["## Goal", "", node["goal"].strip(), ""]
+    if node.get("statement"):
+        out += ["## Lean statement to prove", "", "```lean", node["statement"].strip(), "```", ""]
+    out += prior_lines(data, node.get("prior_work", []))
+    board = next((b for b in data["boards"] if b["id"] == node.get("board")), None)
+    if board:
+        out += [f"## Scoreboard {board['id']}", ""] + best_lines(data, board)
+        out += attempt_lines(data, board["id"])
+    out += context_lines(data, node.get("context", []), root)
+    out += rules_lines(data)
+    out += ["## What to send back", "",
             "1. One complete Lean file.",
             "2. Two or three sentences on the approach.",
             "3. One line: anything about this task or its instructions that slowed you down.", "",
             f"A person submits this at the project's issue form `Submit work` with node `{nid}`.", ""]
+    return "\n".join(out)
+
+
+def board_packet(data: dict, bid: str, root: pathlib.Path) -> str:
+    board = next((b for b in data["boards"] if b["id"] == bid), None)
+    if board is None:
+        raise SystemExit(f"no board {bid}")
+    out = intro(data, bid, board["title"])
+    if board.get("description"):
+        out += [board["description"].strip(), ""]
+    out += best_lines(data, board)
+    if board.get("history"):
+        out += ["Earlier values:", ""]
+        for h in board["history"]:
+            when = ", ".join(str(h[k]) for k in ("date", "by") if k in h)
+            out.append(f"- {h['value']}{f' ({when})' if when else ''}: {evidence_text(data, h)}")
+        out.append("")
+    out += ["## Statement to beat", "",
+            f"Prove this with a value {board['better']} than {board['best']}:", "",
+            "```lean", board["statement"].strip(), "```", ""]
+    out += prior_lines(data, [board["prior_work"]] if board.get("prior_work") else [])
+    out += attempt_lines(data, bid)
+    out += context_lines(data, board.get("context", []), root)
+    out += rules_lines(data)
+    out += ["## What to send back", "",
+            "1. One complete Lean file: either the statement above with a better value, or a "
+            "proved limit: a `counterexample`, a `nogo` (the property your method uses also "
+            "holds for a barrier variant where the conclusion is false), or a `ceiling` (your "
+            "method at parameter k cannot beat value v). See `frontier/BARRIERS.md`.",
+            "2. Two or three sentences on the approach and the value it reached.",
+            "3. One line: anything about this task or its instructions that slowed you down.", "",
+            f"A person submits this at the project's issue form `Submit work` with board `{bid}`. "
+            "Proved limits are added to the attempts log by PR. A plain note on where an "
+            "approach stopped stays in the issue and is not committed, unless the same route "
+            "has failed three or more times.", ""]
     return "\n".join(out)
 
 
@@ -195,30 +406,86 @@ def self_test() -> int:
             '[[node]]\nid = "N3"\nstatus = "OPEN_SUBGOAL"\ntitle = "blocked"\nneeds = ["N2"]\n'
             'direction = "A"\nprior_work_checked = "x"\n'
             '[[node]]\nid = "N5"\nstatus = "OPEN_SUBGOAL"\ntitle = "old"\nneeds = []\n'
-            'direction = "C"\nprior_work_checked = "x"\n', encoding="utf-8")
+            'direction = "C"\nprior_work_checked = "x"\n'
+            '[[node]]\nid = "N6"\nstatus = "OPEN_SUBGOAL"\ntitle = "on board"\nneeds = []\n'
+            'direction = "B"\nboard = "BD"\nprior_work_checked = "x"\npriority = -1\n',
+            encoding="utf-8")
+        (root / "P").mkdir()
+        (root / "P" / "Nogo.lean").write_text("theorem nogo_sieve : True := trivial\n",
+                                              encoding="utf-8")
+        (root / "frontier" / "SCOREBOARDS.toml").write_text(
+            '[[board]]\nid = "BD"\ntitle = "density"\ndirection = "A"\nbetter = "higher"\n'
+            'statement = "theorem bd : c = 3/4"\nbest = "3/4"\nbest_evidence = "cited"\n'
+            'prior_work = "W1"\nsize = "chat"\npriority = -1\n'
+            '[[board.history]]\nvalue = "1/2"\nevidence = "lean"\nlean_decl = "P.nogo_sieve"\n'
+            '[[board]]\nid = "OLD"\ntitle = "closed"\ndirection = "B"\nbetter = "lower"\n'
+            'statement = "s"\nbest = "2"\nbest_evidence = "claimed"\nprior_work = "W1"\n'
+            'status = "closed"\n', encoding="utf-8")
+        (root / "frontier" / "attempts").mkdir()
+        (root / "frontier" / "attempts" / "BD.toml").write_text(
+            '[[attempt]]\napproach = "zeta"\nvalue_reached = "0.6"\nstopped_at = "plain note"\n'
+            'evidence = "note"\ndate = "2026-01-01"\nby = "a"\n'
+            '[[attempt]]\napproach = "sieve"\nstopped_at = "parity barrier"\n'
+            'evidence = "nogo"\nlean_decl = "P.nogo_sieve"\ndate = "2026-01-02"\nby = "b"\n'
+            '[[attempt]]\napproach = "zeta"\nstopped_at = "LP dual"\nevidence = "ceiling"\n'
+            'lean_decl = "P.nogo_sieve"\ndate = "2026-01-03"\nby = "c"\n', encoding="utf-8")
         data = load(root)
-        errors, _ = validate(data)
+        data["problem"]["lean_root"] = "P"
+        errors, warnings = validate(data, root)
         bad = dict(data, nodes=data["nodes"] + [{"id": "N4", "status": "OPEN_SUBGOAL",
                                                   "title": "x", "needs": ["NOPE"]}])
+
+        def broken(**changes) -> list[str]:
+            board = dict(data["boards"][0], **changes)
+            return validate(dict(data, boards=[board] + data["boards"][1:]), root)[0]
+
+        bad_attempt = {"approach": "x", "stopped_at": "y", "evidence": "nogo", "date": "d",
+                       "by": "z"}
         rng = random.Random(0)
         picks = [suggest(data, None, None, rng)["id"] for _ in range(1000)]
         text = packet(data, "N1", root)
+        btext = board_packet(data, "BD", root)
+        ntext = packet(data, "N6", root)
         checks = [
-            (not errors, f"valid frontier flagged: {errors}"),
-            (validate(bad)[0], "unknown dependency not flagged"),
+            (not errors and not [w for w in warnings if "lean_decl" in w],
+             f"valid frontier flagged: {errors} {warnings}"),
+            (validate(bad, root)[0], "unknown dependency not flagged"),
+            (broken(direction="Z"), "board with unknown direction not flagged"),
+            (broken(better="more"), "bad `better` not flagged"),
+            (broken(best="lots"), "non-numeric best not flagged"),
+            (broken(prior_work="NOPE"), "unknown prior work on board not flagged"),
+            (broken(best_evidence="lean"), "lean best without lean_decl not flagged"),
+            (validate(dict(data, attempts={"BD": [bad_attempt]}), root)[0],
+             "nogo attempt without lean_decl not flagged"),
+            (validate(dict(data, attempts={"BD": [dict(bad_attempt, evidence="maybe")]}),
+                      root)[0], "unknown attempt evidence not flagged"),
+            (validate(dict(data, attempts={"ZZ": [dict(bad_attempt, evidence="note")]}),
+                      root)[0], "attempts file for unknown board not flagged"),
+            (validate(dict(data, attempts={"BD": [dict(bad_attempt, lean_decl="P.gone")]}),
+                      root)[1], "missing lean_decl not warned"),
             ("N3" not in picks, "picked a node whose dependency is open"),
             ("N5" not in picks, "picked a node in a retired direction"),
+            ("OLD" not in picks, "picked a closed board"),
             (600 < picks.count("N1") < 800, f"exploit share off: {picks.count('N1')}/1000"),
+            ("BD" not in picks, "board outranked a higher-priority node"),
             (suggest(data, "explore", None, rng)["id"] == "N2", "mode filter failed"),
-            (suggest(data, None, "chat", rng)["id"] == "N1", "size filter failed"),
+            (suggest(dict(data, nodes=data["nodes"][:1]), None, "chat", rng)["id"] == "BD",
+             "board not offered by next"),
             ("theorem t : 1 = 1" in text and "def Conjecture" in text
              and "https://example.org/w1" in text, "packet missing statement/context/prior work"),
+            ("theorem bd : c = 3/4" in btext and "higher than 3/4" in btext
+             and "https://example.org/w1" in btext, "board packet missing statement/best"),
+            (btext.index("### `sieve`") < btext.index("### `zeta`")
+             and btext.index("ceiling `P.nogo_sieve`") < btext.index("note, reached 0.6"),
+             "attempts not ordered with proved limits first"),
+            ("parity barrier" in ntext and "Current best: 3/4" in ntext,
+             "node packet missing its board's attempts"),
         ]
     failed = [msg for ok, msg in checks if not ok]
     for msg in failed:
         print(f"FAIL: {msg}", file=sys.stderr)
     if not failed:
-        print("PASS: frontier.py validate/next/packet self-test.")
+        print("PASS: frontier.py validate/next/packet/board self-test.")
     return 1 if failed else 0
 
 
@@ -233,6 +500,8 @@ def main() -> int:
     nx.add_argument("--seed", type=int)
     pk = sub.add_parser("packet")
     pk.add_argument("node")
+    bd = sub.add_parser("board")
+    bd.add_argument("board")
     args = ap.parse_args()
     if args.self_test:
         return self_test()
@@ -245,19 +514,25 @@ def main() -> int:
             print(f"FAIL: {e}", file=sys.stderr)
         if not errors:
             print(f"PASS: {len(data['nodes'])} nodes, {len(data['directions'])} directions, "
-                  f"{len(data['prior'])} prior-work entries.")
+                  f"{len(data['prior'])} prior-work entries, {len(data['boards'])} boards, "
+                  f"{sum(map(len, data['attempts'].values()))} attempts.")
         return 1 if errors else 0
     if args.cmd == "next":
         node = suggest(data, args.mode, args.size, random.Random(args.seed))
         if node is None:
             print("No ready open node matches.")
             return 1
+        kind = "board" if "board" in node and node["board"] == node["id"] else "packet"
         print(f"{node['id']}  [{node.get('direction', '-')}, {node.get('size', 'repo')}]  "
               f"{node['title']}")
+        print(f"Task prompt: python3 scripts/frontier.py {kind} {node['id']}")
         print(f"Claim it: comment `/claim {node['id']}` on the Frontier Claims issue.")
         return 0
     if args.cmd == "packet":
         print(packet(data, args.node, REPO_ROOT))
+        return 0
+    if args.cmd == "board":
+        print(board_packet(data, args.board, REPO_ROOT))
         return 0
     ap.print_help()
     return 1

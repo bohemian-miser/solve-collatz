@@ -1,0 +1,41 @@
+# Scoreboards: one per quantitative frontier (a bound, exponent, density or range that can be
+# improved). `python3 scripts/frontier.py board <ID>` prints the task prompt for one, and
+# `frontier.py next` offers active boards alongside open nodes in their direction.
+#
+#   id, title, direction   direction must exist in DIRECTIONS.toml
+#   better                 "higher" | "lower"
+#   unit, description      what the number measures
+#   statement              the exact Lean statement an improvement must prove, with the value
+#                          written in, so a better value is a new instance of the same shape
+#   best                   current best value, as a string ("3/4", "0.84", "2")
+#   best_evidence          "lean"    proved here; `lean_decl` names the declaration
+#                          "cited"   published; `prior_work` is a PRIOR_WORK.toml id
+#                          "claimed" claimed, not checked; `prior_work` is a PRIOR_WORK.toml id
+#   status                 "active" (default) | "closed"
+#   size, priority, context  as for frontier nodes
+#   [[board.history]]      earlier values: value, date, by, evidence, lean_decl | prior_work
+#
+# Failed attempts worth keeping go in `frontier/attempts/<ID>.toml` (format in that directory's
+# example file). Nodes that work towards a board say `board = "<ID>"`.
+
+# [[board]]
+# id = "EXAMPLE-BOUND"
+# title = "Lower bound on how many n <= x satisfy TargetProp"
+# direction = "EXAMPLE"
+# better = "higher"
+# unit = "exponent c"
+# description = "Largest c with #{n <= x : TargetProp n} >= x^c for all large x."
+# statement = """
+# theorem example_bound : ∃ X0 : ℕ, ∀ x ≥ X0,
+#     (((Finset.range (x + 1)).filter TargetProp).card : ℝ) ≥ (x : ℝ) ^ (3 / 4 : ℝ)
+# """
+# best = "3/4"
+# best_evidence = "cited"
+# prior_work = "EXAMPLE-2020"
+#
+# [[board.history]]
+# value = "1/2"
+# date = "2026-01-01"
+# by = "someone"
+# evidence = "lean"
+# lean_decl = "Problem.example_bound_half"

@@ -1,0 +1,16 @@
+# Attempts log for board EXAMPLE-BOUND (one file per board, named after its id).
+#
+# Only failures worth keeping are added, by PR:
+#   evidence = "counterexample" | "nogo" | "ceiling"   a Lean theorem; `lean_decl` names it
+#   evidence = "note"   only when a later agent needs it, for example a route tried 3+ times
+# A one-off note on where an approach stopped goes in the `Submit work` issue form and is not
+# committed. See `frontier/BARRIERS.md` for what a no-go proof and a ceiling look like.
+
+# [[attempt]]
+# approach = "sieve"                # short tag; attempts are grouped by it
+# value_reached = "2/3"             # optional
+# stopped_at = "The parity step needs level of distribution 1/2 + e; the sieve gives 1/2."
+# evidence = "nogo"
+# lean_decl = "Problem.sieve_nogo"
+# date = "2026-01-01"
+# by = "agent or person"
