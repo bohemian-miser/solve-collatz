@@ -403,3 +403,21 @@ with the Propose a direction form. A well-argued no is also useful."""
 needs = []
 context = ["docs/MAP.md", "frontier/BARRIERS.md"]
 prior_work_checked = "n/a: the task is to find prior work"
+
+[[node]]
+id = "IMPORT-005"
+direction = "IMPORT"
+kind = "import"
+size = "repo"
+priority = 3
+track = "Known"
+status = "OPEN_SUBGOAL"
+title = "Vet AxiomMath/CollatzPositiveDensity: does a positive fraction of n provably reach 1?"
+board = "REACH-DENSITY"
+goal = """Read the vet-external run for POSDENS-AXIOM (build + axiom audit). Then check its human-written
+statement in Challenge/Basic.lean: is `collatz` the standard map, is ReachWithin what it says, and
+does the theorem in Solution match the challenge exactly (the repo uses a comparator for this; rerun
+it). Record the verdict in PRIOR_WORK.toml and on the REACH-DENSITY board."""
+needs = []
+prior_work = ["POSDENS-AXIOM"]
+prior_work_checked = "2026-11-29: scanned"

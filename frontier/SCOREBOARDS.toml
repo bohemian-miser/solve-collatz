@@ -95,3 +95,45 @@ date = "2023-01-01"
 by = "Hercher"
 evidence = "claimed"
 prior_work = "HERCHER-2023"
+
+[[board]]
+id = "REACH-DENSITY"
+title = "How many n <= x reach 1: from x^c to a positive fraction, then push the fraction up"
+direction = "DENSITY"
+better = "higher"
+unit = "exponent c in #{n <= x : n reaches 1} >= x^c"
+description = """Krasikov-Lagarias gave c = 0.84 (2003). A 2026 Lean project (POSDENS-AXIOM) claims c = 1, a
+positive fraction 1/2^2^2^163 of all n. If IMPORT-005 confirms it, this board closes and the next
+board scores the fraction itself. Until then the KL route is the live one: level k gives a larger
+LP, about 3x per level, and claimed values are 0.8676 at k = 14 and 0.90 at k = 18."""
+statement = """
+-- with c = p / q
+theorem reach_density_p_q : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup ∧
+    (∀ n ∈ S, n ≤ x ∧ ∃ t, collatzIter t n = 1) ∧ x ^ p ≤ S.length ^ q
+"""
+best = "0.84"
+best_evidence = "cited"
+prior_work = "KL-2003"
+size = "compute"
+priority = 1
+
+[[board.history]]
+value = "0.8676"
+date = "2026-11-29"
+by = "msharpe248"
+evidence = "claimed"
+prior_work = "KL-MSHARPE"
+
+[[board.history]]
+value = "0.9"
+date = "2026-11-29"
+by = "Mazur (ProofAtlas)"
+evidence = "claimed"
+prior_work = "KL090-MAZUR"
+
+[[board.history]]
+value = "1"
+date = "2026-11-29"
+by = "AxiomMath"
+evidence = "claimed"
+prior_work = "POSDENS-AXIOM"
