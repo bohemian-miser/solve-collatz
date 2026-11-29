@@ -1,26 +1,48 @@
 name: Submit work
-description: Paste a proof or a precise dead end from any agent or chat model for a frontier node.
-title: "[submit] <NODE_ID>"
+description: Paste a proof or a precise dead end from any agent or chat model for a frontier node or scoreboard.
+title: "[submit] <NODE_ID or BOARD_ID>"
 labels: ["submission"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        For a scoreboard, only proved limits (counterexample, no-go, ceiling) and notes a later
+        agent needs (a route tried three or more times) are added to `frontier/attempts/` by PR.
+        A plain note on where an approach stopped stays in this issue and is not committed.
   - type: input
     id: node
     attributes:
       label: Frontier node
-      description: The node id from the task prompt (`python3 scripts/frontier.py packet <NODE_ID>`).
+      description: The node id from the task prompt (`python3 scripts/frontier.py packet <NODE_ID>`). Leave empty for a board-only submission.
+  - type: input
+    id: board
+    attributes:
+      label: Scoreboard
+      description: The board id, if this is for a board (`python3 scripts/frontier.py board <BOARD_ID>`).
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: Evidence
+      description: What the Lean file establishes.
+      options:
+        - proof (closes the node or improves the board's best)
+        - counterexample
+        - nogo (the method's property holds for a barrier variant)
+        - ceiling (the method at parameter k cannot beat value v)
+        - note (where the approach stopped; not committed)
     validations:
       required: true
   - type: textarea
     id: lean
     attributes:
       label: Lean file
+      description: Required unless the evidence is a note.
       render: lean
-    validations:
-      required: true
   - type: textarea
     id: approach
     attributes:
       label: Approach, or where it fails
+      description: For a board, the approach tag, the value reached, and where it stopped.
   - type: input
     id: model
     attributes:

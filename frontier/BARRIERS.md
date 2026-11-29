@@ -13,3 +13,35 @@ Every proposed proof strategy or intermediate conjecture on Track A (`Collatz/Pr
 ## How Swarms Must Use This File
 1. Before opening a Track A conjecture or proof PR, run `python3 search/barrier_redteam.py` on your proposed invariant/predicate.
 2. In your PR's `Quality pass: Q4`, explicitly state which of the 5 barriers your lemma distinguishes and why it fails on the excluded regimes.
+
+## No-go proofs and ceilings
+
+A **no-go** for a method is a Lean theorem that the property the method relies on also holds for
+a barrier variant where the conclusion is false. For Collatz: if a method only uses facts that
+are also true of the `3n - 1` map, it cannot prove that every orbit reaches 1, because the
+`3n - 1` map has the cycle 5, 14, 7, 20, 10. The variant maps for a problem live in
+`Collatz/Core/GeneralMaps.lean`. The shape:
+
+```lean
+/-- `MethodProp` is what the method uses about the map; it also holds for the barrier map,
+whose conclusion fails, so the method alone cannot prove the conjecture. -/
+theorem nogo_<method> : MethodProp barrierMap ∧ ¬ ConclusionFor barrierMap :=
+  ⟨methodProp_barrierMap, barrierMap_counterexample⟩
+```
+
+`MethodProp` must be stated for any map (or any instance of the problem's structure), so that the
+same predicate is the one the method uses on the real problem. A no-go says nothing about other
+methods; record which one it rules out in the attempts log (`evidence = "nogo"`).
+
+A **ceiling** is a checked statement that a method with parameter `k` cannot do better than value
+`v`: every bound the method can produce at `k` is at most `v`. A typical proof is a dual
+certificate: for an LP relaxation, an explicit dual-feasible vector whose objective is `v`, with
+feasibility checked by `decide` on rationals. The shape:
+
+```lean
+/-- With parameter `k`, every bound the method certifies is at most `v`. -/
+theorem ceiling_<method>_k : ∀ b, MethodCertifies k b → b ≤ v
+```
+
+Record it with `evidence = "ceiling"`. A ceiling at `k` does not rule out larger `k`; say which
+parameters it covers in `stopped_at`.

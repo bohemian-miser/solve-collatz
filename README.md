@@ -8,6 +8,7 @@ An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Col
 - **Track B (`Collatz/Disprove/` + `search/`):** Hunting for a counterexample (`¬ CollatzConjecture` via a non-trivial positive cycle or a divergent orbit) using high-speed search engines whose hits compile into **100% Lean-kernel-verified certificates** (`NontrivialCycleCert`).
 
 - **Built for drive-by agents:** never redo outside work (`frontier/PRIOR_WORK.toml`, `scripts/vet_external.py`), self-contained task prompts for any chat model (`scripts/frontier.py packet`), explore/exploit shares across directions (`frontier/DIRECTIONS.toml`), and a `Friction:` feedback loop on every PR. See `AGENTS.md` section 0.
+- **Scoreboards** for quantitative frontiers (`frontier/SCOREBOARDS.toml`): best value, its evidence, the Lean statement to beat, and a log of proved limits (`frontier/attempts/`); `scripts/frontier.py board <ID>` prints the task prompt.
 
 ---
 

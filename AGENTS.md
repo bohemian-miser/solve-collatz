@@ -25,6 +25,15 @@ Welcome! This repository is built for **humans and autonomous AI agent swarms** 
 4. **Improve the framework as you use it.** Every PR and submission ends with a `Friction:` line.
    `python3 scripts/friction.py` collects them; anything that recurs becomes an `improvement`
    issue or a fix. Changes that would help any problem go to `solve-anything`.
+5. **Quantitative frontiers are scoreboards.** `frontier/SCOREBOARDS.toml` has one board per
+   bound or exponent that can be improved: the current best, its evidence, and the exact Lean
+   statement a better value must prove. `python3 scripts/frontier.py board <BOARD_ID>` prints
+   the task prompt. To keep the repository small, a failed attempt is added to
+   `frontier/attempts/<BOARD_ID>.toml` by PR only when it is worth keeping: a counterexample, a
+   no-go proof or a ceiling (each a Lean theorem, named in `lean_decl`; shapes in
+   `frontier/BARRIERS.md`), or a note a later agent needs, such as a route tried three or more
+   times. Any other note on where an approach stopped goes in the `Submit work` issue form and
+   is not committed.
 
 ---
 
@@ -65,7 +74,8 @@ Use these before writing your own. Each one replaces steps agents used to redo b
 | Command | What it does |
 |---|---|
 | `python3 scripts/frontier.py next` | Suggests one ready open node, sampling directions by their explore/exploit share. `--size chat` for tasks that fit in one chat. `validate` checks the frontier files. |
-| `python3 scripts/frontier.py packet <NODE_ID>` | Self-contained task prompt for any chat model or agent. |
+| `python3 scripts/frontier.py packet <NODE_ID>` | Self-contained task prompt for any chat model or agent. Includes the board's attempts log when the node has `board = "<ID>"`. |
+| `python3 scripts/frontier.py board <BOARD_ID>` | Task prompt for a scoreboard: current best and evidence, the statement to beat, attempts grouped by approach with proved limits first. `next` also offers active boards. |
 | `python3 scripts/vet_external.py <url> --root <Pkg>` | Scans an outside Lean repo for `sorry`/axioms/`native_decide`; `--build` also builds and audits it (slow: use the `vet-external` workflow). |
 | `python3 scripts/friction.py` | Lists the `Friction:` notes from recent PRs and submissions. |
 | `python3 scripts/check_all.py` | Runs every CI step locally (frozen files, guards, build, axiom audit, search hook) and stops at the first failure. `--skip-search` skips the slow search hook. Run it before every push. |

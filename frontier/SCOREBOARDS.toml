@@ -1,0 +1,97 @@
+# Scoreboards: one per quantitative frontier (a bound, exponent, density or range that can be
+# improved). `python3 scripts/frontier.py board <ID>` prints the task prompt for one, and
+# `frontier.py next` offers active boards alongside open nodes in their direction.
+#
+#   id, title, direction   direction must exist in DIRECTIONS.toml
+#   better                 "higher" | "lower"
+#   unit, description      what the number measures
+#   statement              the exact Lean statement an improvement must prove, with the value
+#                          written in, so a better value is a new instance of the same shape
+#   best                   current best value, as a string ("3/4", "0.84", "2")
+#   best_evidence          "lean"    proved here; `lean_decl` names the declaration
+#                          "cited"   published; `prior_work` is a PRIOR_WORK.toml id
+#                          "claimed" claimed, not checked; `prior_work` is a PRIOR_WORK.toml id
+#   status                 "active" (default) | "closed"
+#   size, priority, context  as for frontier nodes
+#   [[board.history]]      earlier values: value, date, by, evidence, lean_decl | prior_work
+#
+# Failed attempts worth keeping go in `frontier/attempts/<ID>.toml` (format in that directory's
+# example file). Nodes that work towards a board say `board = "<ID>"`.
+
+# [[board]]
+# id = "EXAMPLE-BOUND"
+# title = "Lower bound on how many n <= x satisfy TargetProp"
+# direction = "EXAMPLE"
+# better = "higher"
+# unit = "exponent c"
+# description = "Largest c with #{n <= x : TargetProp n} >= x^c for all large x."
+# statement = """
+# theorem example_bound : ∃ X0 : ℕ, ∀ x ≥ X0,
+#     (((Finset.range (x + 1)).filter TargetProp).card : ℝ) ≥ (x : ℝ) ^ (3 / 4 : ℝ)
+# """
+# best = "3/4"
+# best_evidence = "cited"
+# prior_work = "EXAMPLE-2020"
+#
+# [[board.history]]
+# value = "1/2"
+# date = "2026-01-01"
+# by = "someone"
+# evidence = "lean"
+# lean_decl = "Problem.example_bound_half"
+
+[[board]]
+id = "TERRAS-EXP"
+title = "Exceptional set for finite stopping time: count(N) < N^c, push c down"
+direction = "DENSITY"
+better = "lower"
+unit = "exponent c = a/b"
+description = """Smallest c = a/b with HasPowerSavingDensityOne HasFiniteStoppingTime a b, i.e. eventually
+#{n <= N : n never drops below itself}^b < N^a. Every single-horizon Chernoff argument is stuck near
+0.9499 (see the ceiling in the attempts log), so beating it needs a different idea, e.g. combining
+several horizons or using the 3-adic structure of the leftover residues."""
+statement = """
+theorem terras_exp_a_b : HasPowerSavingDensityOne HasFiniteStoppingTime a b  -- with a/b < 19/20
+"""
+best = "19/20"
+best_evidence = "lean"
+lean_decl = "SolveCollatz.sharper_power_saving_density_19_20"
+size = "repo"
+priority = 2
+context = ["Collatz/Prove/Ergodic/SharperChernoff.lean", "Collatz/Prove/Ergodic/ExceptionalDensity.lean"]
+
+[[board.history]]
+value = "237/238"
+date = "2026-11-01"
+by = "solve-collatz"
+evidence = "lean"
+lean_decl = "SolveCollatz.terras_power_saving_density"
+
+[[board]]
+id = "MCYCLES"
+title = "No m-cycles (cycles with m rising runs) for m <= M, given Barina's range: push M up"
+direction = "CYCLES"
+better = "higher"
+unit = "M"
+description = """Largest M such that no non-trivial Collatz cycle has m <= M runs, proved in Lean with Barina's
+2^71 range as an explicit named hypothesis (no other assumptions). Published: 68 (Simons-de Weger),
+91 (Hercher, with a 2026 corrigendum). Four outside Lean repos claim 91 to 122; IMPORT-002 audits them,
+and an audited one becomes the new best here."""
+statement = """
+theorem no_m_cycles_le_M
+    (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
+    ∀ cs n, IsMCircuitCycle cs n → M < cs.length
+"""
+best = "68"
+best_evidence = "cited"
+prior_work = "SIMONS-DEWEGER-2005"
+size = "repo"
+priority = 2
+context = ["Collatz/Prove/Diophantine/MCircuit.lean"]
+
+[[board.history]]
+value = "91"
+date = "2023-01-01"
+by = "Hercher"
+evidence = "claimed"
+prior_work = "HERCHER-2023"

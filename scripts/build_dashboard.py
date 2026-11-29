@@ -17,6 +17,8 @@ import re
 import tempfile
 import tomllib
 
+from frontier import PROVED_EVIDENCE, load as load_frontier
+
 
 LEAN_DECL_RE = re.compile(
     r"^(?:@\[[^\]]*\]\s*|(?:public|private|protected|noncomputable|unsafe|partial)\s+)*"
@@ -199,6 +201,24 @@ def parse_refuted(path: pathlib.Path) -> list[dict[str, str]]:
     return entries
 
 
+def scoreboard_rows(data: dict) -> list[dict]:
+    """One row per board: id, title, best, evidence, and counts of kept attempts."""
+    rows = []
+    for b in data.get("boards", []):
+        attempts = data.get("attempts", {}).get(b["id"], [])
+        rows.append({
+            "id": b["id"],
+            "title": b.get("title", ""),
+            "best": f"{b.get('best', '')} {b.get('unit', '')}".strip(),
+            "better": b.get("better", ""),
+            "evidence": b.get("best_evidence", ""),
+            "source": b.get("lean_decl") or b.get("prior_work", ""),
+            "attempts": len(attempts),
+            "proved_limits": sum(a.get("evidence") in PROVED_EVIDENCE for a in attempts),
+        })
+    return rows
+
+
 def load_claims(path: pathlib.Path | None) -> dict[str, dict]:
     if not path or not path.exists():
         return {}
@@ -216,6 +236,7 @@ def render_html(payload: dict) -> str:
     counts = payload["summary"]
     theorems = payload["lean_theorems"]
     refuted = payload["refuted"]
+    boards = payload.get("scoreboards", [])
 
     def badge(text: str, cls: str) -> str:
         safe_cls = html.escape(cls, quote=True)
@@ -262,6 +283,20 @@ def render_html(payload: dict) -> str:
         f"<td>{badge(r['status'], 'err')}</td><td>{html.escape(r['witness'])}</td></tr>"
         for r in refuted
     ) or "<tr><td colspan='4' class='sub'>No refuted entries logged yet.</td></tr>"
+
+    board_rows = "".join(
+        f"<tr><td><code>{html.escape(b['id'])}</code></td><td>{html.escape(b['title'])}</td>"
+        f"<td>{html.escape(b['best'])} <span class='sub'>({html.escape(b['better'])} is better)"
+        f"</span></td><td>{html.escape(b['evidence'])} <code>{html.escape(b['source'])}</code></td>"
+        f"<td>{b['attempts']} ({b['proved_limits']} proved limits)</td></tr>"
+        for b in boards
+    )
+    board_html = (
+        "<h2>Scoreboards (frontier/SCOREBOARDS.toml)</h2><table><thead><tr><th>Board</th>"
+        "<th>Title</th><th>Best</th><th>Evidence</th><th>Attempts kept</th></tr></thead>"
+        f"<tbody>{board_rows}</tbody></table>"
+        if boards else ""
+    )
 
     lean_files = counts.get("lean_files", 0)
     lean_loc = counts.get("lean_loc", 0)
@@ -344,6 +379,8 @@ def render_html(payload: dict) -> str:
       {"".join(rows_html)}
     </tbody>
   </table>
+
+  {board_html}
 
   <h2>Kernel-Verified Lean 4 Theorems &amp; Lemmas ({counts['lean_theorems']} declarations across {lean_files} files, {lean_loc:,} LOC)</h2>
   <div class="card"><ul>{thm_items}</ul></div>
@@ -430,8 +467,27 @@ def run_self_test() -> int:
             raise AssertionError("Unescaped HTML attribute injection detected in render_html output")
         if 'class="badge track-prove-onmouseover-alert-1"' not in html_out:
             raise AssertionError("Sanitized track CSS class missing from render_html output")
+        if "Scoreboards" in html_out:
+            raise AssertionError("Scoreboard table shown with no boards")
 
-    print("PASS: scripts/build_dashboard.py self-test passed (Lean parser & XSS escaping).")
+        boards = scoreboard_rows({
+            "boards": [{"id": "BD", "title": "<b>x</b>", "best": "3/4", "better": "higher",
+                        "best_evidence": "cited", "prior_work": "W1"}],
+            "attempts": {"BD": [{"evidence": "nogo"}, {"evidence": "note"}]},
+        })
+        board_html = render_html({
+            "meta": {"name": "t", "title": "T", "tagline": "", "repo": "o/r"},
+            "generated_at": "", "summary": {"proved": 0, "total_nodes": 0, "open_unclaimed": 0,
+                                            "active_claims": 0, "lean_theorems": 0,
+                                            "refuted": 0},
+            "nodes": [], "active_claims": {}, "lean_theorems": [], "refuted": [],
+            "scoreboards": boards,
+        })
+        if "<b>x</b>" in board_html or "2 (1 proved limits)" not in board_html:
+            raise AssertionError("Scoreboard row missing or unescaped")
+
+    print("PASS: scripts/build_dashboard.py self-test passed (Lean parser, XSS escaping, "
+          "scoreboards).")
     return 0
 
 
@@ -456,6 +512,7 @@ def main() -> int:
         challenge_file=meta["challenge_file"],
     )
     refuted = parse_refuted(root_dir / "frontier/REFUTED.md")
+    scoreboards = scoreboard_rows(load_frontier(root_dir))
 
     now = dt.datetime.now(dt.timezone.utc)
     active_claims: dict[str, dict] = {}
@@ -492,6 +549,7 @@ def main() -> int:
         "active_claims": active_claims,
         "lean_theorems": theorems,
         "refuted": refuted,
+        "scoreboards": scoreboards,
     }
 
     args.out.mkdir(parents=True, exist_ok=True)
