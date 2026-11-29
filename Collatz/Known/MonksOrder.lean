@@ -9,8 +9,8 @@ module
 
 K. M. Monks, *The sufficiency of arithmetic progressions for the 3x+1 conjecture*,
 Proc. Amer. Math. Soc. 134 (2006), 2861-2872, handles a difference `d` with a prime factor
-`p ≥ 5` by a parity block that acts as `x ↦ x + 1 (mod b)`, where `b` is the part of `d`
-coprime to `6`. That block needs an `f` with `2^(f+1) ≡ 1` and `3^(f+1) ≡ 1 (mod b)`.
+`p ≥ 5` by a parity block that acts as `x ↦ x + 12⁻¹ (mod b)` (`MonksBlockShift.lean`),
+where `b` is the part of `d` coprime to `6`. That block needs an `f` with `2^(f+1) ≡ 1` and `3^(f+1) ≡ 1 (mod b)`.
 Mathlib gets this from `orderOf`; this file proves it in Lean core.
 
 * `exists_lt_eq_of_forall_lt`: pigeonhole, two of `g 0, ..., g b` agree when every `g i < b`.

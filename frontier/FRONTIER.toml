@@ -10,6 +10,10 @@
 # Step counts: "Collatz steps" are steps of n -> n/2, 3n+1 (collatzIter). A cycle with k odd
 # steps and S halvings has k + S Collatz steps and S steps of the map (3n+1)/2, n/2.
 
+# Optional node fields: direction, kind, size, priority, goal, statement, hint (an untested
+# suggestion, shown as such), context, lean_file, lean_decl, result, board, prior_work,
+# prior_work_checked, owner_only (needs a maintainer, e.g. a frozen-file change; `next` skips it).
+
 [meta]
 schema = "solve-collatz-frontier/v1"
 frozen_challenge = "Challenge.lean"
@@ -607,6 +611,7 @@ so include the workflow as a proposal in the PR for a maintainer to add; if the 
 specific to Collatz, open it against solve-anything. The main obstacle is checker support for the
 toolchain in lean-toolchain; say which versions each checker supports."""
 prior_work_checked = "2026-11-29 sweep (GitHub, ProofAtlas, ccchallenge.org): nothing found"
+owner_only = true
 
 [[node]]
 id = "DISPROVE-006"
