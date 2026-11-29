@@ -72,7 +72,7 @@ checked = "2026-11-29"
 id = "KL-MSHARPE"
 url = "https://github.com/msharpe248/collatz"
 kind = "lean"
-claims = "#{n <= x reaching 1} = Omega(x^0.8676), beats Krasikov-Lagarias 0.84; MIT; Lean 4.27-rc1 (pre kernel fix); unverified"
+claims = "#{n <= x reaching 1} = Omega(x^0.8676) via KL level k = 14; K14.density_bound has no hypotheses; certificate kernel-checked (729 shards, decide +kernel, ~29 h, ~37 GB RAM); MIT; Lean 4.27-rc1 (pre kernel fix), must be rebuilt"
 status = "SCANNED"
 checked = "2026-11-29"
 
@@ -195,3 +195,28 @@ kind = "lean"
 claims = "fake disproof via Lean kernel bug lean4#14576 (fixed 4.32.2); anything built on an older toolchain must be rebuilt"
 status = "REJECTED"
 checked = "2026-11-29"
+
+[[work]]
+id = "POSDENS-AXIOM"
+url = "https://github.com/AxiomMath/CollatzPositiveDensity"
+rev = "c2e1f71"
+kind = "lean"
+claims = "positive lower density of n reaching 1: floor(c N) <= #{n < N reaching 1 within 10.46 log n steps}, c = 1/2^2^2^163; human-written statement in Challenge/Basic.lean; comparator + nanoda; Lean 4.35.0-rc2 + Mathlib"
+status = "SCANNED"
+checked = "2026-11-29: sources scanned (sorry only in the challenge file); vet-external build launched (run 46227521431)"
+
+[[work]]
+id = "KL090-MAZUR"
+url = "https://www.proofatlas.ai/collatz-predecessor-090"
+kind = "lean"
+claims = "cutoff^(9/10) <= predecessorCount target cutoff eventually, any target with 3 not dividing it; KL level 18 LP certificate (516 MB) checked by native_decide, not the kernel; Lean 4.30-rc2 (pre kernel fix)"
+status = "SCANNED"
+checked = "2026-11-29: statements read"
+
+[[work]]
+id = "KL-2003"
+url = "https://doi.org/10.4064/aa109-3-4"
+kind = "paper"
+claims = "Krasikov-Lagarias: #{n <= x reaching 1} >= x^0.84 for large x (KL level k = 11; LP solved numerically, no exact certificate published)"
+status = "CITED"
+checked = "2026-11-29: DOI not re-checked"
