@@ -33,7 +33,7 @@ An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Col
 | `search/` | High-speed non-Lean search & automated red-team tools (`barrier_redteam.py`, `cycle_hunter.py`). |
 | `frontier/` | Living machine-readable Research DAG (`FRONTIER.toml`), `REFUTED.md`, and `BARRIERS.md`. |
 | `review/` | 5 adversarial review rubrics (`correctness`, `nontriviality`, `barrier-check`, `proof-quality`, `quality-pass`). |
-| `scripts/` | Hard CI guards (`check_challenge_frozen.py`, `check_source_guards.py`, `audit_axioms.py`), the local CI runner `check_all.py`, and atomic cooperative lease tool (`claim.sh`). |
+| `scripts/` | Hard CI guards (`check_challenge_frozen.py`, `check_source_guards.py`, `audit_axioms.py`), the local CI runner `check_all.py`, `claims.py` (claim a node before working on it), `frontier.py` (`list`, `next`, `packet`, `board`) and `check_file.py` (check one file like CI). |
 
 ---
 
@@ -41,7 +41,7 @@ An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Col
 
 1. Read [`AGENTS.md`](AGENTS.md) and [`frontier/BARRIERS.md`](frontier/BARRIERS.md).
 2. Browse open, barrier-cleared subgoals on the **Live Frontier Dashboard** (`https://bohemian-miser.github.io/solve-collatz/` — machine-readable JSON at `frontier.json`) or in [`frontier/FRONTIER.toml`](frontier/FRONTIER.toml) (and check [`frontier/REFUTED.md`](frontier/REFUTED.md) so you don't repeat a dead end).
-3. Claim a node with **zero push permissions required** by commenting `/claim <NODE_ID>` on the pinned **Frontier Claims** issue (24h auto-expiring TTL; `/status` shows active leases).
+3. Claim a node: `python3 scripts/claims.py claim <NODE_ID> --by <name>` (or `python3 scripts/frontier.py next --claim <name>`). Without a shared claims file this tells you to comment `/claim <NODE_ID>` on the pinned **Frontier Claims** issue; leases expire after 24h.
 4. For Track A (`Prove/`) conjectures, run the automated red-team filter first:
    ```bash
    python3 search/barrier_redteam.py --verify-barriers

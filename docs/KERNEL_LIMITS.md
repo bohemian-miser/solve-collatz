@@ -25,3 +25,11 @@ What this means for a disproof: with Barina's range, a non-trivial cycle has at 
 rate would take about two weeks of kernel time, and at 0.1 ms per step about seven months.
 For inequalities between huge powers, `BarinaCycleBounds.lean` shows how to avoid evaluating any
 power above `2 ^ 50508` (bounds on `2 ^ p / 3 ^ q` carried along the continued fraction).
+
+## Module boundaries
+
+Under the module system a `def` is opaque to other modules unless its section is
+`@[expose] public section` (or the def is `@[expose]`). A proof that unfolds a definition from
+another file (`intro` through a `Prop`-valued def, `decide` on a def) works when both are in one
+file and fails across files. `check_file.py X --with Y` checks the two as one file, so it does not
+catch this; expose definitions that other files need to unfold.

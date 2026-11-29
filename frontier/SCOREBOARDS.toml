@@ -159,3 +159,26 @@ date = "2026-11-29"
 by = "AxiomMath"
 evidence = "claimed"
 prior_work = "POSDENS-AXIOM"
+
+[[board]]
+id = "POSDENS-CONST"
+title = "Positive density of n reaching 1: make the fraction 1/2^2^2^k less absurd (push k down)"
+direction = "DENSITY"
+better = "lower"
+unit = "k, where the proved fraction is 1/2^(2^(2^k))"
+description = """AxiomMath/CollatzPositiveDensity proves that at least the fraction 1/2^(2^(2^163)) of
+n <= N reach 1, for all large N (built and audited, statement matched: IMPORT-005). The constant comes
+from iterating a crude bound; any honest improvement of the iteration lowers k. A k below about 6
+would make the bound say something about numbers one can write down. The statement must be about
+our collatzIter, with the outside result entering only as a cited hypothesis or a bridge."""
+statement = """
+-- fraction 1/D with D = 2^(2^(2^k))
+theorem posdens_k : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
+    (∀ n ∈ S, n ≤ N ∧ ∃ t, collatzIter t n = 1) ∧ N ≤ 2 ^ (2 ^ (2 ^ k)) * S.length
+"""
+best = "163"
+best_evidence = "claimed"
+prior_work = "POSDENS-AXIOM"
+size = "repo"
+priority = 1
+context = ["Collatz/Known/PositiveDensityBridge.lean"]
