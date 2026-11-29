@@ -32,7 +32,7 @@ bridge from the Mathlib project (the pattern of `Collatz/Core/StatementBridge.le
 mathematics.
 -/
 
-public section
+@[expose] public section
 
 namespace SolveCollatz
 

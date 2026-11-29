@@ -39,7 +39,7 @@ Notes for whoever closes `DIOPH-003`:
   `2 ^ S - 3 ^ k`.
 -/
 
-public section
+@[expose] public section
 
 namespace SolveCollatz
 
