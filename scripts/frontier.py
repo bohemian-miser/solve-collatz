@@ -83,6 +83,8 @@ def validate(data: dict) -> tuple[list[str], list[str]]:
         if n.get("status") == "OPEN_SUBGOAL":
             if "prior_work_checked" not in n:
                 warnings.append(f"{nid}: open node has no `prior_work_checked` note")
+            if dirs.get(n.get("direction"), {}).get("status", "active") != "active":
+                warnings.append(f"{nid}: open node in retired direction {n['direction']}")
             if data["directions"] and "direction" not in n:
                 warnings.append(f"{nid}: open node has no `direction`")
     return errors, warnings
@@ -103,7 +105,8 @@ def suggest(data: dict, mode: str | None, size: str | None, rng: random.Random) 
     ready = [n for n in open_nodes(data) if size is None or n.get("size", "repo") == size]
     if not ready:
         return None
-    dirs = [d for d in data["directions"] if mode is None or d["mode"] == mode]
+    dirs = [d for d in data["directions"] if d.get("status", "active") == "active"
+            and (mode is None or d["mode"] == mode)]
     pools: list[tuple[float, list[dict]]] = []
     for d in dirs:
         nodes = [n for n in ready if n.get("direction") == d["id"]]
@@ -176,7 +179,9 @@ def self_test() -> int:
                                            encoding="utf-8")
         (root / "frontier" / "DIRECTIONS.toml").write_text(
             '[[direction]]\nid = "A"\nmode = "exploit"\nshare = 7\n'
-            '[[direction]]\nid = "B"\nmode = "explore"\nshare = 3\n', encoding="utf-8")
+            '[[direction]]\nid = "B"\nmode = "explore"\nshare = 3\n'
+            '[[direction]]\nid = "C"\nmode = "exploit"\nshare = 50\nstatus = "retired"\n',
+            encoding="utf-8")
         (root / "frontier" / "PRIOR_WORK.toml").write_text(
             '[[work]]\nid = "W1"\nurl = "https://example.org/w1"\nstatus = "UNCHECKED"\n'
             'claims = "lemma X"\n', encoding="utf-8")
@@ -188,7 +193,9 @@ def self_test() -> int:
             '[[node]]\nid = "N2"\nstatus = "OPEN_SUBGOAL"\ntitle = "b"\nneeds = []\n'
             'direction = "B"\nprior_work_checked = "x"\n'
             '[[node]]\nid = "N3"\nstatus = "OPEN_SUBGOAL"\ntitle = "blocked"\nneeds = ["N2"]\n'
-            'direction = "A"\nprior_work_checked = "x"\n', encoding="utf-8")
+            'direction = "A"\nprior_work_checked = "x"\n'
+            '[[node]]\nid = "N5"\nstatus = "OPEN_SUBGOAL"\ntitle = "old"\nneeds = []\n'
+            'direction = "C"\nprior_work_checked = "x"\n', encoding="utf-8")
         data = load(root)
         errors, _ = validate(data)
         bad = dict(data, nodes=data["nodes"] + [{"id": "N4", "status": "OPEN_SUBGOAL",
@@ -200,6 +207,7 @@ def self_test() -> int:
             (not errors, f"valid frontier flagged: {errors}"),
             (validate(bad)[0], "unknown dependency not flagged"),
             ("N3" not in picks, "picked a node whose dependency is open"),
+            ("N5" not in picks, "picked a node in a retired direction"),
             (600 < picks.count("N1") < 800, f"exploit share off: {picks.count('N1')}/1000"),
             (suggest(data, "explore", None, rng)["id"] == "N2", "mode filter failed"),
             (suggest(data, None, "chat", rng)["id"] == "N1", "size filter failed"),
