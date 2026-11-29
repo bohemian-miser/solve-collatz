@@ -29,8 +29,8 @@ rev = "95a7172"
 kind = "lean"
 importable = "needs-mathlib"
 claims = "Tao 2022 Thm 1.3 and 3.1 (log density), sorry-free; Lean 4.33.1 + Mathlib; built by autonomous agents"
-status = "SCANNED"
-checked = "2026-11-29: vet_external scan, sources clean apart from comparator statement template"
+status = "BUILDS_AUDITED"
+checked = "2026-11-29: vet-external run 46227524255 built it on Lean 4.33.1 with Mathlib: 1793 declarations under TaoCollatz, no non-standard axioms. Statement match (IMPORT-001) not done."
 
 [[work]]
 id = "TAO-PROOFATLAS"
@@ -149,9 +149,12 @@ id = "LIB-MMUSSON"
 url = "https://github.com/mmusson/collatz"
 kind = "lean"
 importable = "needs-mathlib"
+rev = "f4f7e3d"
 claims = "Steiner/Simons finite range, log2 3 irrationality measure, kernel range < 2^20*280; Apache-2.0"
 status = "SCANNED"
-checked = "2026-11-29"
+checked = "2026-11-29: vet_external scan at f4f7e3d (Lean 4.34.0-rc2 + Mathlib); sorry only in CollatzProof/Statement.lean and christoffel-neighbourhood"
+quote = "theorem gap_all59 {k L : ℕ} (hk : 0 < k) (h3 : 3^k < 2^L) : 2^L ≤ 2^172 * k^58 * (2^L - 3^k)"
+notes = "gap_all59 (papers-lean/irrationality-measure-log2-3/CycleLenPoly59.lean) combines irrMeasHyp_59 (PadeCheb.lean, |log 3/log 2 - p/q| >= q^-59 for q >= 2^167) with gapBelow_K1big (papers-lean/eliahou-1993/FareyBig.lean). Our PolyGapBound 172 58 is the same Nat statement; DIOPH-003 bridges it. Not built or axiom-audited by us."
 
 [[work]]
 id = "YAH-DAMBROSIO"
@@ -159,8 +162,11 @@ url = "https://github.com/andresdambrosio/Collatz"
 kind = "lean"
 importable = "needs-mathlib"
 claims = ">= 15,601 odd steps per cycle; Collatz equivalent to termination of the Yolcu-Aaronson-Heule rewriting system; Apache-2.0"
-status = "SCANNED"
-checked = "2026-11-29"
+status = "PORTED"
+rev = "1e5ea41"
+checked = "2026-11-29 (r3a4): read Collatz/Basic.lean, Collatz/Rewriting.lean, Collatz/Rewriting/AllWords.lean at 1e5ea41"
+bridge = "SolveCollatz.Rewriting.collatzConjecture_iff_terminates"
+notes = "Statement matches: its Collatz (Basic.lean, T and iter, n >= 1) is CollatzConjecture word for word. collatz_iff_terminates is YAH Thm 3.17 on canonical words; collatz_iff_terminatesAll adds Lemma 3.16 (all words). The canonical-word form is ported to core Lean in Collatz/Known/RewritingSystem.lean; the all-words form and the weakened-system certificates (Rewriting/Subsystems*.lean, FarkasCert.lean) are not. Its docs/prior_art_rewriting.md reports a gap in YAH Section 4.2 (rightmost rewriting does not simulate every trajectory) and a repair."
 
 [[work]]
 id = "STMT-DEEPMIND"
@@ -230,8 +236,21 @@ rev = "c2e1f71"
 kind = "lean"
 importable = "needs-mathlib"
 claims = "positive lower density of n reaching 1: floor(c N) <= #{n < N reaching 1 within 10.46 log n steps}, c = 1/2^2^2^163; human-written statement in Challenge/Basic.lean; comparator + nanoda; Lean 4.35.0-rc2 + Mathlib"
-status = "SCANNED"
-checked = "2026-11-29: sources scanned (sorry only in the challenge file); vet-external build launched (run 46227521431)"
+status = "STATEMENT_MATCHED"
+checked = "2026-11-29: vet-external run 46227521431 builds OK, 6255 declarations, no nonstandard axioms; Challenge/Basic.lean and CollatzPosDens/Definitions.lean read at c2e1f71 (IMPORT-005, r3a6). Comparator not rerun here (needs a Mathlib build)."
+bridge = "SolveCollatz.reach_density_of_axiomPositiveDensity"
+notes = """Statement verdict: matches what it says. `collatz` is our collatzStep word for word;
+ReachWithin f t n s is `∃ r ≤ s, f^[r] n = t` (Mathlib Nat.iterate, same recursion as collatzIter);
+the count is over n < N, and n = 0 is never counted since 0 is fixed. `2 ^ 2 ^ 2 ^ 163` is
+right-associated, so c = 2^-(2^(2^163)): the bound is empty until N >= 2^(2^(2^163)), but it is a
+genuine positive lower density. Definitions.lean repeats the challenge definitions word for word;
+Solution.Basic only imports CollatzPosDens.Main.*, whose theorems have the challenge statements.
+The set_option lines are `Elab.async false`, `linter.style.longLine` and
+`exponentiation.threshold`; the one metaprogram (Attr.lean) is a no-op tag attribute.
+Consequence for REACH-DENSITY: it gives every exponent c < 1, not c = 1; the board statement at
+c = 1 is CollatzConjecture itself (collatzConjecture_of_reach_density_one).
+Remaining: rerun `lake env comparator Comparator/comparator.json` (with nanoda) on a machine
+that can build Mathlib."""
 
 [[work]]
 id = "KL090-MAZUR"

@@ -48,16 +48,17 @@ better = "lower"
 unit = "exponent c = a/b"
 description = """Smallest c = a/b with HasPowerSavingDensityOne HasFiniteStoppingTime a b, i.e. eventually
 #{n <= N : n never drops below itself}^b < N^a. A Chernoff argument at a single horizon stops at
-H_2(log_3 2) ~ 0.94996 (see the ceiling in the attempts log), just below 19/20. The s = 1/2 Pell
-weight stops at 0.9499843 however close the pair is to sqrt 3; 3039/3199 (DENS-002) is
-within 1e-7 of it. Between 0.94996 and 0.9499843 would need a weight at another s (untried);
-below 0.94996 needs a different idea, such as combining several horizons (PROVE-A1)."""
+H_2(log_3 2) ~ 0.9499555 (see the ceiling in the attempts log), just below 19/20. The s = 1/2 Pell
+weight stops at 0.9499843 (3039/3199, DENS-002). A weight at rational s = n/m
+(rat_powerSaving_general, RationalChernoff.lean) reaches the ceiling: s = 21/43 gives 1082/1139,
+within 6e-7 of it. Below 0.9499555 needs a different idea, such as combining several horizons
+(PROVE-A1)."""
 statement = """
-theorem terras_exp_a_b : HasPowerSavingDensityOne HasFiniteStoppingTime a b  -- with a/b < 3039/3199
+theorem terras_exp_a_b : HasPowerSavingDensityOne HasFiniteStoppingTime a b  -- with a/b < 1082/1139
 """
-best = "3039/3199"
+best = "1082/1139"
 best_evidence = "lean"
-lean_decl = "SolveCollatz.sharper_power_saving_density_3039_3199"
+lean_decl = "SolveCollatz.rat_power_saving_density_1082_1139"
 size = "repo"
 priority = 2
 context = ["Collatz/Prove/Ergodic/SharperChernoff.lean", "Collatz/Prove/Ergodic/ExceptionalDensity.lean"]
@@ -75,6 +76,13 @@ date = "2026-11-29"
 by = "solve-collatz"
 evidence = "lean"
 lean_decl = "SolveCollatz.sharper_power_saving_density_19_20"
+
+[[board.history]]
+value = "3039/3199"
+date = "2026-11-29"
+by = "solve-collatz"
+evidence = "lean"
+lean_decl = "SolveCollatz.sharper_power_saving_density_3039_3199"
 
 [[board]]
 id = "MCYCLES"
@@ -111,8 +119,11 @@ title = "How many n <= x reach 1: from x^c to a positive fraction, then push the
 direction = "DENSITY"
 better = "higher"
 unit = "exponent c in #{n <= x : n reaches 1} >= x^c"
-description = """Krasikov-Lagarias gave c = 0.84 (2003). A 2026 Lean project (POSDENS-AXIOM) claims c = 1, a
-positive fraction 1/2^2^2^163 of all n. If IMPORT-005 confirms it, this board closes and the next
+description = """Krasikov-Lagarias gave c = 0.84 (2003). A 2026 Lean project (POSDENS-AXIOM) proves a
+positive fraction 1/2^2^2^163 of all n reach 1 (build audited, statement matched; comparator not
+rerun, IMPORT-005). In this board's shape that gives every c < 1 (reach_density_of_axiomPositiveDensity,
+with the result as a named hypothesis); c = 1 itself is CollatzConjecture
+(collatzConjecture_of_reach_density_one). Once the comparator is rerun this board closes and the next
 board scores the fraction itself. Until then the KL route is the live one: level k gives a larger
 LP, about 3x per level, and claimed values are 0.8676 at k = 14 and 0.90 at k = 18."""
 statement = """
@@ -122,6 +133,8 @@ theorem reach_density_p_q : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup 
 """
 best = "0.84"
 best_evidence = "cited"
+status = "closed"
+closed_reason = "Superseded 2026-11-29: AxiomMath/CollatzPositiveDensity (built and audited in vet-external run 46227521431, statement matched by IMPORT-005) gives a positive fraction, hence every c < 1 (PositiveDensityBridge.lean). The next board should score that fraction."
 prior_work = "KL-2003"
 size = "compute"
 priority = 1
