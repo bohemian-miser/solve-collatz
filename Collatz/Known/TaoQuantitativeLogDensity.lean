@@ -288,12 +288,12 @@ theorem quantitativeLogDensity_of_powerSaving {P : Nat → Prop} {p q : Nat}
     HasQuantitativeLogDensityOne P :=
   (quantitativeLogDensity_iff_convergentReciprocal P).mpr
     (convergentReciprocal_of_powerSaving hq hpq h)
-/-- **Flagship Unconditional Reciprocal Convergence (`SharperChernoff` 19/20 → `TaoBridge`):**
+/-- **Unconditional Reciprocal Convergence (`SharperChernoff` 19/20 → `TaoBridge`):**
 the sum of reciprocals `∑_{¬ HasFiniteStoppingTime n} 1/n` converges unconditionally. -/
 theorem hasFiniteStoppingTime_convergent_reciprocal_sum :
     HasConvergentReciprocalExceptions HasFiniteStoppingTime :=
   convergentReciprocal_of_powerSaving (by decide) (by decide) sharper_power_saving_density_19_20
-/-- **Flagship Unconditional `O(1 / log N)` Logarithmic Density (`KNOWN-004` Phase 2):**
+/-- **Unconditional `O(1 / log N)` Logarithmic Density (`KNOWN-004` Phase 2):**
 `HasFiniteStoppingTime` satisfies explicit `O(1 / log N)` quantitative logarithmic density. -/
 theorem hasFiniteStoppingTime_quantitative_log_density :
     HasQuantitativeLogDensityOne HasFiniteStoppingTime :=

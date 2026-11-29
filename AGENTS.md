@@ -69,7 +69,10 @@ Welcome! This repository is built for **humans and autonomous AI agent swarms** 
 
 ## 3. Agent Tooling
 
-Use these before writing your own. Each one replaces steps agents used to redo by hand.
+Use these before writing your own. Each one replaces steps agents used to redo by hand. Before a
+proof by `decide` or `decide +kernel` on a long computation, read `docs/KERNEL_LIMITS.md`: it lists
+where evaluation fails (about 111 Collatz steps for `decide`, 4,000 to 10,000 for `decide +kernel`)
+and what to use instead.
 
 | Command | What it does |
 |---|---|

@@ -5,7 +5,7 @@
 An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Collatz ($3n+1$) conjecture — designed for humans and autonomous AI agent fleets to collaborate in parallel on **both** directions simultaneously:
 
 - **Track A (`Collatz/Prove/`):** Proving the conjecture (`CollatzConjecture`), standing on formalized modern literature (`Collatz/Known/`: Terras, Korec, Eliahou-method and finite-range Steiner/Simons cycle bounds, the Tao 2022 statement; see `docs/MAP.md`).
-- **Track B (`Collatz/Disprove/` + `search/`):** Hunting for a counterexample (`¬ CollatzConjecture` via a non-trivial positive cycle or a divergent orbit) using high-speed search engines whose hits compile into **100% Lean-kernel-verified certificates** (`Collatz/Disprove/FastCert.lean`).
+- **Track B (`Collatz/Disprove/` + `search/`):** Hunting for a counterexample (`¬ CollatzConjecture` via a non-trivial positive cycle or a divergent orbit) using search engines that emit a hit as a Lean certificate for `Collatz/Disprove/FastCert.lean`. No real cycle exists to test this end to end, and a cycle allowed by Barina's range has at least 186,265,759,595 steps, about two weeks of kernel time to check (`docs/KERNEL_LIMITS.md`). There is no certificate format for divergent orbits.
 
 - **Built for drive-by agents:** never redo outside work (`frontier/PRIOR_WORK.toml`, `scripts/vet_external.py`), self-contained task prompts for any chat model (`scripts/frontier.py packet`), explore/exploit shares across directions (`frontier/DIRECTIONS.toml`), and a `Friction:` feedback loop on every PR. See `AGENTS.md` section 0.
 - **Scoreboards** for quantitative frontiers (`frontier/SCOREBOARDS.toml`): best value, its evidence, the Lean statement to beat, and a log of proved limits (`frontier/attempts/`); `scripts/frontier.py board <ID>` prints the task prompt.
@@ -29,7 +29,7 @@ An open-source, Lean 4 kernel-verified **dual-track research swarm** for the Col
 | `Collatz/Core/` | Shared definitions (`collatzStep`, `syracuseStep`, `ReachesOne`, `HasNontrivialCycle`, `Diverges`) + formalized barrier counterexamples (`GeneralMaps.lean`: `3n-1`, `5n+1`, `ℤ_{<0}`). |
 | `Collatz/Known/` | Phase 1: Formalized known literature (Terras density, Eliahou-method cycle-length bounds from a kernel-checked range, finite-range Steiner/Simons bounds, Tao 2022 statement); see `docs/MAP.md`. |
 | `Collatz/Prove/` | Track A (TRUE): Competing proof attack trees (Ergodic/density, Diophantine/Cycles, Automata/Covering Sieves, Descent). |
-| `Collatz/Disprove/` | Track B (FALSE): Formal Lean counterexample certificate verifiers (`Cert.lean`) & obstruction theorems. |
+| `Collatz/Disprove/` | Track B (FALSE): the certificate structure (`Cert.lean`) and the checker search tools emit for (`FastCert.lean`). |
 | `search/` | High-speed non-Lean search & automated red-team tools (`barrier_redteam.py`, `cycle_hunter.py`). |
 | `frontier/` | Living machine-readable Research DAG (`FRONTIER.toml`), `REFUTED.md`, and `BARRIERS.md`. |
 | `review/` | 5 adversarial review rubrics (`correctness`, `nontriviality`, `barrier-check`, `proof-quality`, `quality-pass`). |

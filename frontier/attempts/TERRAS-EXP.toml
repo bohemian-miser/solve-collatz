@@ -3,9 +3,10 @@
 [[attempt]]
 approach = "single-horizon Chernoff"
 value_reached = "19/20"
-stopped_at = """Counting parity vectors of one length k that fail to drop gives at best about H_2(log_3 2) = 0.9499:
-the bad residue count really is that large (113/119 = 0.94958 is proved as a lower bound). Any further
-gain must avoid counting by one horizon."""
+stopped_at = """Counting the parity vectors of one length k that fail to drop gives at best H_2(log_3 2) ~ 0.94996:
+the bad count really is that large (terras_chernoff_tightness proves 113/119 = 0.94958 as a lower
+exponent). The s = 1/2 Pell weight used for 19/20 reaches about 0.949985, so values between that and
+0.95 are open to the same proof (DENS-002); below 0.94996 needs more than one horizon."""
 evidence = "ceiling"
 lean_decl = "SolveCollatz.terras_chernoff_tightness"
 date = "2026-11-29"

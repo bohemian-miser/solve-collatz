@@ -47,9 +47,11 @@ direction = "DENSITY"
 better = "lower"
 unit = "exponent c = a/b"
 description = """Smallest c = a/b with HasPowerSavingDensityOne HasFiniteStoppingTime a b, i.e. eventually
-#{n <= N : n never drops below itself}^b < N^a. Every single-horizon Chernoff argument is stuck near
-0.9499 (see the ceiling in the attempts log), so beating it needs a different idea, e.g. combining
-several horizons or using the 3-adic structure of the leftover residues."""
+#{n <= N : n never drops below itself}^b < N^a. A Chernoff argument at a single horizon stops at
+H_2(log_3 2) ~ 0.94996 (see the ceiling in the attempts log), just below 19/20. The Pell weight behind
+19/20 already gives about 0.949985, so exponents just under 0.95, such as 3799/3999, need
+only the existing proof with the spare margin used (DENS-002). Getting below 0.94996 needs a
+different idea, such as combining several horizons (PROVE-A1)."""
 statement = """
 theorem terras_exp_a_b : HasPowerSavingDensityOne HasFiniteStoppingTime a b  -- with a/b < 19/20
 """
