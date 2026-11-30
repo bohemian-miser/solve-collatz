@@ -917,8 +917,10 @@ direction = "STRUCT"
 kind = "prove"
 size = "chat"
 track = "Core"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "A second class that never drops: -5 mod 2^j survives 3*floor(j/3) compressed steps"
+lean_file = "Collatz/Prove/Automata/SecondSurvivor.lean"
+lean_decl = "SolveCollatz.terrasIter_neg_five"
 goal = """Counterexample to "-1 is the only class that survives the depth-j sieve". ExplicitDescent.lean
 already proves that 2^j b - 1 stays above its start for j compressed steps
 (lt_terrasIter_two_pow_mul_sub_one). Prove the same for 2^j b - 5 over 3t <= j steps, from the
