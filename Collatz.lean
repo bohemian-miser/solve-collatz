@@ -44,6 +44,7 @@ public import Collatz.Prove.Automata.ExplicitDescent
 public import Collatz.Prove.Automata.Mod65536Sieve
 public import Collatz.Prove.Automata.ModularDescent
 public import Collatz.Prove.Automata.RecordLowMod32
+public import Collatz.Prove.Automata.SecondSurvivor
 public import Collatz.Prove.Automata.SieveObstruction
 public import Collatz.Prove.Diophantine.MCircuit
 public import Collatz.Prove.Diophantine.MCircuitLifted
