@@ -1,0 +1,17 @@
+name = "solve-collatz-core"
+version = "0.1.0"
+defaultTargets = ["SolveCollatzCore"]
+
+[leanOptions]
+warningAsError = false
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "SolveCollatzCore"
+srcDir = "../../.."
+roots = [
+  "Challenge",
+  "Collatz.Core.StatementBridge",
+  "Collatz.Known.PositiveDensityBridge",
+]

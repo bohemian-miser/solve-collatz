@@ -1038,7 +1038,9 @@ kind = "import"
 size = "repo"
 priority = 2
 track = "Known"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
+lean_file = "bridge/axiom-posdens/Bridge/PositiveDensity.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_axiomPositiveDensity"
 target_file = "bridge/axiom-posdens/Bridge/PositiveDensity.lean"
 title = "Bridge POSDENS-AXIOM (Lean v4.35.0-rc2) to AxiomPositiveDensity (k = 163)"
 needs = ["IMPORT-005"]
