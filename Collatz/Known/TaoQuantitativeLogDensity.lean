@@ -8,12 +8,18 @@ public import Collatz.Prove.Ergodic.SharperChernoff
 public import Collatz.Core.TwoAdic
 
 /-!
-# Quantitative Logarithmic Density & Multi-Scale Tao (2022) Interface (`KNOWN-004`, Phase 2)
+# Quantitative Logarithmic Density via Terras/Chernoff Abel Summation
 
 Pure Lean 4 core formalization (zero Mathlib, zero reals) bridging `PROVE-A1` (`SharperChernoff`)
-into `KNOWN-004` (`TaoBridge`): dyadic harmonic bounds, `O(1 / log N)` logarithmic density
+into `TaoBridge`: dyadic harmonic bounds, `O(1 / log N)` logarithmic density
 (`HasQuantitativeLogDensityOne ↔ HasConvergentReciprocalExceptions`), quantitative Abel transfer
 from `HasPowerSavingDensityOne`, multi-scale iterated descent, and sparse-exception examples.
+
+Note: the `O(1 / log N)` bound here is elementary Abel summation applied to Terras/Chernoff
+stopping-time density (`HasPowerSavingDensityOne`), where the exceptional reciprocal sum
+converges. It is distinct from Tao (2022) Theorem 3.1's `1 - O((log N₀)^{-c})` rate for
+`OrbitMinLe N N₀` with fixed `N₀` (where reciprocal convergence is not known), which is bridged
+unconditionally in Layer 2 (`bridge/tao/Bridge/Tao.lean`, `bridge_tao_quantitative_orbitMinLe`).
 -/
 
 @[expose] public section

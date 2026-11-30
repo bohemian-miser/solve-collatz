@@ -94,11 +94,12 @@ better = "higher"
 unit = "M"
 description = """Largest M such that no non-trivial Collatz cycle has m <= M runs, proved in Lean with Barina's
 2^71 range as an explicit named hypothesis (no other assumptions). Published: 68 (Simons-de Weger),
-91 (Hercher, with a 2026 corrigendum). Best checked outside Lean proof: hamsade, 91 from 2^71 alone
-(Mathlib, bridged to `SolveCollatz.IsMCircuitCycle` in `bridge/hamsade/Bridge/MCycles.lean` via
-`BRIDGE-002`; root `Collatz/` remains pure core without Mathlib). Marshall claims 111 from
-2^71 alone and becomes the best if vet-external builds it (IMPORT-002). Alick's 101 also assumes
-RhinBound and Abd0r's 122 is not a Lean result, so neither counts here."""
+91 (Hercher, with a 2026 corrigendum). Proved in Layer 2 here: `bridge/hamsade/Bridge/MCycles.lean`
+(`BRIDGE-002`, `PROVED`) proves `SolveCollatz.Bridge.bridge_no_m_cycles_le_91` (M = 91 from 2^71
+alone via `Bridge.Audit` standard axioms), while Layer 1 `Collatz/` remains pure core without
+Mathlib. Marshall claims 111 from 2^71 alone and becomes the next target to vet via
+`vet-external --build` (`IMPORT-002`). Alick's 101 also assumes RhinBound and Abd0r's 122 is not a
+Lean result, so neither counts here."""
 statement = """
 theorem no_m_cycles_le_M
     (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
@@ -106,6 +107,7 @@ theorem no_m_cycles_le_M
 """
 best = "91"
 best_evidence = "cited"
+best_here = { value = "91", lean_decl = "SolveCollatz.Bridge.bridge_no_m_cycles_le_91" }  # Layer 2 bridge/hamsade/Bridge/MCycles.lean (BRIDGE-002)
 prior_work = "MCYCLES-HAMSADE"
 size = "repo"
 priority = 2
@@ -131,13 +133,13 @@ title = "How many n <= x reach 1: from x^c to a positive fraction, then push the
 direction = "DENSITY"
 better = "higher"
 unit = "exponent c in #{n <= x : n reaches 1} >= x^c"
-description = """Krasikov-Lagarias gave c = 0.84 (2003). A 2026 Lean project (POSDENS-AXIOM) proves a
-positive fraction 1/2^2^2^163 of all n reach 1 (build audited, statement matched; comparator not
-rerun, IMPORT-005). In this board's shape that gives every c < 1 (reach_density_of_axiomPositiveDensity,
-with the result as a named hypothesis); c = 1 itself is CollatzConjecture
-(collatzConjecture_of_reach_density_one). Once the comparator is rerun this board closes and the next
-board scores the fraction itself. Until then the KL route is the live one: level k gives a larger
-LP, about 3x per level, and claimed values are 0.8676 at k = 14 and 0.90 at k = 18."""
+description = """Krasikov-Lagarias gave c = 0.84 (2003). Layer 2 `bridge/axiom-posdens/Bridge/PositiveDensity.lean`
+(`BRIDGE-003`, `PROVED`) unconditionally proves `SolveCollatz.Bridge.bridge_reach_density` for every
+c = p/q < 1 from `AxiomMath/CollatzPositiveDensity` (fraction 1/2^2^2^163, `POSDENS-AXIOM`); c = 1
+itself is `CollatzConjecture` (`collatzConjecture_of_reach_density_one`). Therefore asymptotic
+`REACH-DENSITY` is closed (`POSDENS-CONST` scores the fraction itself, and `DENS-001` is reframed
+around Krasikov c = 3/7 with an explicit small effective threshold x₀ <= 10^12 where Krasikov beats
+2^2^2^163; `IMPORT-005` still tracks rerunning `lake env comparator` with `nanoda`)."""
 statement = """
 -- with c = p / q
 theorem reach_density_p_q : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup ∧
@@ -145,8 +147,9 @@ theorem reach_density_p_q : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup 
 """
 best = "0.84"
 best_evidence = "cited"
+best_here = { value = "every p/q < 1 (Layer 1 core: 2/9)", lean_decl = "SolveCollatz.Bridge.bridge_reach_density" }
 status = "closed"
-closed_reason = "Superseded 2026-11-29: AxiomMath/CollatzPositiveDensity (built and audited in vet-external run 46227521431, statement matched by IMPORT-005) gives a positive fraction, hence every c < 1 (PositiveDensityBridge.lean). The next board should score that fraction."
+closed_reason = "Superseded 2026-11-30: bridged unconditionally in Layer 2 `bridge/axiom-posdens/Bridge/PositiveDensity.lean` (`BRIDGE-003`, `SolveCollatz.Bridge.bridge_reach_density`) from `AxiomMath/CollatzPositiveDensity`, giving every c < 1 asymptotically (comparator + nanoda rerun tracked in `IMPORT-005`). `POSDENS-CONST` scores the fraction 1/2^2^2^k, and `DENS-001` is reframed around an explicit small threshold x₀ <= 10^12."
 prior_work = "KL-2003"
 size = "compute"
 priority = 1
@@ -179,14 +182,17 @@ direction = "DENSITY"
 better = "lower"
 unit = "k, where the proved fraction is 1/2^(2^(2^k))"
 description = """AxiomMath/CollatzPositiveDensity proves that at least the fraction 1/2^(2^(2^163)) of
-n <= N reach 1, for all large N (built and audited, statement matched: IMPORT-005). The constant comes
-from iterating a crude bound inside that Mathlib proof; any honest improvement of the iteration lowers k.
-IMPORTANT: You CANNOT lower k < 163 in core Lean purely from the black-box hypothesis
-AxiomPositiveDensity (which only gives k = 163). Beating k = 163 requires working in a Mathlib-enabled
-fork or bridge of AxiomMath/CollatzPositiveDensity — opening up the iteration inside that proof (not
-just wrapping its black-box conclusion) — and bridging the resulting theorem to our collatzIter via
-StatementBridge.lean / PositiveDensityBridge.lean (or citing an external Mathlib repo for vet-external).
-A k below about 6 would make the bound say something about numbers one can write down."""
+n <= N reach 1, for all large N (`BRIDGE-003`, `PROVED` unconditionally in Layer 2 via
+`bridge/axiom-posdens/Bridge/PositiveDensity.lean`: `SolveCollatz.Bridge.bridge_posdens_163`).
+IMPORTANT (Layer 1 vs Layer 2): You CANNOT lower k < 163 in Layer 1 core Lean purely from the
+black-box hypothesis `AxiomPositiveDensity` (which only gives `SolveCollatz.posdens_163`). Beating
+k = 163 requires working in a Mathlib-enabled fork or bridge of `AxiomMath/CollatzPositiveDensity`
+and bridging to `SolveCollatz.collatzIter`.
+ARCHITECTURAL FLOOR WARNING (`k >= 15`): Inside AxiomMath's current `2^{5·3^{q_*}}` seed-tower
+architecture, `b₀ = 16544` (`FirstCrossing/Scales.lean`) imposes an unconditional `k >= 15` floor
+(`k = ceil(log_2(4 + (317/200) * q_*)) >= 15`). Tuning `N_*` or loop parameters inside the existing
+seed-tower proof CANNOT reach `k <= 6` (and even `k = 15` gives `2^2^32768`); reaching `k <= 6`
+requires changing the seed-lift architecture itself (not just tuning `N_*`)."""
 statement = """
 -- fraction 1/D with D = 2^(2^(2^k)), rounded down as in the cited theorem
 theorem posdens_k : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
@@ -194,7 +200,7 @@ theorem posdens_k : ∃ N₀, ∀ N ≥ N₀, ∃ S : List Nat, S.Nodup ∧
 """
 best = "163"
 best_evidence = "cited"
-best_here = { value = "163", lean_decl = "SolveCollatz.posdens_163" }  # from the cited AxiomPositiveDensity hypothesis
+best_here = { value = "163", lean_decl = "SolveCollatz.Bridge.bridge_posdens_163" }  # Layer 2 bridge/axiom-posdens/Bridge/PositiveDensity.lean (BRIDGE-003); Layer 1 has SolveCollatz.posdens_163 from AxiomPositiveDensity
 prior_work = "POSDENS-AXIOM"
 size = "repo"
 priority = 1

@@ -415,8 +415,11 @@ theorem hasSyracuseContraction_of_drift {k n B : Nat}
   refine ⟨k, Nat.le_of_mul_le_mul_left ?_ (Nat.two_pow_pos (syracuseTotalVal k (oddPart n)))⟩
   rw [syracuse_affine_eq, Nat.mul_comm (2 ^ syracuseTotalVal k (oddPart n)) B]; exact hdrift
 
-/-- Tao (2022) Syracuse random-walk contraction interface: every diverging target `f` is beaten
-by `HasSyracuseContraction n (f n)` on a set of logarithmic density `1`. -/
+/-- Vestigial pure-core conditional interface for `TaoAlmostBoundedConjecture`: every diverging
+target `f` is beaten by `HasSyracuseContraction n (f n)` on a set of logarithmic density `1`.
+Superseded unconditionally in Layer 2 by `bridge/tao/Bridge/Tao.lean` (`bridge_taoAlmostBounded`),
+which discharges `TaoAlmostBoundedConjecture` directly from `TaoCollatz.tao_collatz` while
+keeping Layer 1 (`Collatz/`) Mathlib-free. -/
 def TaoSyracuseDriftHypothesis : Prop :=
   ∀ f : Nat → Nat, UnboundedBelow f → HasLogDensityOne (fun n => HasSyracuseContraction n (f n))
 

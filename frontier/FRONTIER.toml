@@ -2,6 +2,16 @@
 # States: PROVED | PARTIAL | OPEN_SUBGOAL | IN_PROGRESS | REFUTED | BARRIER_BLOCKED
 # Tracks: Core | Known | Prove | Disprove | Search
 #
+# Layer 1 vs Layer 2 status convention:
+# - Layer 1 (`Challenge.lean` + `Collatz/`): 100% pure Lean 4 core (`v4.37.0-rc1`, zero Mathlib),
+#   independently checked for Track B by `con-ron` (`DISPROVE-005`).
+# - Layer 2 (`bridge/{mmusson,hamsade,tao,axiom-posdens}/`): isolated per-dependency Mathlib bridges
+#   compiling verbatim root `Challenge.lean` + `Collatz/` modules via `srcDir = "../.."` with
+#   `Bridge.Audit` (`[propext, Classical.choice, Quot.sound]`), verified by `bridge-verify.yml`.
+# - When a `KNOWN-*` / `IMPORT-*` / `BRIDGE-*` node is unconditionally proved in Layer 2
+#   `bridge/<pkg>/`, its status is `PROVED` (with `lean_file = "bridge/..."` and
+#   `lean_decl = "SolveCollatz.Bridge..."`, while Layer 1 stays Mathlib-free).
+#
 # Open and PARTIAL nodes carry `goal` (what to prove or produce, what done looks like, the main
 # obstacle), `context` (files a worker needs), `kind` and `size`, and `statement` when the Lean
 # target is known. `lean_file` is one path: the file that holds the result. `barrier_notes` is at
@@ -76,24 +86,21 @@ direction = "CYCLES"
 kind = "prove"
 size = "repo"
 track = "Known"
-status = "PARTIAL"
-title = "Steiner 1-cycles: none with k <= 10,781,273 odd steps; the full theorem needs a Diophantine bound"
-lean_file = "Collatz/Known/SteinerConvergents.lean"
-context = ["Collatz/Known/SteinerCircuit.lean"]
+status = "PROVED"
+lean_file = "bridge/mmusson/Bridge/Dioph003.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_no_nontrivial_one_or_two_circuit"
+title = "Steiner 1-cycles: k <= 10,781,273 in Layer 1 core; full theorem PROVED in Layer 2 (bridge/mmusson/)"
+context = ["Collatz/Known/SteinerCircuit.lean", "Collatz/Known/SteinerConvergents.lean"]
 needs = ["CORE-003", "DIOPH-003"]
-barrier_notes = "Proved: no non-trivial 1-circuit with k <= 10,781,273 (no_nontrivial_oneCircuit_le_10781273). Larger k is reduced to the hypothesis hBaker (no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273)."
-goal = """Prove Steiner's theorem: no non-trivial cycle consists of one run of odd steps followed by one
-run of halvings. Everything except the Diophantine input is in Lean:
-no_nontrivial_oneCircuit_of_diophantine_bound_gt_10781273 needs hBaker, the bound
-2^S <= 2^k * (2^S - 3^k) for k > 10781273 and 3^k < 2^S. Done is the statement below with no
-hypotheses, obtained from DIOPH-003 (or from the weaker hypothesis SteinerGapBound 10781273, DIOPH-001). The obstacle is
-the bound itself: it needs an effective irrationality measure of log2 3. LIB-MMUSSON proves one
-(DIOPH-002); PolyGapBound.lean reduces this node to importing its gap_all59 (DIOPH-003)."""
+barrier_notes = "Layer 1 (`SteinerCircuit.lean`, `SteinerConvergents.lean`, `PolyGapBound.lean`) stays 100% Mathlib-free: proves no 1-circuit with k <= 10,781,273 (`no_nontrivial_oneCircuit_le_10781273`) and reduces full 1- & 2-circuits to `PolyGapBound 172 58`. Layer 2 (`bridge/mmusson/Bridge/Dioph003.lean`, `BRIDGE-001` / `DIOPH-003`) discharges `PolyGapBound 172 58` unconditionally from `Collatz.gap_all59`, proving `bridge_no_nontrivial_oneCircuit` and `bridge_no_nontrivial_twoCircuit` with standard axioms only."
+goal = """Proved unconditionally in Layer 2 (`bridge/mmusson/Bridge/Dioph003.lean`) via `DIOPH-003` /
+`BRIDGE-001`, while Layer 1 (`Collatz/Known/SteinerCircuit.lean`, `SteinerConvergents.lean`) remains
+Mathlib-free (`k <= 10,781,273` unconditional, full theorem reduced to `PolyGapBound 172 58`)."""
 statement = """
 theorem no_nontrivial_oneCircuit (n m e : Nat) (hn : 1 < n) : ¬ IsOneCircuitCycle n m e
 """
 prior_work = ["LIB-VISVIRIAL", "LIB-MMUSSON", "STEINER-1977"]
-prior_work_checked = "2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): partly covered. CollatzBig.Circuit.no_circuit: no circuit with k < 6,586,818,670, from the range 434*2^24 and Farey pairs whose kernel numerals reach about 630 million bits; outside their Lake build. The full theorem still needs DIOPH-003."
+prior_work_checked = "2026-11-30: LIB-MMUSSON built & axiom-audited in vet-external run 46274793476 at f4f7e3d; bridged unconditionally in bridge/mmusson/Bridge/Dioph003.lean (Bridge.Audit: [propext, Classical.choice, Quot.sound])."
 
 [[node]]
 id = "KNOWN-003"
@@ -113,22 +120,21 @@ direction = "IMPORT"
 kind = "import"
 size = "repo"
 track = "Known"
-status = "PARTIAL"
-title = "Tao (2022) statement and conditional bridge (assumes the Syracuse form; nothing of Tao proved)"
-lean_file = "Collatz/Known/TaoBridge.lean"
-context = ["Collatz/Known/TaoQuantitativeLogDensity.lean"]
+status = "PROVED"
+title = "Tao (2022) almost-bounded orbits: PROVED unconditionally in Layer 2 (bridge/tao/); Layer 1 stays Mathlib-free"
+lean_file = "bridge/tao/Bridge/Tao.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_taoAlmostBounded"
+context = ["Collatz/Known/TaoBridge.lean", "Collatz/Known/TaoQuantitativeLogDensity.lean"]
 needs = ["KNOWN-001", "IMPORT-004"]
-barrier_notes = "Proved here: log density 1 of finite stopping time (terras_log_density_one) and convergence of the sum of 1/n over exceptions. Tao's theorem enters only as the hypothesis TaoSyracuseDriftHypothesis."
-goal = """Make the Tao corollaries in TaoBridge.lean unconditional by proving TaoAlmostBoundedConjecture
-(or TaoSyracuseDriftHypothesis, which implies it). This is an import, not a new proof: IMPORT-001
-vets gotrevor/tao-collatz and IMPORT-004 bridges its statement to our definitions; after that this
-node is one theorem applying the bridge. Done is the statement below with no hypotheses. The
-obstacle is that the outside proofs use Mathlib and this library has none."""
+barrier_notes = "Layer 1 (`Collatz/Known/TaoBridge.lean`) stays 100% Mathlib-free (`terras_log_density_one`, `TaoAlmostBoundedConjecture`, `TaoSyracuseDriftHypothesis` vestigial pure-core scaffolding), and `TaoQuantitativeLogDensity.lean` is elementary Abel summation on Terras/Chernoff density. Layer 2 (`bridge/tao/Bridge/Tao.lean`, `BRIDGE-004` / `IMPORT-004`) discharges `TaoAlmostBoundedConjecture` (`bridge_taoAlmostBounded`), `hasLogDensityOne_iff_almostAllPos`, and `bridge_tao_quantitative_orbitMinLe` unconditionally from `TaoCollatz.tao_collatz` and `tao_collatz_quantitative`."
+goal = """Proved unconditionally in Layer 2 (`bridge/tao/Bridge/Tao.lean`) via `IMPORT-001` /
+`IMPORT-004` / `BRIDGE-004`, while Layer 1 (`Collatz/Known/TaoBridge.lean`) stays Mathlib-free
+(`TaoSyracuseDriftHypothesis` is vestigial pure-core scaffolding superseded by `bridge/tao/`)."""
 statement = """
 theorem taoAlmostBounded : TaoAlmostBoundedConjecture
 """
 prior_work = ["TAO-GOTREVOR", "TAO-PROOFATLAS"]
-prior_work_checked = "2026-11-29 sweep: outside work exists (see prior_work), mostly papers or unchecked; cite it, check its claims before relying on them. LIB-VISVIRIAL (r4a6): only Tao's elementary layer (TaoSyracuseValuation.lean), not the theorem."
+prior_work_checked = "2026-11-30: gotrevor/tao-collatz @ 907302e (prior 95a7172 vetted in run 46227524255) bridged and audited in bridge/tao/Bridge/Tao.lean (Bridge.Audit: [propext, Classical.choice, Quot.sound])."
 
 [[node]]
 id = "PROVE-A1"
@@ -170,15 +176,14 @@ lean_file = "Collatz/Prove/Diophantine/MCircuitLifted.lean"
 target_file = "Collatz/Prove/Diophantine/"
 context = ["Collatz/Prove/Diophantine/MCircuit.lean", "Collatz/Prove/Diophantine/TwoCircuitConvergents.lean", "Collatz/Prove/Diophantine/TwoCircuit.lean"]
 needs = ["KNOWN-003", "IMPORT-002"]
-barrier_notes = "Proved: cycle equations and band bounds for m-circuits, and unconditional lower bounds on the odd-step count K, e.g. K > 64,497,106 for 2-circuits and K > 14,935 for m <= 68 (MCircuitLifted.lean, TwoCircuitConvergents.lean)."
-goal = """Prove that no non-trivial cycle has m <= M runs, with Barina's range as the only hypothesis
-(statement below, the MCYCLES board). The repo has the cycle equation
-(2^S - 3^K) * n = mCircuitOffset cs, the band bound and unconditional lower bounds on K for each m.
-What is missing is an upper bound on K, which comes from a lower bound on |S log 2 - K log 3|.
-The obstacle is the Baker/Gelfond-type bound (see DIOPH-002). IMPORT-002 found two outside Lean
-proofs of one, both with Mathlib: hamsade's Pade bound (Diophantine.terminal, m <= 91, checked) and
-Marshall's Gelfond bound (effMeasure100, m <= 111, not yet built). Porting either to core Lean, or
-bridging from a Mathlib project, is the route; see their PRIOR_WORK.toml notes."""
+barrier_notes = "Layer 1 proves cycle equations, band bounds, and unconditional lower bounds on K (e.g. K > 64,497,106 for 2-circuits, K > 14,935 for m <= 68). Layer 2 (`bridge/hamsade/Bridge/MCycles.lean`, `BRIDGE-002`, PROVED) proves no m-cycles for m <= 91 given `hBarina`. Open: m > 91 (MCYCLES scoreboard, e.g. Marshall m <= 111) and pure-core Diophantine bounds."
+goal = """Prove that no non-trivial cycle has m <= M runs for M > 91, with Barina's range as the only
+hypothesis (statement below, the MCYCLES board). Layer 2 (`bridge/hamsade/Bridge/MCycles.lean`,
+`BRIDGE-002`) already proves M = 91 given `hBarina`; the repo core has the cycle equation
+(2^S - 3^K) * n = mCircuitOffset cs, the band bound, and unconditional lower bounds on K for each m.
+What is missing for M > 91 is a stronger Diophantine lower bound on |S log 2 - K log 3|. IMPORT-002
+identifies Marshall's Gelfond bound (`effMeasure100`, m <= 111, not yet built) as the next target
+to vet and bridge."""
 statement = """
 theorem no_m_cycles_le_M
     (hBarina : ∀ n, 2 ≤ n → n < 2 ^ 71 → HasFiniteStoppingTime n) :
@@ -553,24 +558,24 @@ size = "repo"
 board = "REACH-DENSITY"
 track = "Known"
 status = "PARTIAL"
-title = "D4.1 Krasikov-style lower bound #{n <= x : n reaches 1} >= x^c (start with c = 3/7, aim for 0.84)"
+title = "D4.1 Effective small-threshold Krasikov bound #{n <= x : n reaches 1} >= x^(3/7) for x >= x0 with x0 <= 10^12"
 needs = ["KNOWN-001"]
 lean_file = "Collatz/Known/ReachDensityElementary.lean"
 lean_decl = "reach_density_2_9"
 context = ["Collatz/Core/Basic.lean", "Collatz/Known/ReachDensityElementary.lean"]
-barrier_notes = "Proved with no hypothesis (r4a1): c = 2/9 for x >= 22^110 (reach_density_2_9). Every odd m not divisible by 3 has two such Syracuse predecessors below 22 m (predA, predB, chosen by m mod 18), so depth D of the tree above 1 has 2^D distinct numbers <= 22^D (reachLevel). Taking all leaves at one depth caps this construction at log 2 / log(64/3) ~ 0.2266. Still open: 3/7 and above, which need leaves counted by size and the classes mod 3^k. Not run against the barrier maps: it is a count of the predecessor tree of 1, not a strategy for the conjecture, and a similar count is expected for any map whose tree above 1 branches."
-goal = """Prove #{n <= x : n reaches 1} >= x^c for large x, starting with Krasikov's c = 3/7 (MAP.md
-marks this figure unchecked), which needs a small system of difference inequalities on predecessor
-counts in classes mod 3^k, before the Krasikov-Lagarias LP (c = 0.84). Check IMPORT-005 first: if the
-AxiomMath positive-density result holds up, this node is superseded. Done: the statement below with
-p/q = 3/7 or better. Core Lean has no reals, so the inequalities have to be written in Nat or with
-explicit fractions."""
+barrier_notes = "Asymptotic REACH-DENSITY (every c < 1 for some x0) is already closed by Layer 2 `bridge/axiom-posdens/` (`BRIDGE-003`, `bridge_reach_density`), but its threshold exceeds 2^(2^(2^163)). Layer 1 proves c = 2/9 for x >= 22^110 (reach_density_2_9). Reframed open target: Krasikov c = 3/7 with an explicit small effective threshold x0 <= 10^12 (beating AxiomMath on concretely writeable integers)."
+goal = """Asymptotic `REACH-DENSITY` (every `c < 1` for unspecified `x0`) is already closed by
+`bridge/axiom-posdens/` (`BRIDGE-003`), but AxiomMath's bound is vacuous below `2^(2^(2^163))`.
+Therefore `DENS-001` is reframed around an **explicit small effective threshold `x0 <= 10^12`**
+(where Krasikov `x^(3/7)` beats AxiomMath for every number humans can write down). Prove
+`reach_density_3_7_effective` below in pure-core `Collatz/` via difference inequalities on
+predecessor counts in classes mod `3^k` (core Lean has no reals, so write inequalities in `Nat`)."""
 statement = """
-theorem reach_density_3_7 : ∃ x₀, ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup ∧
+theorem reach_density_3_7_effective : ∃ x₀, x₀ ≤ 10 ^ 12 ∧ ∀ x ≥ x₀, ∃ S : List Nat, S.Nodup ∧
     (∀ n ∈ S, n ≤ x ∧ ∃ t, collatzIter t n = 1) ∧ x ^ 3 ≤ S.length ^ 7
 """
 prior_work = ["KL-MSHARPE", "LIB-VISVIRIAL"]
-prior_work_checked = "2026-11-29 sweep: related outside Lean work exists but needs Mathlib, so it cannot be imported; use it as a guide and cite it. 2026-11-29 (r4a1): the 2/9 step cites Crandall (Math. Comp. 32, 1978) from memory for the first x^c bound; no web search was run and his exponent was not compared. 2026-11-29 (r4a6, IMPORT-003, LIB-VISVIRIAL at cad1af6): covered with Mathlib. card_reachesOne_ge_three_sevenths has an unnamed constant kappa > 0, so it does not give x^3 <= |S|^7 directly; card_reachesOne_ge_rpow_krasikov (exponent 303/625) implies this statement for large x. Port guide: Collatz/Krasikov.lean (constants mod 27, step inequality mod 81 by decide +kernel, scripts/krasikov_cert.py)."
+prior_work_checked = "2026-11-29 sweep + 2026-11-30 sync: asymptotic REACH-DENSITY is closed by BRIDGE-003 (bridge/axiom-posdens/). LIB-VISVIRIAL's card_reachesOne_ge_three_sevenths has an unnamed constant kappa > 0, and card_reachesOne_ge_rpow_krasikov (303/625) holds only for large unspecified x, so neither gives an explicit small x0 <= 10^12."
 
 [[node]]
 id = "DENS-002"
@@ -700,22 +705,23 @@ size = "repo"
 priority = 3
 track = "Known"
 status = "PARTIAL"
-title = "Audit the competing m-cycle claims (m <= 91, 111, 122): which are real?"
+title = "Audit the competing m-cycle claims (m <= 91, 111, 122): prioritize Marshall m <= 111"
 goal = """Four unreviewed Lean repos claim no m-cycles up to m = 91, 101, 111 or 122, all assuming Barina's
 2^71 range. Build each on Lean >= 4.32.2 with the vet-external workflow, list each main theorem's
 hypotheses exactly, and check the Baker/Gelfond-type step: is it proved, assumed, or smuggled in? One
 row per repo in PRIOR_WORK.toml with the verdict. This decides what CYCLES still has to do.
-Done (r4a5, 2026-11-29): statements, hypotheses and Baker step read for all five; verdicts in
-PRIOR_WORK.toml. hamsade m <= 91 from 2^71 alone, Pade bound proved (author's comparator run: Lean
-kernel, nanoda, con-ron); Alick m <= 101 with RhinBound as a hypothesis (author's CI green);
-Marshall m <= 111 from 2^71 alone with a Gelfond bound, but no build record for that theorem;
-Abd0r m <= 122 is C and Python, not Lean; Norfleet m <= 82 assumes the Simons-de Weger K bound.
-Left: vet-external --build on MCYCLES-MARSHALL and #print axioms on
-Collatz.Gelfond.main_statement_111_barina_only; if clean, MCYCLES moves to 111."""
+Done (r4a5 + BRIDGE-002): statements, hypotheses and Baker step read for all five; verdicts in
+PRIOR_WORK.toml. hamsade m <= 91 from 2^71 alone is now PROVED and bridged in Layer 2
+(`bridge/hamsade/Bridge/MCycles.lean`, `BRIDGE-002`, `Bridge.Audit` standard axioms). Alick
+m <= 101 takes RhinBound as a hypothesis; Marshall m <= 111 from 2^71 alone has a Gelfond bound
+with no build record for `main_statement_111_barina_only`; Abd0r m <= 122 is C and Python; Norfleet
+m <= 82 assumes the Simons-de Weger K bound.
+Next priority: run `vet-external --build` on `MCYCLES-MARSHALL` (`m <= 111`) and `#print axioms` on
+`Collatz.Gelfond.main_statement_111_barina_only`; if clean, bridge it to move `MCYCLES` to 111."""
 needs = []
 context = ["Collatz/Prove/Diophantine/MCircuit.lean"]
 prior_work = ["MCYCLES-HAMSADE", "MCYCLES-MARSHALL", "MCYCLES-ABD0R", "MCYCLES-ALICK", "HERCHER-NORFLEET"]
-prior_work_checked = "2026-11-29 (r4a5): all five read at pinned revs; none built by vet-external, author CI used for hamsade and Alick"
+prior_work_checked = "2026-11-30: all five read at pinned revs; MCYCLES-HAMSADE bridged & audited in bridge/hamsade/ (BRIDGE-002). Next priority: vet-external --build on MCYCLES-MARSHALL (m <= 111)."
 
 [[node]]
 id = "IMPORT-003"
@@ -747,15 +753,15 @@ lean_file = "bridge/tao/Bridge/Tao.lean"
 lean_decl = "SolveCollatz.Bridge.bridge_taoAlmostBounded"
 title = "Bridge an imported Tao proof to our Challenge definitions (closes KNOWN-004 unconditionally)"
 needs = ["IMPORT-001"]
-context = ["Collatz/Known/TaoBridge.lean", "Collatz/Core/StatementBridge.lean"]
-goal = """Once IMPORT-001 confirms gotrevor/tao-collatz builds and states Tao's theorem, prove that its
-statement implies TaoAlmostBoundedConjecture (TaoBridge.lean). The outside proof uses Mathlib and this
-library has none, so the bridge is built in a Mathlib project that depends on tao-collatz and holds
-word-for-word copies of our definitions; StatementBridge.lean shows the pattern used for the DeepMind
-statement. Done: the bridge theorem built with axioms audited, and its location recorded here and in
-PRIOR_WORK.toml."""
+context = ["Collatz/Known/TaoBridge.lean", "Challenge.lean"]
+goal = """Once IMPORT-001 vets gotrevor/tao-collatz, prove that its statement implies
+TaoAlmostBoundedConjecture (TaoBridge.lean). Because gotrevor/tao-collatz uses Mathlib and Layer 1
+(`Collatz/`) stays Mathlib-free, build the bridge in an isolated Layer 2 sub-package
+(`bridge/tao/`) compiling verbatim root `Challenge.lean` and `Collatz/Known/TaoBridge.lean` via
+`SolveCollatzCore` (`srcDir = "../.."`, zero copy-paste mirrors). Done: `bridge/tao/Bridge/Tao.lean`
+and `Bridge.Audit` built with standard axioms only, closing KNOWN-004 and updating PRIOR_WORK.toml."""
 prior_work = ["TAO-GOTREVOR"]
-prior_work_checked = "2026-11-29"
+prior_work_checked = "2026-11-30: bridged and axiom-audited in bridge/tao/Bridge/Tao.lean (BRIDGE-004, TAO-GOTREVOR IMPORTED)."
 
 [[node]]
 id = "SCOUT-001"
@@ -781,21 +787,20 @@ size = "repo"
 priority = 3
 track = "Known"
 status = "PARTIAL"
-title = "Vet AxiomMath/CollatzPositiveDensity: does a positive fraction of n provably reach 1?"
+title = "Vet AxiomMath/CollatzPositiveDensity: rerun comparator + nanoda on Challenge/Basic.lean"
 board = "REACH-DENSITY"
-goal = """Read the vet-external run for POSDENS-AXIOM (build + axiom audit). Then check its human-written
-statement in Challenge/Basic.lean: is `collatz` the standard map, is ReachWithin what it says, and
-does the theorem in Solution match the challenge exactly (the repo uses a comparator for this; rerun
-it). Record the verdict in PRIOR_WORK.toml and on the REACH-DENSITY board.
-Done (r3a6, 2026-11-29): build and audit read (run 46227521431: OK, standard axioms only);
-statement matched by hand (verdict in PRIOR_WORK.toml); bridge in
-Collatz/Known/PositiveDensityBridge.lean takes the result as the named hypothesis
-AxiomPositiveDensity and proves the board statement for every p / q < 1. Remaining: rerun the
-comparator with nanoda on a machine that can build Mathlib; then the board can close."""
+goal = """Read the vet-external run for POSDENS-AXIOM (build + axiom audit). Check its human-written
+statement in Challenge/Basic.lean and verify `lake env comparator Comparator/comparator.json` with
+`nanoda` on a Mathlib-capable runner.
+Done (r3a6 + BRIDGE-003): build and audit read (run 46227521431: OK, 6255 decls, standard axioms);
+statement matched and unconditionally bridged in Layer 2 `bridge/axiom-posdens/Bridge/PositiveDensity.lean`
+(`BRIDGE-003`, `PROVED`: `bridge_axiomPositiveDensity`, `bridge_reach_density`, `bridge_posdens_163`);
+`REACH-DENSITY` closed. Remaining on `IMPORT-005` only: rerun `lake env comparator Comparator/comparator.json`
+with `nanoda` so the upstream comparator check is also independently reproduced."""
 needs = []
 context = ["Challenge.lean", "Collatz/Known/PositiveDensityBridge.lean"]
 prior_work = ["POSDENS-AXIOM"]
-prior_work_checked = "2026-11-29: build audited, statement read and matched; comparator not rerun"
+prior_work_checked = "2026-11-30: built in run 46227521431 and bridged unconditionally in bridge/axiom-posdens/ (BRIDGE-003); comparator + nanoda check not yet rerun locally."
 
 [[node]]
 id = "STRUCT-003A"
@@ -865,20 +870,20 @@ kind = "import"
 size = "repo"
 priority = 2
 track = "Known"
-status = "OPEN_SUBGOAL"
-title = "Vet mmusson's gap_all59 and record it, closing the hypothesis of PolyGapBound"
-goal = """mmusson/collatz proves gap_all59 (2^L <= 2^172 k^58 (2^L - 3^k)) with Mathlib. The vet-external
-workflow builds its IrrationalityMeasureLog23 library (run 46236226859), but that run audited 0
-declarations; vet_external.py is fixed since, so rerun the workflow with the same inputs and check
-the report says audit OK and lists the module CycleLenPoly59. Read the report,
-check that gap_all59 depends only on the standard axioms and that its statement is exactly
-PolyGapBound 172 58 in Collatz/Prove/Diophantine/PolyGapBound.lean, and record the verdict in
-frontier/PRIOR_WORK.toml (LIB-MMUSSON). With that, 1- and 2-circuits are ruled out up to one
-cross-library bridge."""
+status = "PROVED"
+lean_file = "bridge/mmusson/Bridge/Dioph003.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_polyGapBound_172_58"
+title = "Vet mmusson's gap_all59 and bridge it to PolyGapBound 172 58 (closes DIOPH-003 / KNOWN-002)"
+barrier_notes = "Proved in Layer 2 `bridge/mmusson/Bridge/Dioph003.lean` (`BRIDGE-001`, `DIOPH-003`): `vet-external` run 46274793476 audited 1408 declarations in 72 modules of `mmusson/collatz @ f4f7e3d` (`gap_all59` uses standard axioms only), and `Bridge.Dioph003` proves `SolveCollatz.PolyGapBound 172 58` definitionally with `[propext, Classical.choice, Quot.sound]` via `Bridge.Audit`."
+goal = """Vetted and bridged: `vet-external` run 46274793476 built and axiom-audited `mmusson/collatz`
+@ `f4f7e3d` (1408 declarations in 72 modules; `Collatz.gap_all59` uses standard axioms only), and
+`bridge/mmusson/Bridge/Dioph003.lean` (`BRIDGE-001`) proves `SolveCollatz.PolyGapBound 172 58` and
+unconditional 1- & 2-circuit exclusion (`Bridge.Audit`: standard axioms only), updating
+`PRIOR_WORK.toml` (`LIB-MMUSSON` -> `IMPORTED`)."""
 needs = []
 context = ["Collatz/Prove/Diophantine/PolyGapBound.lean"]
 prior_work = ["LIB-MMUSSON"]
-prior_work_checked = "2026-11-29: statement quoted in PRIOR_WORK; build running"
+prior_work_checked = "2026-11-30: vet-external run 46274793476 built & audited f4f7e3d (1408 decls, CycleLenPoly59 standard axioms only); bridged in bridge/mmusson/Bridge/Dioph003.lean (Bridge.Audit OK)."
 
 [[node]]
 id = "SCOUT-002"
@@ -887,13 +892,15 @@ kind = "scout"
 size = "chat"
 track = "Core"
 status = "OPEN_SUBGOAL"
-title = "Propose three new chat-sized tasks (each doable from one prompt) for the open directions"
-goal = """The frontier runs short of tasks a chat model can finish from one pasted prompt. Read
-docs/MAP.md section 5 and the open nodes below, and propose three new nodes, each with: an id, a
-title, a goal that says exactly what done looks like, the Lean statement when there is one, and why it
-fits in one conversation (small, self-contained, no outside sources needed). Prefer tasks whose result
-can be checked mechanically: a Lean lemma, a no-go against a barrier map, a counterexample to a
-plausible-looking claim."""
+title = "Propose three high-signal tasks (no trivia) advancing an active direction or published lemma"
+goal = """Read docs/MAP.md section 5 and the open nodes below, and propose three new nodes, each with:
+an id, a title, a goal that says exactly what done looks like, the Lean statement when there is one,
+and why it fits cleanly.
+Mathematical-value gate: EVERY proposed node MUST either (a) directly unblock an active open
+frontier node (`PROVE-A1`, `PROVE-B1`, `STRUCT-005A`, `DENS-001`, `POSDENS-CONST`, `IMPORT-002`,
+`DISPROVE-006`) or (b) formalize a named, published theorem or lemma from the Collatz literature.
+Trivial homework/folklore exercises that are already subsumed by existing modules or fit only as
+prompt-sized busywork (such as `RecordLowMod32` / `SecondSurvivor`) are explicitly forbidden."""
 needs = []
 context = ["docs/MAP.md"]
 prior_work_checked = "n/a: the task is to design tasks"
@@ -1029,7 +1036,7 @@ verbatim root slice just as `v4.34.0-rc2` does). Prove:
 Include `Bridge.Audit` (`Lean.collectAxioms` check) and run `vet-external --build` on
 `MCYCLES-HAMSADE` @ `7938ce2` to promote it from author CI."""
 prior_work = ["MCYCLES-HAMSADE"]
-prior_work_checked = "2026-11-29: inspected 7938ce2 on disk (zero sorry/axiom/native_decide in CollatzMCycles/; author Palomar run 43770643719 passed). Pending our vet-external run."
+prior_work_checked = "2026-11-30: inspected 7938ce2 on disk (zero sorry/axiom/native_decide in CollatzMCycles/; author Palomar run 43770643719 passed); bridged and audited in bridge/hamsade/ (Bridge.Audit: [propext, Classical.choice, Quot.sound], verified in CI by .github/workflows/bridge-verify.yml)."
 
 [[node]]
 id = "BRIDGE-003"
@@ -1049,17 +1056,17 @@ context = [
   "Collatz/Core/StatementBridge.lean",
   "Challenge.lean",
 ]
-goal = """Create bridge/axiom-posdens/ pinned to Lean v4.35.0-rc2 and
-AxiomMath/CollatzPositiveDensity @ c2e1f71 (mathlib4 commit 06535612 for `lake exe cache get`).
-Expose `Challenge`, `Collatz.Core.StatementBridge`, and `Collatz.Known.PositiveDensityBridge` via
-`SolveCollatzCore` (`srcDir = "../.."`, explicit disjoint `roots`). Prove `AxiomPositiveDensity`
-directly from `positive_density_collatz_reaches_one` (`CollatzPosDens.Main.Main`), converting the
-`Finset` filter to a `Nodup` `List` via `Finset.toList`, bridging `ReachWithin collatz 1 n s` via
-`iter_eq_collatzIter`, and proving `⌊(1 / (D : ℚ)) * N⌋₊ = N / D` for generic `0 < D` so the
-kernel never evaluates `2^2^2^163`. Include `Bridge.Audit` and run `lake env comparator` (with
-nanoda) to close IMPORT-005."""
+barrier_notes = """Proved in Layer 2 `bridge/axiom-posdens/` (Lean v4.35.0-rc2, AxiomMath/CollatzPositiveDensity @ c2e1f71, mathlib4 @ 06535612). `bridge/axiom-posdens/core/` compiles the verbatim 3-module `SolveCollatzCore` slice (`srcDir = "../../.."`) without `Challenge` collision, and `Bridge/PositiveDensity.lean` discharges `bridge_axiomPositiveDensity`, `bridge_reach_density`, and `bridge_posdens_163` symbolically (never unfolding `2^2^2^163`) with `[propext, Classical.choice, Quot.sound]` via `Bridge.Audit`. (`IMPORT-005` tracks rerunning `lake env comparator` + `nanoda`.)"""
+goal = """Built and audited in `bridge/axiom-posdens/` (`Lean v4.35.0-rc2`, `AxiomMath/CollatzPositiveDensity`
+@ `c2e1f71`, `mathlib4` commit `06535612`). `bridge/axiom-posdens/core/` exposes `Challenge`,
+`Collatz.Core.StatementBridge`, and `Collatz.Known.PositiveDensityBridge` via `SolveCollatzCore`
+(`srcDir = "../../.."`), and `Bridge/PositiveDensity.lean` proves `bridge_axiomPositiveDensity`,
+`bridge_reach_density`, and `bridge_posdens_163` directly from `positive_density_collatz_reaches_one`
+using symbolic `tower_rat_cast_eq` / `tower_nat_eq` rewrites and `Bridge.Audit` (`[propext,
+Classical.choice, Quot.sound]` only). (`IMPORT-005` remains open only to rerun `lake env comparator`
+with `nanoda`.)"""
 prior_work = ["POSDENS-AXIOM"]
-prior_work_checked = "2026-11-29: vet-external run 46227521431 built c2e1f71 (6255 decls, standard axioms only); CollatzPosDens/ inspected on disk (zero sorry/axiom/native_decide)."
+prior_work_checked = "2026-11-30: vet-external run 46227521431 built c2e1f71 (6255 decls, standard axioms only); bridge/axiom-posdens/ built and audited via Bridge.Audit."
 
 [[node]]
 id = "BRIDGE-004"
@@ -1072,24 +1079,20 @@ status = "PROVED"
 lean_file = "bridge/tao/Bridge/Tao.lean"
 lean_decl = "SolveCollatz.Bridge.bridge_taoAlmostBounded"
 target_file = "bridge/tao/Bridge/Tao.lean"
-title = "Bridge TAO-GOTREVOR (Lean v4.36.0 / v4.33.1) to TaoAlmostBoundedConjecture"
+title = "Bridge TAO-GOTREVOR (Lean v4.36.0) to TaoAlmostBoundedConjecture"
 needs = ["IMPORT-001"]
 context = [
   "Collatz/Known/TaoBridge.lean",
-  "Collatz/Known/TaoQuantitativeLogDensity.lean",
-  "Collatz/Core/StatementBridge.lean",
+  "Collatz/Known/TerrasDensity.lean",
   "Challenge.lean",
 ]
-goal = """Create bridge/tao/ pinned to gotrevor/tao-collatz (prefer 907302e on Lean v4.36.0 /
-mathlib4 fc4f59e5 once IMPORT-001 vets it, or 95a7172 on Lean v4.33.1 / mathlib4 0df444a3).
-Expose `Challenge`, `StatementBridge`, `TaoBridge`, and `TaoQuantitativeLogDensity` via
-`SolveCollatzCore` (`srcDir = "../.."`, explicit disjoint `roots`). Prove
-`TaoAlmostBoundedConjecture` from `TaoCollatz.tao_collatz`:
-(1) `col = collatzStep` and `(colMin N : ℝ) < (f N : ℝ) → OrbitMinLe N (f N)` via `Nat.sInf_mem`;
-(2) `UnboundedBelow f → Tendsto (fun N => (f N : ℝ)) atTop atTop`;
-(3) `AlmostAllPos P → HasLogDensityOne P` by proving `(harmonicSumNum N : ℝ) = N! * logSum univ (Icc 1 N)`
-and `(logExceptionalNum P N : ℝ) = N! * logSum {n | ¬ P n} (Icc 1 N)`, then extracting `1 / D` from
-`Tendsto (logProb {n | P n} (Icc 1 N)) atTop (𝓝 1)`. Include `Bridge.Audit`. Closes IMPORT-004 and
-makes KNOWN-004 unconditional."""
+barrier_notes = """Proved in Layer 2 `bridge/tao/` (Lean v4.36.0, gotrevor/tao-collatz @ 907302e, mathlib4 @ fc4f59e5). `SolveCollatzCore` compiles the verbatim 6-module root slice (`Challenge`, `Collatz.Core.Basic`, `Collatz.Core.Syracuse`, `Collatz.Known.TerrasParity`, `Collatz.Known.TerrasDensity`, `Collatz.Known.TaoBridge`) via `srcDir = "../.."`. `Bridge/Tao.lean` proves `hasLogDensityOne_iff_almostAllPos`, `bridge_taoAlmostBounded`, `bridge_tao_log_density_finite_stopping`, `bridge_tao_log_density_bitLen`, and `bridge_tao_quantitative_orbitMinLe` (in `SolveCollatz.logExceptionalNum` / `harmonicSumNum`, zero `TaoCollatz.logProb` leak) with `[propext, Classical.choice, Quot.sound]` via `Bridge.Audit`."""
+goal = """Built and audited in `bridge/tao/` pinned to `gotrevor/tao-collatz` @ `907302e` (`Lean v4.36.0`,
+`mathlib4` commit `fc4f59e5`). `SolveCollatzCore` exposes `Challenge`, `Collatz.Core.Basic`,
+`Collatz.Core.Syracuse`, `Collatz.Known.TerrasParity`, `Collatz.Known.TerrasDensity`, and
+`Collatz.Known.TaoBridge` via `srcDir = "../.."` (`bridge/tao/lakefile.toml`). `Bridge/Tao.lean`
+proves `hasLogDensityOne_iff_almostAllPos`, `bridge_taoAlmostBounded`, the `KNOWN-004` corollaries,
+and `bridge_tao_quantitative_orbitMinLe` directly in `SolveCollatz.logExceptionalNum` /
+`harmonicSumNum`, verified by `Bridge.Audit`, closing `IMPORT-004` and `KNOWN-004`."""
 prior_work = ["TAO-GOTREVOR"]
-prior_work_checked = "2026-11-29: 95a7172 vetted in run 46227524255 (1793 decls, standard axioms); 907302e (v4.36.0 bump) inspected on disk with 0 statement changes and 0 sorry/axiom/native_decide."
+prior_work_checked = "2026-11-30: 95a7172 vetted in run 46227524255 (1793 decls, standard axioms); 907302e bridged and audited in bridge/tao/Bridge/Tao.lean (Bridge.Audit: [propext, Classical.choice, Quot.sound])."
