@@ -1,0 +1,89 @@
+name: Verify Mathlib Bridges
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'bridge/**'
+      - 'Challenge.lean'
+      - 'Collatz/**'
+      - 'scripts/check_bridge_guards.py'
+      - '.github/workflows/bridge-verify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'bridge/**'
+      - 'Challenge.lean'
+      - 'Collatz/**'
+      - 'scripts/check_bridge_guards.py'
+      - '.github/workflows/bridge-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bridge-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bridge-guards:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run bridge guard self-tests
+        run: python3 scripts/check_bridge_guards.py --self-test
+
+      - name: Check bridge source & staging guards
+        run: python3 scripts/check_bridge_guards.py
+
+  bridge-build:
+    needs: bridge-guards
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [mmusson, hamsade, tao, axiom-posdens]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache elan toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles(format('bridge/{0}/lean-toolchain', matrix.pkg)) }}
+
+      - name: Install elan if not cached
+        run: |
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache bridge and non-Mathlib dependency builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            bridge/${{ matrix.pkg }}/.lake/build
+            bridge/${{ matrix.pkg }}/core/.lake/build
+            bridge/${{ matrix.pkg }}/.lake/packages
+            !bridge/${{ matrix.pkg }}/.lake/packages/mathlib/.lake/build
+          key: bridge-${{ matrix.pkg }}-${{ runner.os }}-${{ hashFiles(format('bridge/{0}/lean-toolchain', matrix.pkg), format('bridge/{0}/lakefile.*', matrix.pkg), format('bridge/{0}/lake-manifest.json', matrix.pkg), format('bridge/{0}/core/lakefile.toml', matrix.pkg), format('bridge/{0}/core/lean-toolchain', matrix.pkg), format('bridge/{0}/**/*.lean', matrix.pkg), 'Challenge.lean', 'Collatz/**/*.lean') }}
+          restore-keys: |
+            bridge-${{ matrix.pkg }}-${{ runner.os }}-${{ hashFiles(format('bridge/{0}/lean-toolchain', matrix.pkg), format('bridge/{0}/lakefile.*', matrix.pkg), format('bridge/{0}/lake-manifest.json', matrix.pkg)) }}-
+            bridge-${{ matrix.pkg }}-${{ runner.os }}-
+
+      - name: Fetch Mathlib cache
+        working-directory: bridge/${{ matrix.pkg }}
+        run: lake exe cache get
+
+      - name: Build bridge and verify axiom audit
+        working-directory: bridge/${{ matrix.pkg }}
+        run: |
+          set -o pipefail
+          lake build | tee /tmp/bridge-build.log
+          lake lean Bridge/Audit.lean | tee /tmp/bridge-audit.log
+          grep -q "AUDIT OK:" /tmp/bridge-audit.log
