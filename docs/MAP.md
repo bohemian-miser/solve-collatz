@@ -137,8 +137,8 @@ The searches (DISPROVE-002/003) ran far below what is already excluded (`n ≤ 1
 small `K` vs the Lean m-circuit bounds) and are closed.
 
 Also:
-- The 48 `barrier*` theorems combine cycles of other maps with numeric facts. They don't show any
-  argument fails on a barrier, so they shouldn't count as results.
+- The earlier 48 `barrier*` theorems combined cycles of other maps with numeric facts without
+  showing any argument fails on a barrier; they were removed in `CLEAN-001`.
 - The "Chernoff tightness" theorem bounds this particular method, not the exceptional set.
 - `NontrivialCycleCert.returns` cannot be checked by evaluation for a real cycle (more than 40,328
   Collatz steps): `decide` fails at about 111 steps, `decide +kernel` at 4,000 to 10,000
@@ -252,4 +252,5 @@ Bridge status (`bridge/README.md`, **all four bridges PROVED**):
 ### Cleanup
 
 - Done: the 48 `barrier*` theorems were removed (CLEAN-001); some docstrings still use "Barrier N Separation" wording.
-- Done: bibliographic details checked (CLEAN-002). Still open: the Steiner and Simons numeric bounds and the D2 irrationality measure.
+- Done: bibliographic details checked (CLEAN-002); Steiner/Simons 1- and 2-circuits and the D2
+  irrationality measure (`gap_all59`) are bridged unconditionally in `bridge/mmusson/` (`BRIDGE-001`).
