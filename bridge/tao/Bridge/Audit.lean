@@ -22,6 +22,7 @@ exclusively on the three standard Lean axioms `[propext, Classical.choice, Quot.
 #print axioms SolveCollatz.Bridge.tendsto_atTop_of_unboundedBelow
 #print axioms SolveCollatz.Bridge.harmonicSumNum_cast_eq
 #print axioms SolveCollatz.Bridge.logExceptionalNum_cast_eq
+#print axioms SolveCollatz.Bridge.hasLogDensityOne_iff_almostAllPos
 #print axioms SolveCollatz.Bridge.hasLogDensityOne_of_almostAllPos
 #print axioms SolveCollatz.Bridge.bridge_taoAlmostBounded
 #print axioms SolveCollatz.Bridge.bridge_tao_log_density_finite_stopping
@@ -41,6 +42,7 @@ open Lean Elab Command in
     ``SolveCollatz.Bridge.tendsto_atTop_of_unboundedBelow,
     ``SolveCollatz.Bridge.harmonicSumNum_cast_eq,
     ``SolveCollatz.Bridge.logExceptionalNum_cast_eq,
+    ``SolveCollatz.Bridge.hasLogDensityOne_iff_almostAllPos,
     ``SolveCollatz.Bridge.hasLogDensityOne_of_almostAllPos,
     ``SolveCollatz.Bridge.bridge_taoAlmostBounded,
     ``SolveCollatz.Bridge.bridge_tao_log_density_finite_stopping,

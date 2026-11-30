@@ -161,32 +161,65 @@ private theorem one_sub_logProb_eq (P : ℕ → Prop) {N : ℕ} (hN : 1 ≤ N) :
   rw [h1]
   field_simp [hsum_pos.ne', hfact_pos.ne']
 
+/-- Equivalence between `SolveCollatz.HasLogDensityOne P` and `TaoCollatz.AlmostAllPos P`. -/
+theorem hasLogDensityOne_iff_almostAllPos (P : ℕ → Prop) :
+    SolveCollatz.HasLogDensityOne P ↔ TaoCollatz.AlmostAllPos P := by
+  constructor
+  · intro hP
+    change Filter.Tendsto (fun x => TaoCollatz.logProb {n | P n} (Finset.Icc 1 x))
+      Filter.atTop (nhds 1)
+    rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨D₀, hD₀⟩ := exists_nat_gt (1 / ε)
+    have hD_pos_real : (0 : ℝ) < (D₀ : ℝ) := lt_trans (one_div_pos.mpr hε) hD₀
+    have hD_pos : 0 < D₀ := by exact_mod_cast hD_pos_real
+    obtain ⟨N₀, hN₀⟩ := hP D₀ hD_pos
+    refine ⟨max N₀ 1, fun x hx => ?_⟩
+    have hxN₀ : N₀ ≤ x := le_trans (le_max_left _ _) hx
+    have hx1 : 1 ≤ x := le_trans (le_max_right _ _) hx
+    have hharm_pos : (0 : ℝ) < ((SolveCollatz.harmonicSumNum x : ℕ) : ℝ) := by
+      rw [harmonicSumNum_cast_eq]
+      exact mul_pos (Nat.cast_pos.mpr (SolveCollatz.natFact_pos x)) (logSum_univ_Icc_pos hx1)
+    have hlt_real : ((SolveCollatz.logExceptionalNum P x : ℕ) : ℝ) * (D₀ : ℝ) <
+        ((SolveCollatz.harmonicSumNum x : ℕ) : ℝ) := by
+      exact_mod_cast hN₀ x hxN₀
+    have hdiv_lt : ((SolveCollatz.logExceptionalNum P x : ℕ) : ℝ) /
+        ((SolveCollatz.harmonicSumNum x : ℕ) : ℝ) < 1 / (D₀ : ℝ) :=
+      (div_lt_div_iff₀ hharm_pos hD_pos_real).mpr (by linarith)
+    have h1_lt : 1 / (D₀ : ℝ) < ε := (one_div_lt hD_pos_real hε).mpr hD₀
+    have hnonneg : 0 ≤ 1 - TaoCollatz.logProb {n | P n} (Finset.Icc 1 x) := by
+      rw [one_sub_logProb_eq P hx1]
+      positivity
+    rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg hnonneg, one_sub_logProb_eq P hx1]
+    exact lt_trans hdiv_lt h1_lt
+  · intro hP D hD
+    have hD_pos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
+    have heps : (0 : ℝ) < 1 / (D : ℝ) := one_div_pos.mpr hD_pos
+    have htend : Filter.Tendsto (fun x => TaoCollatz.logProb {n | P n} (Finset.Icc 1 x))
+        Filter.atTop (nhds 1) := hP
+    rw [Metric.tendsto_atTop] at htend
+    obtain ⟨N₁, hN₁⟩ := htend (1 / (D : ℝ)) heps
+    refine ⟨max N₁ 1, fun N hN => ?_⟩
+    have hN1 : N₁ ≤ N := le_trans (le_max_left _ _) hN
+    have hNge1 : 1 ≤ N := le_trans (le_max_right _ _) hN
+    have hdist : dist (TaoCollatz.logProb {n | P n} (Finset.Icc 1 N)) 1 < 1 / (D : ℝ) := hN₁ N hN1
+    rw [Real.dist_eq, abs_sub_comm] at hdist
+    have hsub_lt : 1 - TaoCollatz.logProb {n | P n} (Finset.Icc 1 N) < 1 / (D : ℝ) :=
+      lt_of_le_of_lt (le_abs_self _) hdist
+    rw [one_sub_logProb_eq P hNge1] at hsub_lt
+    have hharm_pos : (0 : ℝ) < ((SolveCollatz.harmonicSumNum N : ℕ) : ℝ) := by
+      rw [harmonicSumNum_cast_eq]
+      exact mul_pos (Nat.cast_pos.mpr (SolveCollatz.natFact_pos N)) (logSum_univ_Icc_pos hNge1)
+    have hmul : ((SolveCollatz.logExceptionalNum P N : ℕ) : ℝ) * (D : ℝ) <
+        ((SolveCollatz.harmonicSumNum N : ℕ) : ℝ) := by
+      have := (div_lt_div_iff₀ hharm_pos hD_pos).mp hsub_lt
+      linarith
+    exact_mod_cast hmul
+
 /-- `TaoCollatz.AlmostAllPos P` implies `SolveCollatz.HasLogDensityOne P`. -/
 theorem hasLogDensityOne_of_almostAllPos {P : ℕ → Prop} (hP : TaoCollatz.AlmostAllPos P) :
-    SolveCollatz.HasLogDensityOne P := by
-  intro D hD
-  have hD_pos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
-  have heps : (0 : ℝ) < 1 / (D : ℝ) := one_div_pos.mpr hD_pos
-  have htend : Filter.Tendsto (fun x => TaoCollatz.logProb {n | P n} (Finset.Icc 1 x))
-      Filter.atTop (nhds 1) := hP
-  rw [Metric.tendsto_atTop] at htend
-  obtain ⟨N₁, hN₁⟩ := htend (1 / (D : ℝ)) heps
-  refine ⟨max N₁ 1, fun N hN => ?_⟩
-  have hN1 : N₁ ≤ N := le_trans (le_max_left _ _) hN
-  have hNge1 : 1 ≤ N := le_trans (le_max_right _ _) hN
-  have hdist : dist (TaoCollatz.logProb {n | P n} (Finset.Icc 1 N)) 1 < 1 / (D : ℝ) := hN₁ N hN1
-  rw [Real.dist_eq, abs_sub_comm] at hdist
-  have hsub_lt : 1 - TaoCollatz.logProb {n | P n} (Finset.Icc 1 N) < 1 / (D : ℝ) :=
-    lt_of_le_of_lt (le_abs_self _) hdist
-  rw [one_sub_logProb_eq P hNge1] at hsub_lt
-  have hharm_pos : (0 : ℝ) < ((SolveCollatz.harmonicSumNum N : ℕ) : ℝ) := by
-    rw [harmonicSumNum_cast_eq]
-    exact mul_pos (Nat.cast_pos.mpr (SolveCollatz.natFact_pos N)) (logSum_univ_Icc_pos hNge1)
-  have hmul : ((SolveCollatz.logExceptionalNum P N : ℕ) : ℝ) * (D : ℝ) <
-      ((SolveCollatz.harmonicSumNum N : ℕ) : ℝ) := by
-    have := (div_lt_div_iff₀ hharm_pos hD_pos).mp hsub_lt
-    linarith
-  exact_mod_cast hmul
+    SolveCollatz.HasLogDensityOne P :=
+  (hasLogDensityOne_iff_almostAllPos P).mpr hP
 
 /-! ### Main Unconditional Bridge Theorems (`BRIDGE-004`) -/
 
@@ -213,17 +246,20 @@ theorem bridge_tao_log_density_bitLen :
   SolveCollatz.tao_almost_bounded_implies_log_density_bitLen bridge_taoAlmostBounded
 
 /-- **Unconditional Quantitative Bridge (Tao 2019 Theorem 3.1):**
-explicit `logProb` lower bound restated directly in terms of `SolveCollatz.OrbitMinLe`. -/
+explicit exceptional-set logarithmic weight bound restated directly in terms of
+`SolveCollatz.OrbitMinLe`, `SolveCollatz.logExceptionalNum`, and `SolveCollatz.harmonicSumNum`. -/
 theorem bridge_tao_quantitative_orbitMinLe :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ N₀ x : ℕ, 2 ≤ N₀ → 2 ≤ x →
-      1 - C / (Real.log N₀) ^ c ≤
-        TaoCollatz.logProb {N | SolveCollatz.OrbitMinLe N N₀} (Finset.Icc 1 x) := by
+      ((SolveCollatz.logExceptionalNum (fun N => SolveCollatz.OrbitMinLe N N₀) x : ℕ) : ℝ) /
+        ((SolveCollatz.harmonicSumNum x : ℕ) : ℝ) ≤ C / (Real.log N₀) ^ c := by
   obtain ⟨c, C, hc, hC, hbound⟩ := TaoCollatz.tao_collatz_quantitative
   refine ⟨c, C, hc, hC, fun N₀ x hN₀ hx => ?_⟩
   have heq : {N | SolveCollatz.OrbitMinLe N N₀} = {N | TaoCollatz.colMin N ≤ N₀} := by
     ext N
     exact orbitMinLe_iff_colMin_le N N₀
-  rw [heq]
-  exact hbound N₀ x hN₀ hx
+  have hprob := hbound N₀ x hN₀ hx
+  rw [← heq] at hprob
+  rw [← one_sub_logProb_eq (fun N => SolveCollatz.OrbitMinLe N N₀) (by omega : 1 ≤ x)]
+  linarith
 
 end SolveCollatz.Bridge

@@ -30,3 +30,4 @@ roots = [
 [[lean_lib]]
 name = "Bridge"
 roots = ["Bridge", "Bridge.Tao", "Bridge.Audit"]
+leanOptions = { warningAsError = true }
