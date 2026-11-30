@@ -26,12 +26,12 @@
 [[work]]
 id = "TAO-GOTREVOR"
 url = "https://github.com/gotrevor/tao-collatz"
-rev = "95a7172"
+rev = "907302e"
 kind = "lean"
 importable = "needs-mathlib"
-claims = "Tao 2022 Thm 1.3 and 3.1 (log density), sorry-free; Lean 4.33.1 + Mathlib; built by autonomous agents"
-status = "BUILDS_AUDITED"
-checked = "2026-11-29: vet-external run 46227524255 built it on Lean 4.33.1 with Mathlib: 1793 declarations under TaoCollatz, no non-standard axioms. Statement match (IMPORT-001) not done."
+claims = "Tao 2022 Thm 1.3 and 3.1 (log density), sorry-free; Lean 4.36.0 + Mathlib; built by autonomous agents"
+status = "STATEMENT_MATCHED"
+checked = "2026-11-30: built and axiom-audited on Lean 4.36.0 (907302e, 18355 jobs) inside bridge/tao/Bridge/Tao.lean + Bridge/Audit.lean, proving SolveCollatz.Bridge.bridge_taoAlmostBounded and bridge_tao_quantitative_orbitMinLe directly from TaoCollatz.tao_collatz and tao_collatz_quantitative with standard axioms only (prior 95a7172 build in vet-external run 46227524255)."
 
 [[work]]
 id = "TAO-PROOFATLAS"

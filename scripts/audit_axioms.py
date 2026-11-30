@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Audit the axioms of every declaration in the problem's Lean library.
+"""Audit the axioms and safety of every declaration in the problem's Lean library.
 
 Reads `lean_root` from `problem.toml`, imports it together with `Challenge`, and runs
-`collectAxioms` on every non-internal constant those modules define. Anything outside
-`propext`, `Classical.choice` and `Quot.sound` fails the audit. That catches `sorryAx` and
-`native_decide` (`Lean.ofReduceBool` on older toolchains, a generated `*._native.*` axiom on
-newer ones). No hand-kept list of theorems: a new file is
-audited as soon as it is imported by the library root.
+`collectAxioms` and `ConstantInfo.isUnsafe` checks on every non-internal constant AND every
+`_private.*` constant those modules define. Anything outside `propext`, `Classical.choice`, and
+`Quot.sound`, or any `unsafe` declaration, fails the audit.
 
 Usage:
   python3 scripts/audit_axioms.py              # audit, print offenders, exit 1 on any
   python3 scripts/audit_axioms.py --json       # one JSON object per constant on stdout
-  python3 scripts/audit_axioms.py --self-test  # check the audit catches sorry/native_decide
+  python3 scripts/audit_axioms.py --self-test  # check sorry, native_decide, private & unsafe
 """
 
 from __future__ import annotations
@@ -38,17 +36,21 @@ open Lean Elab Command
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let roots : Array Name := #[{roots}]
-  let emit (mod c : Name) : CommandElabM Unit := do
+  let emit (mod c : Name) (isUnsafe : Bool) : CommandElabM Unit := do
     let axs ← liftCoreM (collectAxioms c)
     let axStr := ",".intercalate (axs.toList.map fun a => "\\"" ++ a.toString ++ "\\"")
+    let uStr := if isUnsafe then "true" else "false"
     IO.println ("AXIOMS " ++ "{{\\"module\\":\\"" ++ mod.toString ++ "\\",\\"decl\\":\\""
-      ++ c.toString ++ "\\",\\"axioms\\":[" ++ axStr ++ "]}}")
+      ++ c.toString ++ "\\",\\"axioms\\":[" ++ axStr ++ "],\\"unsafe\\":" ++ uStr ++ "}}")
   for mod in env.header.moduleNames, md in env.header.moduleData do
     unless roots.any (·.isPrefixOf mod) do continue
     for c in md.constNames do
-      unless c.isInternalDetail do emit mod c
-  for (c, _) in env.constants.map₂.toList do
-    unless c.isInternalDetail do emit `_local c
+      if !c.isInternalDetail || isPrivateName c then
+        let isU := (env.find? c).map (·.isUnsafe) |>.getD false
+        emit mod c isU
+  for (c, info) in env.constants.map₂.toList do
+    if !c.isInternalDetail || isPrivateName c then
+      emit `_local c info.isUnsafe
 """
 
 
@@ -77,7 +79,7 @@ def run_audit(lean_root: str, extra: str = "") -> list[dict]:
     for line in res.stdout.splitlines():
         if line.startswith("AXIOMS "):
             rows.append(json.loads(line[len("AXIOMS "):]))
-        elif "error" in line:
+        elif ": error:" in line:
             errors.append(line)
     if res.returncode != 0 or errors:
         raise RuntimeError("Lean audit script failed:\n" + "\n".join(errors) + res.stderr)
@@ -85,7 +87,7 @@ def run_audit(lean_root: str, extra: str = "") -> list[dict]:
 
 
 def offenders(rows: list[dict]) -> list[dict]:
-    return [r for r in rows if set(r["axioms"]) - ALLOWED]
+    return [r for r in rows if r.get("unsafe") or (set(r["axioms"]) - ALLOWED)]
 
 
 def self_test(lean_root: str) -> int:
@@ -93,19 +95,34 @@ def self_test(lean_root: str) -> int:
         "theorem auditPlantedNative : 2 + 2 = 4 := by native_decide\n"
         "set_option warningAsError false in\n"
         "theorem auditPlantedSorry : 1 = 2 := sorry\n"
+        "private axiom auditPlantedPrivAx : False\n"
+        "set_option warningAsError false in\n"
+        "private theorem auditPlantedPrivSorry : False := by sorry\n"
+        "unsafe def auditPlantedUnsafe : Nat := 42\n"
+        "private unsafe def auditPlantedPrivUnsafe : Nat := 42\n"
     )
     rows = run_audit(lean_root, planted)
-    bad = {r["decl"]: r["axioms"] for r in offenders(rows)}
+    bad = {r["decl"]: r for r in offenders(rows)}
     library = [r for r in rows if r["module"] != "_local"]
+    priv_ax = next((r for d, r in bad.items() if d.endswith(".auditPlantedPrivAx")), None)
+    priv_sorry = next((r for d, r in bad.items() if d.endswith(".auditPlantedPrivSorry")), None)
+    priv_unsafe = next((r for d, r in bad.items() if d.endswith(".auditPlantedPrivUnsafe")), None)
     ok = (
         "auditPlantedNative" in bad
-        and "sorryAx" in bad.get("auditPlantedSorry", [])
+        and "sorryAx" in bad.get("auditPlantedSorry", {}).get("axioms", [])
+        and priv_ax is not None and any(a.endswith(".auditPlantedPrivAx") for a in priv_ax["axioms"])
+        and priv_sorry is not None and "sorryAx" in priv_sorry["axioms"]
+        and bad.get("auditPlantedUnsafe", {}).get("unsafe") is True
+        and priv_unsafe is not None and priv_unsafe.get("unsafe") is True
         and len(library) > 0
     )
     if not ok:
-        print(f"FAIL: audit self-test did not catch planted axioms: {bad}", file=sys.stderr)
+        print(f"FAIL: audit self-test did not catch all planted violations: {bad}", file=sys.stderr)
         return 1
-    print(f"PASS: audit self-test caught planted sorry/native_decide ({len(library)} library decls).")
+    print(
+        f"PASS: audit self-test caught planted sorry, native_decide, private axiom, "
+        f"private sorry, and unsafe defs ({len(library)} library decls)."
+    )
     return 0
 
 
@@ -127,11 +144,16 @@ def main() -> int:
     bad = offenders(rows)
     for r in bad:
         extra = sorted(set(r["axioms"]) - ALLOWED)
-        print(f"FAIL: {r['decl']} ({r['module']}) depends on {extra}", file=sys.stderr)
+        reasons = []
+        if r.get("unsafe"):
+            reasons.append("unsafe")
+        if extra:
+            reasons.append(f"axioms {extra}")
+        print(f"FAIL: {r['decl']} ({r['module']}) uses {', '.join(reasons)}", file=sys.stderr)
     if bad:
         return 1
     if not args.json:
-        print(f"PASS: {len(rows)} declarations under {lean_root}/ and Challenge use standard axioms only.")
+        print(f"PASS: {len(rows)} declarations under {lean_root}/ and Challenge are safe and use standard axioms only.")
     return 0
 
 

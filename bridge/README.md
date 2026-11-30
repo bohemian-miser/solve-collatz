@@ -17,7 +17,7 @@ sub-package under `bridge/<pkg>/`.
 | `bridge/mmusson/` | `BRIDGE-001` (`DIOPH-003`) | [`mmusson/collatz`](https://github.com/mmusson/collatz) @ `f4f7e3d` | `leanprover/lean4:v4.34.0-rc2` | **PROVED** (`PolyGapBound 172 58`, 1- & 2-circuits) |
 | `bridge/hamsade/` | `BRIDGE-002` | [`hamsade-google/collatz-mcycles-lean`](https://github.com/hamsade-google/collatz-mcycles-lean) @ `7938ce2` | `leanprover/lean4:v4.35.0` | **PROVED** (`no_m_cycles_le_91` given `hBarina`) |
 | `bridge/axiom-posdens/` | `BRIDGE-003` | [`AxiomMath/CollatzPositiveDensity`](https://github.com/AxiomMath/CollatzPositiveDensity) @ `c2e1f71` | `leanprover/lean4:v4.35.0-rc2` | Planned (`AxiomPositiveDensity`, `k = 163`) |
-| `bridge/tao/` | `BRIDGE-004` | [`gotrevor/tao-collatz`](https://github.com/gotrevor/tao-collatz) @ `907302e` (or `95a7172`) | `leanprover/lean4:v4.36.0` (or `v4.33.1`) | Planned (`TaoAlmostBoundedConjecture`) |
+| `bridge/tao/` | `BRIDGE-004` | [`gotrevor/tao-collatz`](https://github.com/gotrevor/tao-collatz) @ `907302e` | `leanprover/lean4:v4.36.0` | **PROVED** (`TaoAlmostBoundedConjecture` & `KNOWN-004` corollaries) |
 
 ## How `srcDir = "../.."` Avoids Definition Copy-Paste
 
@@ -91,3 +91,27 @@ lake build
 `Bridge.Audit` runs automatically as part of `lake build` and asserts `[propext, Classical.choice,
 Quot.sound]` only on `CollatzMCycles.not_isMCycle_of_le_91_of_barina` and
 `SolveCollatz.Bridge.bridge_no_m_cycles_le_91`.
+
+## Verifying `bridge/tao/` (`BRIDGE-004` / `IMPORT-001` / `IMPORT-004`)
+
+- **Core slice bridged:** `SolveCollatz.TaoAlmostBoundedConjecture`, `SolveCollatz.OrbitMinLe`,
+  `SolveCollatz.HasLogDensityOne`, and the `KNOWN-004` corollaries from
+  `Collatz/Known/TaoBridge.lean`, discharged directly from `TaoCollatz.tao_collatz` and
+  `TaoCollatz.tao_collatz_quantitative` (`gotrevor/tao-collatz` @ `907302e`, `v4.36.0`).
+- **Discharged theorems (`bridge/tao/Bridge/Tao.lean`):**
+  - `SolveCollatz.Bridge.bridge_taoAlmostBounded`
+  - `SolveCollatz.Bridge.bridge_tao_log_density_finite_stopping`
+  - `SolveCollatz.Bridge.bridge_tao_log_density_bitLen`
+  - `SolveCollatz.Bridge.bridge_tao_quantitative_orbitMinLe`
+
+Run inside `bridge/tao/`:
+
+```bash
+cd bridge/tao
+lake exe cache get
+lake build
+```
+
+`Bridge.Audit` runs automatically as part of `lake build` and asserts `[propext, Classical.choice,
+Quot.sound]` only on `TaoCollatz.tao_collatz`, `TaoCollatz.tao_collatz_quantitative`, and all 12
+`SolveCollatz.Bridge.*` theorems.
