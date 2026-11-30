@@ -25,6 +25,7 @@ FORBIDDEN = [
     (re.compile(r"\bimplemented_by\b"), "implemented_by"),
     (re.compile(r"\bextern\b"), "extern"),
     (re.compile(r"\bset_option\b"), "set_option"),
+    (re.compile(r"\berw\b"), "erw"),
     (re.compile(r"\b(?:meta|unsafe)\b"), "meta/unsafe"),
     (re.compile(r"\bopaque\b"), "opaque"),
     (re.compile(r"\bpartial\b"), "partial"),
@@ -96,7 +97,7 @@ def check_bridge_root(bridge_dir: pathlib.Path) -> tuple[list[str], int]:
             lean_files.append(barrel)
         bridge_sub = pkg / "Bridge"
         if bridge_sub.is_dir():
-            lean_files.extend(sorted(bridge_sub.glob("*.lean")))
+            lean_files.extend(sorted(bridge_sub.rglob("*.lean")))
 
         for f in lean_files:
             checked_files += 1
@@ -175,6 +176,7 @@ def run_self_test() -> int:
             ("implemented_by", "@[implemented_by fast] def slow : Nat := 0"),
             ("extern", '@[extern "c_fn"] def ext_fn : Nat := 0'),
             ("set_option", "set_option maxHeartbeats 0 in\ntheorem t : True := trivial"),
+            ("erw", "theorem t : 1 = 1 := by erw [rfl]"),
             ("meta/unsafe", "private unsafe def bad : Nat := 0"),
             ("meta/unsafe", "public meta def bad : Nat := 0"),
             ("opaque", "opaque myOpq : Nat"),
@@ -212,6 +214,13 @@ def run_self_test() -> int:
             raise AssertionError(f"Failed to catch missing Audit.lean: {errs_missing_audit}")
 
         bad_audit.write_text("#eval collectAxioms\n", encoding="utf-8")
+        nested = pkg / "Bridge" / "Sub" / "Sneak.lean"
+        nested.parent.mkdir(parents=True, exist_ok=True)
+        nested.write_text("theorem sneak : False := by sorry\n", encoding="utf-8")
+        errs_nested, _ = check_bridge_root(bridge)
+        if not any("forbidden construct `sorry`" in e for e in errs_nested):
+            raise AssertionError(f"Failed to scan nested Bridge/**/*.lean: {errs_nested}")
+        nested.unlink()
         (pkg / "lakefile.lean").write_text(
             'let cpOut ← IO.Process.output { cmd := "cp", args := #["-a", src, dst] }\n',
             encoding="utf-8",
