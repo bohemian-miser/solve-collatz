@@ -16,7 +16,7 @@ sub-package under `bridge/<pkg>/`.
 |---|---|---|---|---|
 | `bridge/mmusson/` | `BRIDGE-001` (`DIOPH-003`) | [`mmusson/collatz`](https://github.com/mmusson/collatz) @ `f4f7e3d` | `leanprover/lean4:v4.34.0-rc2` | **PROVED** (`PolyGapBound 172 58`, 1- & 2-circuits) |
 | `bridge/hamsade/` | `BRIDGE-002` | [`hamsade-google/collatz-mcycles-lean`](https://github.com/hamsade-google/collatz-mcycles-lean) @ `7938ce2` | `leanprover/lean4:v4.35.0` | **PROVED** (`no_m_cycles_le_91` given `hBarina`) |
-| `bridge/axiom-posdens/` | `BRIDGE-003` | [`AxiomMath/CollatzPositiveDensity`](https://github.com/AxiomMath/CollatzPositiveDensity) @ `c2e1f71` | `leanprover/lean4:v4.35.0-rc2` | Planned (`AxiomPositiveDensity`, `k = 163`) |
+| `bridge/axiom-posdens/` | `BRIDGE-003` | [`AxiomMath/CollatzPositiveDensity`](https://github.com/AxiomMath/CollatzPositiveDensity) @ `c2e1f71` | `leanprover/lean4:v4.35.0-rc2` | **PROVED** (`AxiomPositiveDensity`, `REACH-DENSITY`, `posdens_163`) |
 | `bridge/tao/` | `BRIDGE-004` | [`gotrevor/tao-collatz`](https://github.com/gotrevor/tao-collatz) @ `907302e` | `leanprover/lean4:v4.36.0` | **PROVED** (`TaoAlmostBoundedConjecture` & `KNOWN-004` corollaries) |
 
 ## How `srcDir = "../.."` Avoids Definition Copy-Paste
@@ -115,3 +115,30 @@ lake build
 `Bridge.Audit` runs automatically as part of `lake build` and asserts `[propext, Classical.choice,
 Quot.sound]` only on `TaoCollatz.tao_collatz`, `TaoCollatz.tao_collatz_quantitative`, and all 12
 `SolveCollatz.Bridge.*` theorems.
+
+## Verifying `bridge/axiom-posdens/` (`BRIDGE-003` / `IMPORT-005`)
+
+- **Core slice bridged:** `SolveCollatz.AxiomPositiveDensity`, `reach_density_of_positiveFraction`,
+  and `posdens_163` (`Collatz/Known/PositiveDensityBridge.lean`), discharged directly from
+  `positive_density_collatz_reaches_one` (`AxiomMath/CollatzPositiveDensity` @ `c2e1f71`,
+  `v4.35.0-rc2`).
+- **`Challenge` disambiguation & symbolic tower:** `bridge/axiom-posdens/core/` compiles the
+  verbatim 3-module `SolveCollatzCore` slice (`srcDir = "../../.."`) cleanly outside `CollatzPosDens`'s
+  workspace, and `Bridge/PositiveDensity.lean` bridges core `@instPowNat` vs Mathlib
+  `@Monoid.toNPow` symbolically for arbitrary `(a, b, c, d)` so `2 ^ 2 ^ 2 ^ 163` is never reduced.
+- **Discharged theorems (`bridge/axiom-posdens/Bridge/PositiveDensity.lean`):**
+  - `SolveCollatz.Bridge.bridge_axiomPositiveDensity`
+  - `SolveCollatz.Bridge.bridge_reach_density`
+  - `SolveCollatz.Bridge.bridge_posdens_163`
+
+Run inside `bridge/axiom-posdens/`:
+
+```bash
+cd bridge/axiom-posdens
+lake exe cache get
+lake build
+```
+
+`Bridge.Audit` runs automatically as part of `lake build` and asserts `[propext, Classical.choice,
+Quot.sound]` only on `positive_density_collatz_reaches_one` and all 11 `SolveCollatz.Bridge.*`
+theorems.
