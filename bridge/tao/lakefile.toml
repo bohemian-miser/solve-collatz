@@ -1,0 +1,32 @@
+name = "collatz-bridge-tao"
+version = "0.1.0"
+defaultTargets = ["Bridge"]
+
+# Mathlib (v4.36+) sets `requiresModuleSystem`; TaoCollatz files are non-`module`.
+allowNonModules = true
+
+[leanOptions]
+warningAsError = false
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "TaoCollatz"
+git = "https://github.com/gotrevor/tao-collatz.git"
+rev = "907302e6dcf796ad64261d668b18b12fecdd7096"
+
+[[lean_lib]]
+name = "SolveCollatzCore"
+srcDir = "../.."
+roots = [
+  "Challenge",
+  "Collatz.Core.Basic",
+  "Collatz.Core.Syracuse",
+  "Collatz.Known.TerrasParity",
+  "Collatz.Known.TerrasDensity",
+  "Collatz.Known.TaoBridge",
+]
+
+[[lean_lib]]
+name = "Bridge"
+roots = ["Bridge", "Bridge.Tao", "Bridge.Audit"]
