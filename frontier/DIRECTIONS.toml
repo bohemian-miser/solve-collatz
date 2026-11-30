@@ -9,7 +9,7 @@ mode = "exploit"
 share = 6
 status = "active"
 title = "Bring in outside work: vet, match statements, bridge into our library"
-why = "Tao 2019 and several lemma libraries already exist in Lean; importing them is worth more than any new proof we could write in the same time."
+why = "Four external Mathlib proofs are now bridged in bridge/ (mmusson, hamsade, tao, axiom-posdens); vetting and bridging remaining libraries (Marshall m <= 111, visvirial) still beats re-proving from scratch."
 
 [[direction]]
 id = "CYCLES"
@@ -17,7 +17,7 @@ mode = "exploit"
 share = 2
 status = "active"
 title = "No cycles of small shape: Steiner, Simons-de Weger, Hercher, via the 2^a 3^b gap bound"
-why = "The one line where formal work could be new: none of these is machine-checked, and the bottleneck is a Diophantine bound, not compute. Outside verified ranges enter as cited hypotheses."
+why = "Steiner 1-cycles, Simons 2-cycles, and m <= 91 (given Barina 2^71) are now machine-checked in bridge/mmusson/ and bridge/hamsade/; pushing past m = 91 (Hercher/Marshall, better Diophantine bounds) is live formal ground where outside ranges enter as cited hypotheses."
 
 [[direction]]
 id = "TRUST"
@@ -40,8 +40,8 @@ id = "DENSITY"
 mode = "explore"
 share = 1
 status = "active"
-title = "Density results on top of the imported Tao proof"
-why = "Once Tao is imported, natural-density or explicit-rate strengthenings are new formal ground."
+title = "Density results beyond the bridged Tao and AxiomMath theorems"
+why = "With Tao (2022) bridged in bridge/tao/ and AxiomMath positive density bridged in bridge/axiom-posdens/, beating the Terras single-horizon ceiling (0.9499555), lowering k < 163, or proving small-x0 Krasikov bounds is live formal ground."
 
 [[direction]]
 id = "SEARCH"

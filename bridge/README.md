@@ -52,12 +52,15 @@ Each `bridge/<pkg>/lakefile.toml`:
 ## CI Enforcement (`.github/workflows/bridge-verify.yml` & `scripts/check_bridge_guards.py`)
 
 - **`.github/workflows/bridge-verify.yml`:** Builds every `bridge/<pkg>/` sub-package in CI
-  (`lake exe cache get && lake build`, including `Bridge.Audit`) whenever `bridge/**` or any root
-  module listed in a bridge's `roots` changes, plus on pushes to `main` and a weekly schedule.
-- **`scripts/check_bridge_guards.py`:** Enforces bridge-aware source hygiene guards on
-  `bridge/*/Bridge/*.lean` (prohibiting `sorry`, `admit`, custom `axiom`, `native_decide`,
-  `implemented_by`, `extern`, `set_option`, `erw`, and metaprogramming escape hatches, while
-  permitting `Bridge/Audit.lean`'s `#eval` axiom-audit command).
+  (`lake exe cache get && lake build`, plus `lake lean Bridge/Audit.lean` checking `AUDIT OK:`)
+  whenever `bridge/**`, `Challenge.lean`, `Collatz/**`, `scripts/check_bridge_guards.py`, or
+  `.github/workflows/bridge-verify.yml` changes on PRs or pushes to `main`, plus manual
+  `workflow_dispatch` (no timers, per `AGENTS.md`).
+- **`scripts/check_bridge_guards.py`:** Enforces bridge-aware source hygiene guards recursively on
+  `bridge/*/Bridge.lean` and `bridge/*/Bridge/**/*.lean` (prohibiting `sorry`, `admit`, custom
+  `axiom`, `native_decide`, `implemented_by`, `extern`, `set_option`, `erw`, `meta`, `unsafe`,
+  `opaque`, `partial`, and metaprogramming escape hatches, while permitting `Bridge/Audit.lean`'s
+  `#eval` axiom-audit command).
 
 ## Verifying `bridge/mmusson/` (`BRIDGE-001` / `DIOPH-003`)
 
