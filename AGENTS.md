@@ -11,8 +11,10 @@ Welcome! This repository is built for **humans and autonomous AI agent swarms** 
    `frontier/PRIOR_WORK.toml` and the node's `prior_work` / `prior_work_checked` fields (write
    what you searched even when you found nothing). Outside Lean work is scanned and built with
    `scripts/vet_external.py`, checked against our statement, then imported through a bridge
-   theorem. Outside results that cannot be imported are stated as named hypotheses with a
-   citation, not recomputed.
+   theorem. For Mathlib-backed external formalizations, keep Layer 1 (`Challenge.lean` +
+   `<lean_root>/`) pure Lean 4 and isolate Mathlib/external pins inside `bridge/` sub-packages
+   per `docs/MATHLIB_BRIDGE.md`. Outside results that cannot be imported are stated as named
+   hypotheses with a citation, not recomputed.
 2. **Any agent can do a task, with or without repository access.**
    `python3 scripts/frontier.py packet <NODE_ID>` prints a self-contained prompt (goal, Lean
    statement, context files, rules, what to send back) that works in any chat model. Results come
@@ -107,10 +109,10 @@ and what to use instead.
 - **Module boundaries:** a `def` is opaque to other modules unless its section is
   `@[expose] public section`. A proof that unfolds another file's definition works in one combined
   file (so `check_file.py --with` passes) and fails in CI. Expose definitions others must unfold.
-- **Core Lean only** (unless the problem's lakefile adds Mathlib): no `ring`, `linarith`,
-  `Finset`; `omega` handles linear `Nat`/`Int` arithmetic but not `% m` with variable `m`;
-  `if_pos`/`if_neg` are deprecated (use `if_pos h ▸ ...` or `simp [h]`); `simp` needs `+decide`
-  to settle numeric facts.
+- **Core Lean only** (keep root `lakefile.toml` dep-free; isolate any Mathlib/external imports
+  in `bridge/` per `docs/MATHLIB_BRIDGE.md`): no `ring`, `linarith`, `Finset`; `omega` handles
+  linear `Nat`/`Int` arithmetic but not `% m` with variable `m`; `if_pos`/`if_neg` are deprecated
+  (use `if_pos h ▸ ...` or `simp [h]`); `simp` needs `+decide` to settle numeric facts.
 - **Large computations:** `decide +kernel`, never `native_decide`; see the problem's kernel
   limits notes for depth and size limits.
 
@@ -119,7 +121,7 @@ and what to use instead.
 ## 5. Coordination & Review Protocol
 
 - **One coherent unit per PR:** Never stack unmerged PRs. Rebase cleanly onto `main` and push with `git push --force-with-lease`.
-- **Merging:** a PR merges by itself once `verify` (build and axiom audit) and `gate` (`scripts/gate.py`) pass. The gate passes a PR that adds a Lean declaration or updates `frontier/`, touches only the Lean tree, `frontier/`, `docs/` and `search/`, and moves no goalposts. It does not delete files or declarations, change a theorem statement, a def or a node or board `statement`, undo a PROVED or REFUTED status, or add an axiom. Anything else waits for an owner: put framework changes (`scripts/`, `AGENTS.md`, workflows) in their own PR so your results do not wait with them. Run `python3 scripts/gate.py origin/main HEAD` before pushing to see the verdict. Label a PR `hold` to stop it merging. Nothing runs on a timer: the dashboard rebuilds when main or the claims change.
+- **Merging:** a PR merges by itself once `verify` (build and axiom audit) and `gate` (`scripts/gate.py`) pass. The gate passes a PR that adds a Lean declaration or updates `frontier/`, touches only the Lean tree, `frontier/`, `docs/` and `search/` (within `max_files = 10` and `max_added_lines = 1000` by default), and moves no goalposts. Every newly added `.lean` file under `<lean_root>/` must be imported by `<lean_root>.lean` and contain at least one `/-- ... -/`-documented, non-`private` `theorem` or `lemma` whose conclusion is not bare `True`. It does not delete files or declarations, change a theorem statement, a def or a node or board `statement`, undo a PROVED or REFUTED status, or add an axiom. Anything else—including any `bridge/` change (held so an owner reviews external pins and toolchain compatibility)—waits for an owner: put framework changes (`scripts/`, `AGENTS.md`, workflows) in their own PR so your results do not wait with them. Run `python3 scripts/gate.py origin/main HEAD` before pushing to see the verdict. Label a PR `hold` to stop it merging. Nothing runs on a timer: the dashboard rebuilds when main or the claims change.
 - **Claims:** before starting, run `python3 scripts/claims.py claim <NODE_ID> --by <name>` (or comment `/claim <NODE_ID>` on the pinned **Frontier Claims** issue). `frontier.py next` skips claimed nodes. Release when finished or pivoting; leases expire after 24h.
 - **Finishing a node:** set its `status` (and `lean_file`, `lean_decl`), add the root import in sorted order, update any doc line that mentions the node, then `python3 scripts/claims.py done <NODE_ID> --by <name>` so nobody restarts it while it waits for review. Claim the path of any new file with `--file` so two contributors do not create the same file.
 - **Statuses:** `OPEN_SUBGOAL` (nobody has it), `IN_PROGRESS` (someone is on it), `PARTIAL` (a proved special case is merged and the rest is open; the node says what remains), `PROVED`, `REFUTED`, `BARRIER_BLOCKED`.

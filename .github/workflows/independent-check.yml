@@ -1,0 +1,90 @@
+name: Independent Kernel Check (DISPROVE-005)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "Challenge.lean"
+      - "problem.toml"
+      - "**/Disprove/**"
+      - "**/Core/**"
+      - "lean-toolchain"
+      - "lakefile.toml"
+      - "lake-manifest.json"
+      - "scripts/independent_check.py"
+      - ".github/workflows/independent-check.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  independent-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore elan & Lake build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            .lake/build
+          key: lean-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ hashFiles('**/*.lean') }}
+          restore-keys: |
+            lean-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+            lean-${{ runner.os }}-
+
+      - name: Install elan if not cached
+        run: |
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Challenge & Disprove targets
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, sys, tomllib
+          sys.path.insert(0, "scripts")
+          from independent_check import discover_modules, load_problem_config
+          repo = pathlib.Path(".")
+          lean_root, challenge_mod = load_problem_config(repo)
+          targets = [challenge_mod, *discover_modules(repo, f"{lean_root}.Disprove")]
+          res = subprocess.run(["lake", "build", *targets], check=False)
+          sys.exit(res.returncode)
+          PY
+
+      - name: Restore cached con-ron binary
+        id: cache-conron
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/con-ron
+          key: con-ron-${{ runner.os }}-b7cdb73edd3364b55b3abf01a466a3bdd129d45c
+
+      - name: Build con-ron on cache miss (pinned @ b7cdb73)
+        env:
+          CONRON_REV: b7cdb73edd3364b55b3abf01a466a3bdd129d45c
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [ ! -x "$HOME/.local/bin/con-ron" ]; then
+            git clone https://github.com/leanprover/con-ron /tmp/con-ron
+            git -C /tmp/con-ron checkout --quiet --detach "$CONRON_REV"
+            cargo build --release --manifest-path /tmp/con-ron/Cargo.toml --bin con-ron
+            cp /tmp/con-ron/target/release/con-ron "$HOME/.local/bin/con-ron"
+          fi
+
+      - name: Run independent_check.py --self-test
+        run: python3 scripts/independent_check.py --checker con-ron --self-test
+
+      - name: Independently verify Challenge and <lean_root>.Disprove.* (with --compare)
+        run: python3 scripts/independent_check.py --checker con-ron --compare
