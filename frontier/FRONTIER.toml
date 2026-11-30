@@ -987,8 +987,9 @@ kind = "import"
 size = "repo"
 priority = 2
 track = "Known"
-status = "OPEN_SUBGOAL"
-target_file = "bridge/hamsade/Bridge/MCycles.lean"
+status = "PROVED"
+lean_file = "bridge/hamsade/Bridge/MCycles.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_no_m_cycles_le_91"
 title = "Bridge MCYCLES-HAMSADE (Lean v4.35.0) to IsMCircuitCycle for m <= 91 given Barina 2^71"
 needs = ["IMPORT-002"]
 context = [
@@ -998,6 +999,16 @@ context = [
   "Collatz/Core/StatementBridge.lean",
   "Challenge.lean",
 ]
+barrier_notes = """Proved in bridge/hamsade/ (Lean v4.35.0, hamsade-google/collatz-mcycles-lean @
+7938ce2, mathlib4 @ 56a00585). `bridge/hamsade/core/` compiles the 11 verbatim pure-core root
+modules (`Challenge` + `Collatz.Prove.Diophantine.MCircuit` + `Collatz.Known.TerrasDensity` slice)
+in `v4.35.0` without `Challenge` name collision against `collatz_mcycles`.
+`Bridge/MCycles.lean` bridges `hBarina` to `hB` (handling `k = 2^71` via one halving), maps
+`IsMCircuitCycle cs n` to a `collatzShortcut` orbit of period `P = mCircuitS cs` with `cs.length`
+local minima, projects to the minimal positive period `p ∣ P` (`Nodup`) giving `IsMCycle m₀ n`
+with `1 ≤ m₀ ≤ cs.length`, and proves `bridge_no_m_cycles_le_91` from
+`CollatzMCycles.not_isMCycle_of_le_91_of_barina`. Verified by `Bridge.Audit` during `lake build`
+with `[propext, Classical.choice, Quot.sound]` only."""
 goal = """Create bridge/hamsade/ pinned to Lean v4.35.0 and hamsade-google/collatz-mcycles-lean
 @ 7938ce2 (mathlib4 commit 56a00585 for instant `lake exe cache get`). Expose `Challenge` and the
 required pure-core `Collatz.*` modules (`MCircuit`, `TerrasParity`, `StatementBridge`, etc.) via

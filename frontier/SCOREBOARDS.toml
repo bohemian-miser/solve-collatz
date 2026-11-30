@@ -95,7 +95,8 @@ unit = "M"
 description = """Largest M such that no non-trivial Collatz cycle has m <= M runs, proved in Lean with Barina's
 2^71 range as an explicit named hypothesis (no other assumptions). Published: 68 (Simons-de Weger),
 91 (Hercher, with a 2026 corrigendum). Best checked outside Lean proof: hamsade, 91 from 2^71 alone
-(Mathlib, so not imported; the board statement here still needs a bridge). Marshall claims 111 from
+(Mathlib, bridged to `SolveCollatz.IsMCircuitCycle` in `bridge/hamsade/Bridge/MCycles.lean` via
+`BRIDGE-002`; root `Collatz/` remains pure core without Mathlib). Marshall claims 111 from
 2^71 alone and becomes the best if vet-external builds it (IMPORT-002). Alick's 101 also assumes
 RhinBound and Abd0r's 122 is not a Lean result, so neither counts here."""
 statement = """

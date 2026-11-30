@@ -1,0 +1,25 @@
+name = "solve-collatz-core"
+version = "0.1.0"
+defaultTargets = ["SolveCollatzCore"]
+
+[leanOptions]
+warningAsError = false
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "SolveCollatzCore"
+srcDir = "../../.."
+roots = [
+  "Challenge",
+  "Collatz.Core.Basic",
+  "Collatz.Core.GeneralMaps",
+  "Collatz.Core.Syracuse",
+  "Collatz.Core.TwoAdic",
+  "Collatz.Known.SteinerCircuit",
+  "Collatz.Known.TerrasParity",
+  "Collatz.Known.TerrasDensity",
+  "Collatz.Prove.Diophantine.TwoCircuit",
+  "Collatz.Prove.Diophantine.ThreeCircuit",
+  "Collatz.Prove.Diophantine.MCircuit",
+]

@@ -15,7 +15,7 @@ sub-package under `bridge/<pkg>/`.
 | Sub-package | Frontier Node | Upstream Repo & Rev | `lean-toolchain` | Status |
 |---|---|---|---|---|
 | `bridge/mmusson/` | `BRIDGE-001` (`DIOPH-003`) | [`mmusson/collatz`](https://github.com/mmusson/collatz) @ `f4f7e3d` | `leanprover/lean4:v4.34.0-rc2` | **PROVED** (`PolyGapBound 172 58`, 1- & 2-circuits) |
-| `bridge/hamsade/` | `BRIDGE-002` | [`hamsade-google/collatz-mcycles-lean`](https://github.com/hamsade-google/collatz-mcycles-lean) @ `7938ce2` | `leanprover/lean4:v4.35.0` | Planned (`m ≤ 91` given Barina `2^71`) |
+| `bridge/hamsade/` | `BRIDGE-002` | [`hamsade-google/collatz-mcycles-lean`](https://github.com/hamsade-google/collatz-mcycles-lean) @ `7938ce2` | `leanprover/lean4:v4.35.0` | **PROVED** (`no_m_cycles_le_91` given `hBarina`) |
 | `bridge/axiom-posdens/` | `BRIDGE-003` | [`AxiomMath/CollatzPositiveDensity`](https://github.com/AxiomMath/CollatzPositiveDensity) @ `c2e1f71` | `leanprover/lean4:v4.35.0-rc2` | Planned (`AxiomPositiveDensity`, `k = 163`) |
 | `bridge/tao/` | `BRIDGE-004` | [`gotrevor/tao-collatz`](https://github.com/gotrevor/tao-collatz) @ `907302e` (or `95a7172`) | `leanprover/lean4:v4.36.0` (or `v4.33.1`) | Planned (`TaoAlmostBoundedConjecture`) |
 
@@ -62,3 +62,32 @@ explicit `--setup` module maps that keep `SolveCollatzCore`'s `Collatz.*` module
 `mmusson/collatz`'s `SharedLean` `Collatz.*` modules. `Bridge.Audit` runs automatically as part of
 `lake build` and asserts standard axioms only on `Collatz.gap_all59` and all six
 `SolveCollatz.Bridge.*` theorems.
+
+## Verifying `bridge/hamsade/` (`BRIDGE-002`)
+
+- **Core slice bridged:** `SolveCollatz.IsMCircuitCycle` (`Collatz/Prove/Diophantine/MCircuit.lean`)
+  and `SolveCollatz.HasFiniteStoppingTime` (`Collatz/Known/TerrasDensity.lean`), discharged for
+  `cs.length ≤ 91` from `CollatzMCycles.not_isMCycle_of_le_91_of_barina` (`CollatzMCycles/Le91.lean`).
+- **Minimal-period `Nodup` projection:** `IsMCircuitCycle cs n` allows non-primitive (repeated)
+  circuits, so `Bridge/MCycles.lean` projects onto the minimal positive `collatzShortcut`-period
+  `p ∣ mCircuitS cs`, giving `IsMCycle m₀ n` with `1 ≤ m₀ ≤ cs.length`.
+- **`Challenge` disambiguation:** `hamsade-google/collatz-mcycles-lean` exposes a `Challenge`
+  library in its own `lakefile.toml`, which collides with root `Challenge.lean` if both live in
+  the same Lake workspace. `bridge/hamsade/core/` builds `SolveCollatzCore` (`srcDir = "../../.."`,
+  11 verbatim root modules) in isolation, and `bridge/hamsade/lakefile.lean` (`solveCollatzCore`
+  target) runs it automatically before `Bridge.MCycles` and `Bridge.Audit`.
+- **Discharged theorem (`bridge/hamsade/Bridge/MCycles.lean`):**
+  - `SolveCollatz.Bridge.bridge_no_m_cycles_le_91`
+
+Run inside `bridge/hamsade/`:
+
+```bash
+cd bridge/hamsade
+lake update
+lake exe cache get
+lake build
+```
+
+`Bridge.Audit` runs automatically as part of `lake build` and asserts `[propext, Classical.choice,
+Quot.sound]` only on `CollatzMCycles.not_isMCycle_of_le_91_of_barina` and
+`SolveCollatz.Bridge.bridge_no_m_cycles_le_91`.
