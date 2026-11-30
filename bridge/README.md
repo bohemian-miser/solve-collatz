@@ -1,0 +1,64 @@
+# `bridge/` — Isolated Per-Dependency Mathlib Bridges for `solve-collatz`
+
+The root `Collatz/` library is intentionally **pure Lean 4 core** (`leanprover/lean4:v4.37.0-rc1`,
+zero Mathlib dependency) so that `Challenge.lean` and core proofs build fast, stay inspectable, and
+pass `scripts/audit_axioms.py` without external dependencies.
+
+External Lean/Mathlib formalizations cannot be unified into a single `bridge/` package because the
+upstream repositories pin **distinct** `lean-toolchain` and `mathlib4` commits (forcing them onto a
+single Mathlib release breaks proofs across API deprecations and prevents `lake exe cache get` from
+fetching prebuilt `.olean`s). Instead, each external dependency lives in its own isolated
+sub-package under `bridge/<pkg>/`.
+
+## Per-Dependency Sub-Package Layout
+
+| Sub-package | Frontier Node | Upstream Repo & Rev | `lean-toolchain` | Status |
+|---|---|---|---|---|
+| `bridge/mmusson/` | `BRIDGE-001` (`DIOPH-003`) | [`mmusson/collatz`](https://github.com/mmusson/collatz) @ `f4f7e3d` | `leanprover/lean4:v4.34.0-rc2` | **PROVED** (`PolyGapBound 172 58`, 1- & 2-circuits) |
+| `bridge/hamsade/` | `BRIDGE-002` | [`hamsade-google/collatz-mcycles-lean`](https://github.com/hamsade-google/collatz-mcycles-lean) @ `7938ce2` | `leanprover/lean4:v4.35.0` | Planned (`m ≤ 91` given Barina `2^71`) |
+| `bridge/axiom-posdens/` | `BRIDGE-003` | [`AxiomMath/CollatzPositiveDensity`](https://github.com/AxiomMath/CollatzPositiveDensity) @ `c2e1f71` | `leanprover/lean4:v4.35.0-rc2` | Planned (`AxiomPositiveDensity`, `k = 163`) |
+| `bridge/tao/` | `BRIDGE-004` | [`gotrevor/tao-collatz`](https://github.com/gotrevor/tao-collatz) @ `907302e` (or `95a7172`) | `leanprover/lean4:v4.36.0` (or `v4.33.1`) | Planned (`TaoAlmostBoundedConjecture`) |
+
+## How `srcDir = "../.."` Avoids Definition Copy-Paste
+
+Each `bridge/<pkg>/lakefile.toml`:
+
+1. Pins the upstream repo's **exact** `lean-toolchain` and `lake-manifest.json` (`mathlib4` rev),
+   so `lake exe cache get` downloads prebuilt Mathlib `.olean`s in seconds with **zero** cold
+   Mathlib compilation.
+2. Declares a local `[[lean_lib]] name = "SolveCollatzCore"` with `srcDir = "../.."` and an
+   explicit `roots` list naming only `Challenge` and the required `Collatz.*` pure-core modules.
+   Because `solve-collatz`'s pure-core modules compile verbatim under `v4.34.0-rc2+` (including
+   `module` / `public import` / `@[expose] public section` syntax), Lake compiles the **actual**
+   root `.lean` files directly in the upstream kernel—eliminating duplicated `CoreMirror.lean`
+   files and any risk of definition drift.
+3. Isolates all Mathlib and `SolveCollatzCore` `.olean`s inside `bridge/<pkg>/.lake/build/`, leaving
+   root `.lake/build/` and all frozen root files completely untouched.
+4. Includes a `Bridge.Audit` root module running `#print axioms` and `Lean.collectAxioms` during
+   `lake build` to enforce `[propext, Classical.choice, Quot.sound]` only.
+
+## Verifying `bridge/mmusson/` (`BRIDGE-001` / `DIOPH-003`)
+
+- **Core slice bridged:** `SolveCollatz.PolyGapBound 172 58` and
+  `SolveCollatz.no_nontrivial_one_two_circuit_of_polyGapBound_172_58` from
+  `Collatz/Prove/Diophantine/PolyGapBound.lean`, discharged definitionally by `Collatz.gap_all59`
+  (`papers-lean/irrationality-measure-log2-3/CycleLenPoly59.lean`).
+- **Discharged theorems (`bridge/mmusson/Bridge/Dioph003.lean`):**
+  - `SolveCollatz.Bridge.bridge_polyGapBound_172_58`
+  - `SolveCollatz.Bridge.bridge_no_nontrivial_oneCircuit` / `bridge_not_exists_oneCircuit`
+  - `SolveCollatz.Bridge.bridge_no_nontrivial_twoCircuit` / `bridge_not_exists_twoCircuit`
+  - `SolveCollatz.Bridge.bridge_no_nontrivial_one_or_two_circuit`
+
+Run inside `bridge/mmusson/`:
+
+```bash
+cd bridge/mmusson
+lake exe cache get
+lake build
+```
+
+Note: always verify with `lake build` (not bare `lake env lean`), because `lake build` passes
+explicit `--setup` module maps that keep `SolveCollatzCore`'s `Collatz.*` modules disjoint from
+`mmusson/collatz`'s `SharedLean` `Collatz.*` modules. `Bridge.Audit` runs automatically as part of
+`lake build` and asserts standard axioms only on `Collatz.gap_all59` and all six
+`SolveCollatz.Bridge.*` theorems.
