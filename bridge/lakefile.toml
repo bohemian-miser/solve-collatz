@@ -1,0 +1,42 @@
+name = "collatz-bridge"
+version = "0.1.0"
+defaultTargets = ["Bridge"]
+
+[leanOptions]
+warningAsError = false
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "collatz-github"
+git = "https://github.com/mmusson/collatz.git"
+rev = "f4f7e3d081ab60d1a3e5a39cdc2b7bddc236d0eb"
+
+[[lean_lib]]
+name = "SolveCollatzCore"
+srcDir = ".."
+roots = [
+  "Challenge",
+  "Collatz.Core.Basic",
+  "Collatz.Core.GeneralMaps",
+  "Collatz.Core.Syracuse",
+  "Collatz.Core.TwoAdic",
+  "Collatz.Known.CycleLengthBounds",
+  "Collatz.Known.EliahouConvergents",
+  "Collatz.Known.SteinerCircuit",
+  "Collatz.Known.SteinerConvergents",
+  "Collatz.Known.TerrasDensity",
+  "Collatz.Known.TerrasParity",
+  "Collatz.Prove.Automata.ModularDescent",
+  "Collatz.Prove.Automata.SieveObstruction",
+  "Collatz.Prove.Diophantine.MCircuit",
+  "Collatz.Prove.Diophantine.PolyGapBound",
+  "Collatz.Prove.Diophantine.SteinerGapBound",
+  "Collatz.Prove.Diophantine.ThreeCircuit",
+  "Collatz.Prove.Diophantine.TwoCircuit",
+  "Collatz.Prove.Diophantine.TwoCircuitConvergents",
+]
+
+[[lean_lib]]
+name = "Bridge"
+roots = ["Bridge", "Bridge.Dioph003", "Bridge.Audit"]
