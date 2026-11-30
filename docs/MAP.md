@@ -76,13 +76,13 @@ formalizations, one of them audited. Every entry, with commit and status, is in
 
 | Result | Outside Lean work | Caveat |
 |---|---|---|
-| Tao 2022, log density | gotrevor/tao-collatz; ProofAtlas (about 124k lines) | ProofAtlas predates the kernel fix |
+| Tao 2022, log density | gotrevor/tao-collatz (`95a7172` / `907302e`); ProofAtlas (about 124k lines) | ProofAtlas predates the kernel fix; `gotrevor` `95a7172` (`v4.33.1`) built/audited in run `46227524255` and upstream `907302e` bumped to `v4.36.0` with 0 statement changes. Bridging `AlmostAllPos` (real `logProb` `Tendsto`) to `natFact`-scaled `HasLogDensityOne` requires a non-trivial equivalence proof in `bridge/tao/` (`BRIDGE-004`). |
 | Tao, natural density | ProofAtlas (Mazur) | not peer reviewed |
 | Terras/Everett, Korec, Monks, Bernstein–Lagarias | visvirial, marsgwar, lechmazur | visvirial has Monks for every difference and the `ℤ_2` conjugacy (IMPORT-003) |
 | Krasikov–Lagarias type bounds | msharpe248 claims x^0.8676; visvirial proves Krasikov's 3/7 and 303/625 | msharpe248: old toolchain, unverified; visvirial: Mathlib, built by its own CI |
-| Positive lower density reaching 1 | AxiomMath/CollatzPositiveDensity: fraction 1/2^2^2^163 | builds, standard axioms, statement matched; comparator not rerun. Bridge: `reach_density_of_axiomPositiveDensity` (every `x^c`, `c < 1`) |
+| Positive lower density reaching 1 | AxiomMath/CollatzPositiveDensity: fraction 1/2^2^2^163 | builds, standard axioms, statement matched; comparator not rerun. Bridge: `reach_density_of_axiomPositiveDensity` (every `x^c`, `c < 1`). Exact `k = 163` source: `⌈log₂(4 + (317/200) · q_*)⌉ = 163` (`PhQstarPower.lean`, `PhTowerConstantExp.lean`), driven by `q_* = ⌈1668728 · (101/100)^{9853}⌉` (`Qstar.lean`, `Nstar.lean`) needed to overcome `log₂ B_F(b) ≈ 88.12` at `a_mx(b) - 1/2 = 0.95` (`PhTailMainStart.lean`); `b₀ = 16544` (`Scales.lean`) imposes an unconditional `k ≥ 15` floor inside the current `2^{5·3^{q_*}}` seed-tower architecture, so tuning `N_*` alone cannot reach `k ≤ 6` (`POSDENS-CONST`). |
 | Eliahou length bounds | tangentstorm (17,087,915 `T`-steps given 2^40), visvirial (492,531; matches 190,537 odd steps + 301,994 halvings, so Collatz steps) | |
-| m-cycles | hamsade (m ≤ 91), Alick (≤ 101), Marshall (≤ 111), Abd0r (≤ 122), Norfleet (m ≤ 82, found the Hercher flaw) | IMPORT-002: hamsade checked (2^71 only, Padé bound proved, Lean + nanoda + con-ron); Alick checked but assumes `RhinBound`; Marshall (2^71 only, Gelfond bound) not built; Abd0r's 122 is C and Python, not Lean; Norfleet assumes the Simons–de Weger K bound; visvirial: none with m ≤ 68 below 64,497,107 odd steps (bounded form) |
+| m-cycles | hamsade (m ≤ 91), Alick (≤ 101), Marshall (≤ 111), Abd0r (≤ 122), Norfleet (m ≤ 82, found the Hercher flaw) | IMPORT-002: hamsade checked (2^71 only, Padé bound proved, Lean + nanoda + con-ron); `Nodup` caveat for `bridge/hamsade/` (`BRIDGE-002`): `IsMCircuitCycle cs n` allows non-primitive (repeated) circuits, so the bridge must project to the minimal `collatzShortcut` period `p ∣ mCircuitS cs` (`∃ m₀ ≤ cs.length, IsMCycle m₀ n`) rather than proving `IsMCycle cs.length n` directly. Alick checked but assumes `RhinBound`; Marshall (2^71 only, Gelfond bound) not built; Abd0r's 122 is C and Python, not Lean; Norfleet assumes the Simons–de Weger K bound; visvirial: none with m ≤ 68 below 64,497,107 odd steps (bounded form) |
 | Verified range | largest kernel-checked about 7.3·10^9 (visvirial) | Barina's 2^71 has no certificate |
 | Statement | google-deepmind/formal-conjectures | matched: `collatzConjecture_iff_formalConjectures` (on copies of Mathlib `Even`, `Nat.iterate`) |
 
@@ -111,7 +111,7 @@ Partial or conditional:
 
 | Node | Lean proves | Missing |
 |---|---|---|
-| KNOWN-002 | No 1-cycle with `k ≤ 10,781,273` odd steps; none at all from `PolyGapBound 172 58` | importing that bound, proved as `gap_all59` in LIB-MMUSSON (DIOPH-003) |
+| KNOWN-002 | No 1-cycle with `k ≤ 10,781,273` odd steps; none at all from `PolyGapBound 172 58` (`DIOPH-003` / `BRIDGE-001` discharged in `bridge/mmusson/`) | in pure-core `Collatz/` only (Mathlib-free); bridged unconditionally in `bridge/mmusson/Bridge/Dioph003.lean` |
 | KNOWN-004 | Tao's statement from a hypothesis that restates it for Syracuse orbits | the import (IMPORT-001, IMPORT-004) |
 | PROVE-B1 | Lower bounds on the odd-step count of m-cycles | an upper bound from a Diophantine bound |
 
@@ -197,6 +197,33 @@ constraints any counterexample must satisfy, which feed D2.
   copies of `v` pass then `v` passes (`vecCycleCheck_of_repeatVec`, DISPROVE-008). For non-cycle
   orbit segments, `Collatz/Disprove/AffineCert.lean` checks a block repeated `r` times in
   `O(log r)` multiplications (`segCheck`, one divisibility test per segment).
+
+### Bridge Sub-Package Architecture (`BRIDGE-001`..`BRIDGE-004`, Direction `IMPORT`)
+
+External Mathlib formalizations span distinct `lean-toolchain` and `mathlib4` revisions
+(`v4.34.0-rc2`, `v4.35.0`, `v4.35.0-rc2`, `v4.33.1`/`v4.36.0`), so they cannot share one Lake
+manifest without maintaining forks and breaking `lake exe cache get`. Instead, each bridged
+dependency lives in an isolated `bridge/<pkg>/` sub-package:
+
+- Root `Challenge.lean` and `Collatz/` remain **100% pure Lean 4 core** (`v4.37.0-rc1`, zero
+  Mathlib) and all frozen root files remain untouched.
+- Each `bridge/<pkg>/` pins the upstream repo's exact `lean-toolchain` and `mathlib4` commit (for
+  prebuilt `.olean`s via `lake exe cache get`), exposes the needed pure-core slice directly via
+  `SolveCollatzCore` (`srcDir = "../.."`, explicit disjoint `roots` — compiling the real root
+  `.lean` files verbatim in the upstream kernel with zero copy-paste duplication), and runs
+  `Bridge.Audit` (`Lean.collectAxioms` enforcing `[propext, Classical.choice, Quot.sound]` only).
+
+Bridge roadmap (`bridge/README.md`):
+1. **`BRIDGE-001` (`DIOPH-003`, PROVED):** `bridge/mmusson/` (`mmusson/collatz` @ `f4f7e3d`,
+   `v4.34.0-rc2`) discharges `PolyGapBound 172 58` from `Collatz.gap_all59`, proving unconditional
+   1- and 2-circuit non-existence.
+2. **`BRIDGE-004` (`IMPORT-004`):** `bridge/tao/` (`gotrevor/tao-collatz`, `v4.36.0`/`v4.33.1`) →
+   `TaoAlmostBoundedConjecture` (`KNOWN-004` unconditional).
+3. **`BRIDGE-002`:** `bridge/hamsade/` (`collatz-mcycles-lean` @ `7938ce2`, `v4.35.0`) →
+   `no_m_cycles_le_91` given `hBarina` (projecting through minimal period `p ∣ mCircuitS cs` for
+   `Nodup`).
+4. **`BRIDGE-003`:** `bridge/axiom-posdens/` (`CollatzPositiveDensity` @ `c2e1f71`,
+   `v4.35.0-rc2`) → `AxiomPositiveDensity` (`POSDENS-CONST` baseline `k = 163`).
 
 ### Cleanup
 

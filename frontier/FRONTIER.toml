@@ -378,21 +378,28 @@ direction = "CYCLES"
 kind = "import"
 size = "repo"
 track = "Prove"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
+lean_file = "bridge/mmusson/Bridge/Dioph003.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_polyGapBound_172_58"
 title = "D2.3 Vet LIB-MMUSSON gap_all59 and bridge it as PolyGapBound 172 58; makes Steiner and Simons unconditional"
 needs = ["DIOPH-002"]
 context = ["Collatz/Prove/Diophantine/PolyGapBound.lean", "Collatz/Core/StatementBridge.lean"]
+barrier_notes = """Discharged in isolated Mathlib sub-package bridge/mmusson/ (Lean v4.34.0-rc2,
+mmusson/collatz @ f4f7e3d). SolveCollatzCore compiles the verbatim root PolyGapBound slice via
+srcDir = "../.." in the same Lean kernel as CycleLenPoly59; Collatz.gap_all59 discharges
+SolveCollatz.PolyGapBound 172 58 definitionally (`bridge_polyGapBound_172_58`), yielding
+unconditional non-existence of non-trivial Steiner 1-circuits and Simons 2-circuits
+(`bridge_no_nontrivial_one_or_two_circuit`, axioms [propext, Classical.choice, Quot.sound] only
+via Bridge.Audit). Also tracked as BRIDGE-001."""
 goal = """DIOPH-002 found the measure already formalized: gap_all59 in mmusson/collatz
 (papers-lean/irrationality-measure-log2-3/CycleLenPoly59.lean, Lean 4.34.0-rc2 + Mathlib) states
 2^L <= 2^172 * k^58 * (2^L - 3^k) for 0 < k, 3^k < 2^L. Run the vet-external workflow on it
 (build, then audit the axioms of gap_all59 itself, since the repo has a sorry in
 CollatzProof/Statement.lean that gap_all59 must not depend on). Then, in a Mathlib project
-depending on it, prove PolyGapBound 172 58 (copied word for word from PolyGapBound.lean; it is
-Nat-only, so the proof should be exact gap_all59 up to argument order). Done: the bridge built
-with axioms audited, LIB-MMUSSON at STATEMENT_MATCHED or IMPORTED, and KNOWN-002 closed through
-no_nontrivial_one_two_circuit_of_polyGapBound_172_58."""
+depending on it, prove PolyGapBound 172 58 (bridged directly against PolyGapBound.lean via
+SolveCollatzCore). Done: bridge/mmusson/ built with axioms audited (`Bridge.Audit`)."""
 prior_work = ["LIB-MMUSSON"]
-prior_work_checked = "2026-11-29: LIB-MMUSSON scanned at f4f7e3d; not built"
+prior_work_checked = "2026-11-30: LIB-MMUSSON built & axiom-audited in vet-external run 46274793476 at f4f7e3d (1408 decls, standard axioms); bridged and verified in bridge/mmusson/Bridge/Dioph003.lean (Bridge.Audit: [propext, Classical.choice, Quot.sound])."
 
 [[node]]
 id = "STRUCT-001"
@@ -932,3 +939,133 @@ hint = "Induct on t: one block of 3 steps from 2^j' b' - 5 gives 3*2^(j'-1) b' -
 needs = []
 context = ["Collatz/Prove/Automata/ExplicitDescent.lean"]
 prior_work_checked = "folklore; no Lean version found in this repo"
+
+[[node]]
+id = "BRIDGE-001"
+direction = "IMPORT"
+kind = "import"
+size = "repo"
+priority = 3
+track = "Known"
+status = "PROVED"
+lean_file = "bridge/mmusson/Bridge/Dioph003.lean"
+lean_decl = "SolveCollatz.Bridge.bridge_no_nontrivial_one_or_two_circuit"
+title = "Bridge LIB-MMUSSON gap_all59 in bridge/mmusson/ (Lean v4.34.0-rc2) to PolyGapBound 172 58"
+needs = ["DIOPH-002"]
+context = [
+  "Collatz/Prove/Diophantine/PolyGapBound.lean",
+  "Collatz/Known/SteinerCircuit.lean",
+  "Collatz/Known/SteinerConvergents.lean",
+  "Collatz/Core/StatementBridge.lean",
+]
+barrier_notes = """Proved in bridge/mmusson/ (Lean v4.34.0-rc2, mmusson/collatz @ f4f7e3d,
+mathlib4 @ 85e3a25e). `SolveCollatzCore` compiles the 19 verbatim root modules (srcDir = "../..")
+directly in the same kernel as `CycleLenPoly59`, eliminating CoreMirror duplication.
+`Collatz.gap_all59` definitionally discharges `SolveCollatz.PolyGapBound 172 58`, giving
+`bridge_no_nontrivial_oneCircuit`, `bridge_no_nontrivial_twoCircuit`, and
+`bridge_no_nontrivial_one_or_two_circuit` with `[propext, Classical.choice, Quot.sound]` only
+(verified by `Bridge.Audit` during `lake build`), discharging DIOPH-003."""
+goal = """Create the isolated sub-package bridge/mmusson/ pinned to Lean v4.34.0-rc2 and
+mmusson/collatz @ f4f7e3d (using its exact mathlib4 commit 85e3a25e so `lake exe cache get`
+hits prebuilt oleans with zero Mathlib cold compile). Expose `Challenge` and the 18 transitive
+pure-core modules of `Collatz/Prove/Diophantine/PolyGapBound.lean` via `SolveCollatzCore`
+(`srcDir = "../.."`, explicit `roots`), and prove `PolyGapBound 172 58` from `Collatz.gap_all59`
+(`CycleLenPoly59.lean`). Verify `lake exe cache get`, `lake build`, and `Bridge.Audit`
+([propext, Classical.choice, Quot.sound] only), discharging DIOPH-003 and closing 1- and
+2-circuits via `no_nontrivial_one_two_circuit_of_polyGapBound_172_58`."""
+prior_work = ["LIB-MMUSSON"]
+prior_work_checked = "2026-11-30: LIB-MMUSSON built and axiom-audited in vet-external run 46274793476 at f4f7e3d (1408 declarations; gap_all59 uses standard axioms only); bridge/mmusson/ built and audited cleanly via Bridge.Audit."
+
+[[node]]
+id = "BRIDGE-002"
+direction = "IMPORT"
+kind = "import"
+size = "repo"
+priority = 2
+track = "Known"
+status = "OPEN_SUBGOAL"
+target_file = "bridge/hamsade/Bridge/MCycles.lean"
+title = "Bridge MCYCLES-HAMSADE (Lean v4.35.0) to IsMCircuitCycle for m <= 91 given Barina 2^71"
+needs = ["IMPORT-002"]
+context = [
+  "Collatz/Prove/Diophantine/MCircuit.lean",
+  "Collatz/Known/TerrasDensity.lean",
+  "Collatz/Known/TerrasParity.lean",
+  "Collatz/Core/StatementBridge.lean",
+  "Challenge.lean",
+]
+goal = """Create bridge/hamsade/ pinned to Lean v4.35.0 and hamsade-google/collatz-mcycles-lean
+@ 7938ce2 (mathlib4 commit 56a00585 for instant `lake exe cache get`). Expose `Challenge` and the
+required pure-core `Collatz.*` modules (`MCircuit`, `TerrasParity`, `StatementBridge`, etc.) via
+`SolveCollatzCore` (`srcDir = "../.."`, explicit disjoint `roots` — verify `v4.35.0` compiles the
+verbatim root slice just as `v4.34.0-rc2` does). Prove:
+(1) `hBarina` (`∀ n, 2 ≤ n → n < 2^71 → HasFiniteStoppingTime n`) implies `hB`
+(`∀ k, 0 < k → k ≤ 2^71 → ∃ s, collatzStep^[s] k = 1`, handling `k = 2^71` via one halving);
+(2) any `IsMCircuitCycle cs n` gives a `collatzShortcut` cycle of period `P = mCircuitS cs` with
+`cs.length` local minima, whose minimal positive period `p ∣ P` (`Nodup`) satisfies
+`IsMCycle m₀ n` with `1 ≤ m₀ ≤ cs.length` (note: non-primitive repeated `cs` fail `Nodup` for
+`IsMCycle cs.length n`, so factor through `m₀ ≤ cs.length`); (3) conclude
+`∀ cs n, IsMCircuitCycle cs n → 91 < cs.length` from `CollatzMCycles.not_isMCycle_of_le_91_of_barina`.
+Include `Bridge.Audit` (`Lean.collectAxioms` check) and run `vet-external --build` on
+`MCYCLES-HAMSADE` @ `7938ce2` to promote it from author CI."""
+prior_work = ["MCYCLES-HAMSADE"]
+prior_work_checked = "2026-11-29: inspected 7938ce2 on disk (zero sorry/axiom/native_decide in CollatzMCycles/; author Palomar run 43770643719 passed). Pending our vet-external run."
+
+[[node]]
+id = "BRIDGE-003"
+direction = "IMPORT"
+kind = "import"
+size = "repo"
+priority = 2
+track = "Known"
+status = "OPEN_SUBGOAL"
+target_file = "bridge/axiom-posdens/Bridge/PositiveDensity.lean"
+title = "Bridge POSDENS-AXIOM (Lean v4.35.0-rc2) to AxiomPositiveDensity (k = 163)"
+needs = ["IMPORT-005"]
+context = [
+  "Collatz/Known/PositiveDensityBridge.lean",
+  "Collatz/Core/StatementBridge.lean",
+  "Challenge.lean",
+]
+goal = """Create bridge/axiom-posdens/ pinned to Lean v4.35.0-rc2 and
+AxiomMath/CollatzPositiveDensity @ c2e1f71 (mathlib4 commit 06535612 for `lake exe cache get`).
+Expose `Challenge`, `Collatz.Core.StatementBridge`, and `Collatz.Known.PositiveDensityBridge` via
+`SolveCollatzCore` (`srcDir = "../.."`, explicit disjoint `roots`). Prove `AxiomPositiveDensity`
+directly from `positive_density_collatz_reaches_one` (`CollatzPosDens.Main.Main`), converting the
+`Finset` filter to a `Nodup` `List` via `Finset.toList`, bridging `ReachWithin collatz 1 n s` via
+`iter_eq_collatzIter`, and proving `⌊(1 / (D : ℚ)) * N⌋₊ = N / D` for generic `0 < D` so the
+kernel never evaluates `2^2^2^163`. Include `Bridge.Audit` and run `lake env comparator` (with
+nanoda) to close IMPORT-005."""
+prior_work = ["POSDENS-AXIOM"]
+prior_work_checked = "2026-11-29: vet-external run 46227521431 built c2e1f71 (6255 decls, standard axioms only); CollatzPosDens/ inspected on disk (zero sorry/axiom/native_decide)."
+
+[[node]]
+id = "BRIDGE-004"
+direction = "IMPORT"
+kind = "import"
+size = "repo"
+priority = 3
+track = "Known"
+status = "OPEN_SUBGOAL"
+target_file = "bridge/tao/Bridge/Tao.lean"
+title = "Bridge TAO-GOTREVOR (Lean v4.36.0 / v4.33.1) to TaoAlmostBoundedConjecture"
+needs = ["IMPORT-001"]
+context = [
+  "Collatz/Known/TaoBridge.lean",
+  "Collatz/Known/TaoQuantitativeLogDensity.lean",
+  "Collatz/Core/StatementBridge.lean",
+  "Challenge.lean",
+]
+goal = """Create bridge/tao/ pinned to gotrevor/tao-collatz (prefer 907302e on Lean v4.36.0 /
+mathlib4 fc4f59e5 once IMPORT-001 vets it, or 95a7172 on Lean v4.33.1 / mathlib4 0df444a3).
+Expose `Challenge`, `StatementBridge`, `TaoBridge`, and `TaoQuantitativeLogDensity` via
+`SolveCollatzCore` (`srcDir = "../.."`, explicit disjoint `roots`). Prove
+`TaoAlmostBoundedConjecture` from `TaoCollatz.tao_collatz`:
+(1) `col = collatzStep` and `(colMin N : ℝ) < (f N : ℝ) → OrbitMinLe N (f N)` via `Nat.sInf_mem`;
+(2) `UnboundedBelow f → Tendsto (fun N => (f N : ℝ)) atTop atTop`;
+(3) `AlmostAllPos P → HasLogDensityOne P` by proving `(harmonicSumNum N : ℝ) = N! * logSum univ (Icc 1 N)`
+and `(logExceptionalNum P N : ℝ) = N! * logSum {n | ¬ P n} (Icc 1 N)`, then extracting `1 / D` from
+`Tendsto (logProb {n | P n} (Icc 1 N)) atTop (𝓝 1)`. Include `Bridge.Audit`. Closes IMPORT-004 and
+makes KNOWN-004 unconditional."""
+prior_work = ["TAO-GOTREVOR"]
+prior_work_checked = "2026-11-29: 95a7172 vetted in run 46227524255 (1793 decls, standard axioms); 907302e (v4.36.0 bump) inspected on disk with 0 statement changes and 0 sorry/axiom/native_decide."

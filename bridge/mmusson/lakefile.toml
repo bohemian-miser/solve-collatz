@@ -1,4 +1,4 @@
-name = "collatz-bridge"
+name = "collatz-bridge-mmusson"
 version = "0.1.0"
 defaultTargets = ["Bridge"]
 
@@ -14,7 +14,7 @@ rev = "f4f7e3d081ab60d1a3e5a39cdc2b7bddc236d0eb"
 
 [[lean_lib]]
 name = "SolveCollatzCore"
-srcDir = ".."
+srcDir = "../.."
 roots = [
   "Challenge",
   "Collatz.Core.Basic",
