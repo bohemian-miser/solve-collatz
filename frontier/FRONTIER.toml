@@ -892,8 +892,10 @@ direction = "CYCLES"
 kind = "prove"
 size = "chat"
 track = "Core"
-status = "OPEN_SUBGOAL"
+status = "PROVED"
 title = "The minimum of a nontrivial cycle lies in one of four classes mod 32"
+lean_file = "Collatz/Prove/Automata/RecordLowMod32.lean"
+lean_decl = "SolveCollatz.record_low_mod32"
 goal = """Prove `record_low_mod32` below with core Lean only (no sorry, standard axioms). Each other class
 reaches a smaller value after a fixed number of collatzStep steps: even n after 1 step, 4a+1 (a >= 1)
 after 3, 16a+3 after 6 (both already in Collatz/Prove/Automata/ExplicitDescent.lean, reuse them),
