@@ -1,14 +1,26 @@
 # `bridge/` — Isolated Per-Dependency Mathlib Bridges for `solve-collatz`
 
-The root `Collatz/` library is intentionally **pure Lean 4 core** (`leanprover/lean4:v4.37.0-rc1`,
-zero Mathlib dependency) so that `Challenge.lean` and core proofs build fast, stay inspectable, and
-pass `scripts/audit_axioms.py` without external dependencies.
+The repository uses a **two-layer trust architecture**:
+
+- **Layer 1 (`Challenge.lean` + `Collatz/`):** 100% pure Lean 4 core (`leanprover/lean4:v4.37.0-rc1`,
+  zero Mathlib dependency) so `Challenge.lean` and core proofs build fast, stay inspectable, pass
+  `scripts/audit_axioms.py`, and are independently checked for Track B by `con-ron` (`DISPROVE-005` /
+  `.github/workflows/independent-check.yml`).
+- **Layer 2 (`bridge/{mmusson,hamsade,tao,axiom-posdens}/`):** isolated per-dependency Mathlib
+  bridges compiling verbatim root `Challenge.lean` + `Collatz/` modules via `srcDir = "../.."` and
+  enforcing `[propext, Classical.choice, Quot.sound]` via `Bridge.Audit`, verified in CI by
+  `.github/workflows/bridge-verify.yml` and `scripts/check_bridge_guards.py`.
 
 External Lean/Mathlib formalizations cannot be unified into a single `bridge/` package because the
 upstream repositories pin **distinct** `lean-toolchain` and `mathlib4` commits (forcing them onto a
 single Mathlib release breaks proofs across API deprecations and prevents `lake exe cache get` from
 fetching prebuilt `.olean`s). Instead, each external dependency lives in its own isolated
 sub-package under `bridge/<pkg>/`.
+
+> **Important:** **NEVER run `lake update`** inside any `bridge/<pkg>/` directory! Running
+> `lake update` mutates `lake-manifest.json` and can bump `mathlib4` off the pinned cached commit,
+> turning a ~10-second `lake exe cache get` into a ~45-minute cold Mathlib compilation. Always run
+> strictly `lake exe cache get && lake build`.
 
 ## Per-Dependency Sub-Package Layout
 
@@ -36,6 +48,16 @@ Each `bridge/<pkg>/lakefile.toml`:
    root `.lake/build/` and all frozen root files completely untouched.
 4. Includes a `Bridge.Audit` root module running `#print axioms` and `Lean.collectAxioms` during
    `lake build` to enforce `[propext, Classical.choice, Quot.sound]` only.
+
+## CI Enforcement (`.github/workflows/bridge-verify.yml` & `scripts/check_bridge_guards.py`)
+
+- **`.github/workflows/bridge-verify.yml`:** Builds every `bridge/<pkg>/` sub-package in CI
+  (`lake exe cache get && lake build`, including `Bridge.Audit`) whenever `bridge/**` or any root
+  module listed in a bridge's `roots` changes, plus on pushes to `main` and a weekly schedule.
+- **`scripts/check_bridge_guards.py`:** Enforces bridge-aware source hygiene guards on
+  `bridge/*/Bridge/*.lean` (prohibiting `sorry`, `admit`, custom `axiom`, `native_decide`,
+  `implemented_by`, `extern`, `set_option`, `erw`, and metaprogramming escape hatches, while
+  permitting `Bridge/Audit.lean`'s `#eval` axiom-audit command).
 
 ## Verifying `bridge/mmusson/` (`BRIDGE-001` / `DIOPH-003`)
 
@@ -79,11 +101,10 @@ explicit `--setup` module maps that keep `SolveCollatzCore`'s `Collatz.*` module
 - **Discharged theorem (`bridge/hamsade/Bridge/MCycles.lean`):**
   - `SolveCollatz.Bridge.bridge_no_m_cycles_le_91`
 
-Run inside `bridge/hamsade/`:
+Run inside `bridge/hamsade/` (strictly `lake exe cache get && lake build` — do **not** run `lake update`, which overwrites `lake-manifest.json` and risks losing the pinned `mathlib4` binary cache):
 
 ```bash
 cd bridge/hamsade
-lake update
 lake exe cache get
 lake build
 ```
@@ -92,17 +113,22 @@ lake build
 Quot.sound]` only on `CollatzMCycles.not_isMCycle_of_le_91_of_barina` and
 `SolveCollatz.Bridge.bridge_no_m_cycles_le_91`.
 
-## Verifying `bridge/tao/` (`BRIDGE-004` / `IMPORT-001` / `IMPORT-004`)
+## Verifying `bridge/tao/` (`BRIDGE-004` / `IMPORT-001` / `IMPORT-004` / `KNOWN-004`)
 
 - **Core slice bridged:** `SolveCollatz.TaoAlmostBoundedConjecture`, `SolveCollatz.OrbitMinLe`,
-  `SolveCollatz.HasLogDensityOne`, and the `KNOWN-004` corollaries from
-  `Collatz/Known/TaoBridge.lean`, discharged directly from `TaoCollatz.tao_collatz` and
-  `TaoCollatz.tao_collatz_quantitative` (`gotrevor/tao-collatz` @ `907302e`, `v4.36.0`).
-- **Discharged theorems (`bridge/tao/Bridge/Tao.lean`):**
+  `SolveCollatz.HasLogDensityOne`, `SolveCollatz.logExceptionalNum`, `SolveCollatz.harmonicSumNum`,
+  and the `KNOWN-004` corollaries from `Collatz/Known/TaoBridge.lean`, discharged directly from
+  `TaoCollatz.tao_collatz` and `TaoCollatz.tao_collatz_quantitative` (`gotrevor/tao-collatz` @
+  `907302e`, `v4.36.0`).
+- **Exact density & quantitative bridge (`bridge/tao/Bridge/Tao.lean`):**
+  - `SolveCollatz.Bridge.hasLogDensityOne_iff_almostAllPos`: bidirectional equivalence between
+    `SolveCollatz.HasLogDensityOne P` and `TaoCollatz.AlmostAllPos P`
   - `SolveCollatz.Bridge.bridge_taoAlmostBounded`
   - `SolveCollatz.Bridge.bridge_tao_log_density_finite_stopping`
   - `SolveCollatz.Bridge.bridge_tao_log_density_bitLen`
-  - `SolveCollatz.Bridge.bridge_tao_quantitative_orbitMinLe`
+  - `SolveCollatz.Bridge.bridge_tao_quantitative_orbitMinLe`: expressed directly in
+    `SolveCollatz.logExceptionalNum` / `SolveCollatz.harmonicSumNum` (zero external
+    `TaoCollatz.logProb` leak in the conclusion)
 
 Run inside `bridge/tao/`:
 
@@ -113,8 +139,8 @@ lake build
 ```
 
 `Bridge.Audit` runs automatically as part of `lake build` and asserts `[propext, Classical.choice,
-Quot.sound]` only on `TaoCollatz.tao_collatz`, `TaoCollatz.tao_collatz_quantitative`, and all 12
-`SolveCollatz.Bridge.*` theorems.
+Quot.sound]` only on `TaoCollatz.tao_collatz`, `TaoCollatz.tao_collatz_quantitative`, and every
+`SolveCollatz.Bridge.*` theorem.
 
 ## Verifying `bridge/axiom-posdens/` (`BRIDGE-003` / `IMPORT-005`)
 
